@@ -2,6 +2,17 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.06
+
+From the first runs of a small-task suite (four runs of one short task, a ledger, by opencode with the small local Qwen model; all four correct on every hidden case). One kind of program that built before is now refused, as it was wrong each time it was found.
+
+- **`[find| ... ] 0 =` is refused** (`FindCompare`): `[find|` leaves the first matching index or -1, so `0 =` asks whether index 0 matched, not whether nothing did. Three of the four runs wrote it to mean "no byte is bad", and every valid line came out wrong until their own tests caught it. Write `0 <` for none and `0 >=` for found; to ask about index 0 itself, bind the index first. The same holds for `0 !=`, `0 >` and `0 <=`.
+- **`--edit` replaces or deletes an old definition that used `end` as a name whole.** Such a definition was cut short at that `end`, and the rest stayed in the file as stray `] end` text that had to be deleted by hand (three of the four runs).
+- **`--lookup` takes several names** (`--lookup dict_new vec_push`, or the flag repeated), and **`--fmt` and `--words` take several files**; before, the second name or file was a usage error.
+- **`int_to_str` of the smallest Int** (-9223372036854775808) gave the digits; it looped until memory ran out, because the value's negation overflows to itself (found while checking a task of the suite). `int_to_str_pad` too.
+- **Messages**: `]]]` written without spaces says it is one word and to write `] ] ]` (it said only "unterminated [ block"); a record field of a library type such as `Dict` without `use "dict"` says which `use` to add; `--lookup mod` (or `rem`, `%`) names the remainder `\` and says it is floored.
+- **Docs**: a record field may not be named size, new, of or raw (the record's own words); the spec, skill guide and cheat sheet say how to test a `[find|` result.
+
 ## What changed in v2.05
 
 From six runs on v2.04: SQL by agy with low and with high thinking, by crush and by opencode with the small local Qwen model, and gzip and QMNIST by crush (every SQL run 8884/8884; QMNIST Track B test 99.02%). One kind of program that built before is now refused, as it was a bug each time it was found.

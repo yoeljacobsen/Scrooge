@@ -30,9 +30,15 @@ end
   n 0 =
   cond [ acc ] else [ n 10 / acc n 10 \ 48 + cons its_loop ]
 end
+{ the digits of value's magnitude, no sign; the smallest Int, whose negation
+  overflows to itself, is spelled out (v2.06: it looped until memory ran out) }
+#_its_digits ( value:Int -- str:Block )
+  value 0 = cond [ "0" ] else [
+  value 0 > cond [ value nil its_loop ] else [
+  0 value - 0 < cond [ "9223372036854775808" ] else [ 0 value - nil its_loop ] ] ]
+end
 #int_to_str ( value:Int -- str:Block )
-  value 0 =
-  cond [ "0" ] else [ value 0 < cond [ 0 value - nil its_loop 45 cons ] else [ value nil its_loop ] ]
+  value 0 < cond [ value _its_digits 45 cons ] else [ value _its_digits ]
 end
 
 { ---- Print an integer via string conversion, then newline ---- }
@@ -43,7 +49,7 @@ end
   str block_len neg + width < cond [ str 48 cons neg width itsp_pad_loop ] else [ str ]
 end
 #int_to_str_pad ( value:Int width:Int -- str:Block )
-  value abs int_to_str value 0 < width itsp_pad_loop value 0 < cond [ 45 cons ]
+  value _its_digits value 0 < width itsp_pad_loop value 0 < cond [ 45 cons ]
 end
 { print_fixed prints an integer as a fixed-point number with `decimals`
   digits after the point: 12345 3 print_fixed is 12.345, -5 2 is -0.05,
