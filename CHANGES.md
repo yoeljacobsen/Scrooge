@@ -2,6 +2,18 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.05
+
+From six runs on v2.04: SQL by agy with low and with high thinking, by crush and by opencode with the small local Qwen model, and gzip and QMNIST by crush (every SQL run 8884/8884; QMNIST Track B test 99.02%). One kind of program that built before is now refused, as it was a bug each time it was found.
+
+- **A frame name rebound inside a cond branch is refused** (`AliasRebindsOuter`, as in a loop body): `0 -> [ m ] x 3 > cond [ 1 -> [ m ] ] else [ ] m` left `m` at 0, because the branch's `m` is a new name that ends at `]`. A SQL run's join ignored a filter this way, and an older run's planner kept a negative table index. Let both branches leave the value and bind it after the cond: `x 3 > cond [ 1 ] else [ m ] -> [ m2 ]`. The discard name `_` is exempt.
+- **`-O0` builds say they run slower**: `note: built with -O0, which runs 10 to 40 times slower than the default`. Two runs timed an `-O0` build (a SQL engine: 541 s against about 35 s; gzip: 45.5 s against 1.96 s). The README and the skill guide no longer show `-O0` as the build to develop with; `--check-only` and `--test` are the fast checks.
+- **`--edit` with `into src/x.sg`** (a path from the current directory while MAIN is in `src/`) crashed with an unhandled IOError. A path relative to MAIN's directory or to the current one is now taken, and any other is an error that lists the program's files.
+- **`--test` no longer fails a test that prints without a newline**: its output was glued to the PASS line (`600PASS test_a`), which was missed, and the test was reported as having ended the program. Stop tests are counted as the others are: `0 failed, 1 passed (stop tests)`, not `0 of 1 stop test failed`.
+- **`--apropos "float argument"` finds `arg_float_or`**: each word of a quoted phrase is a term, and the args lexicon's descriptions say "command-line". The QMNIST run found no float flag reader and passed integers over 10000 instead.
+- **Messages**: a short call in a cond branch whose branches differ is one error, not two (the first read like a fault of the signature); a program's own error is no longer repeated from inside a library lexicon (`vec.sg line 97`); a Block given where a Bytes is wanted names `bytes_from_block`, and the reverse `bytes_to_block`; NothingRuns on `--loops` or `--profile` of a module says to give the program's main file.
+- **Docs**: `freadline` keeps a `\r` before the newline; the skill guide's argument row adds `arg_float_or`.
+
 ## What changed in v2.04
 
 From reading the four qwen38fn runs on v2.01 for what the agents actually did, not what they reported. In each, the longest stretch went to a compiler "quirk" that does not exist, built from a program the checker accepted or a message that did not name the cause. Three kinds of program that built before are now refused, each a likely bug; the messages say what to write.

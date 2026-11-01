@@ -1,13 +1,13 @@
 { ---- Scrooge Core Standard Library MCP Discovery Manifest ---- }
 
 tool "args" name "arg_prog" sig "( -- name:Block )" desc "The program as invoked, i.e. `0 argv`."
-tool "args" name "arg_or" sig "( index:Int default:Block -- arg:Block )" desc "The argument at a C index, or default when there is none; removes the ok flag from the call site."
-tool "args" name "arg_tail" sig "( -- args:Block )" desc "Every argument except the program name, in order, as a Block of Blocks."
+tool "args" name "arg_or" sig "( index:Int default:Block -- arg:Block )" desc "The command-line argument at a C index, or default when there is none; removes the ok flag from the call site."
+tool "args" name "arg_tail" sig "( -- args:Block )" desc "Every command-line argument except the program name, in order, as a Block of Blocks (flags and their values included)."
 tool "args" name "arg_find" sig "( name:Block -- index:Int found:Int )" desc "C index of the first argument equal to name, searching from 1; found=0 when absent."
-tool "args" name "arg_flag" sig "( name:Block -- found:Int )" desc "1 when the flag appears among the arguments, else 0."
-tool "args" name "arg_value_or" sig "( name:Block default:Block -- value:Block )" desc "The argument after the flag; default when the flag is absent or last."
-tool "args" name "arg_int_or" sig "( name:Block default:Int -- value:Int )" desc "The argument after the flag as an integer (optional -, digits only); default when absent or not an integer."
-tool "args" name "arg_float_or" sig "( name:Block default:Float -- value:Float )" desc "The decimal after flag name ([-]digits[.digits], e.g. -l 0.02), or default when the flag is absent or its value is not a plain decimal."
+tool "args" name "arg_flag" sig "( name:Block -- found:Int )" desc "1 when the flag appears among the command-line arguments, else 0."
+tool "args" name "arg_value_or" sig "( name:Block default:Block -- value:Block )" desc "The command-line argument after the flag, as text; default when the flag is absent or last."
+tool "args" name "arg_int_or" sig "( name:Block default:Int -- value:Int )" desc "The command-line argument after the flag as an Int (optional -, digits only); default when absent or not an integer."
+tool "args" name "arg_float_or" sig "( name:Block default:Float -- value:Float )" desc "The command-line argument after the flag as a Float ([-]digits[.digits], e.g. -lr 0.02); default when the flag is absent or its value is not a plain decimal."
 
 tool "array" name "arr_size" sig "( shape_block:Block -- total_cells:Int )" desc "Number of cells an array of the given shape holds (the product of the dimensions)."
 tool "array" name "arr_make" sig "( shape_block:Block -- ptr:Ptr )" desc "Allocate a zero-filled multi-dimensional array of the given shape, e.g. [ 9 9 ] arr_make."

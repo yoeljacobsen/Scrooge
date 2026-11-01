@@ -1,4 +1,4 @@
-# Skill: Writing Correct Scrooge (v2.04)
+# Skill: Writing Correct Scrooge (v2.05)
 
 Operational guide for writing Scrooge that passes static verification and runs right. The specification defines the language; this guide is the method: how to learn it, how to build a program in it, the patterns that work, and how to debug.
 
@@ -9,7 +9,7 @@ Operational guide for writing Scrooge that passes static verification and runs r
 Learn the language from its documents and from small experiments, in this order:
 
 1. **Start with the cheat sheet** (`spec/scrooge_cheatsheet.md`): the whole language, the library and the tools on one screen, with a program that runs. Keep it open while you write.
-2. **Read the specification** (`spec/scrooge_spec_v2_04.txt`) once, end to end. It is short and normative: when this guide and the spec disagree, the spec wins.
+2. **Read the specification** (`spec/scrooge_spec_v2_05.txt`) once, end to end. It is short and normative: when this guide and the spec disagree, the spec wins.
 3. **Read this guide**, in particular sections 2 to 2c (frames, how stack effects add up, loops): they cover the rules that cost earlier programmers the most rebuilds.
 4. **Look every word up before you use it**: `compiler/scroogec_fast -L library --lookup hwrite` prints `hwrite ( p:Ptr i:Int v:Unknown -- )` and what it does. It knows primitives, library words (and the lexicon to `use`), types and constructs (`--lookup fold`), and, given your file as well, your own words. `--apropos sort order` finds words by what they do. The same lines are in `library/manifest.sm` and spec Sec.8, generated from the sources and checked against the compiler. Look before writing a helper: sorting, a growable vector, a hash map, string conversion, argument parsing, bit counts and file reading already exist.
 5. **When a build is rejected**, `--explain ArityMismatch` (any class the message names) gives the rule, a wrong example and the corrected one, and `--stack WORD FILE` prints the stack at the end of each line of a word, with names and types: the line where it stops being what you meant is the bug.
@@ -33,7 +33,7 @@ Learn from the documents and your experiments, not from the compiler's internals
 
 - Test each layer with `#test_` words and `--test` (section 1), and keep them passing as you go.
 - Split a large program into user modules (section 6d): one file per layer, each with its own test program.
-- While iterating, check with `--check-only` and `--test`, and build small test runs with `-O0` (a large program builds in seconds instead of tens of seconds). `-O0` code runs much slower (40 times in a numeric kernel), so any run that does real work, and every speed measurement, uses the default `-O3`.
+- While iterating, check with `--check-only` and `--test`, which build nothing to time. Build every program you run with the default level (`-o prog prog.sg`): `-O0` builds faster but runs 10 to 40 times slower, and two benchmark runs timed an `-O0` build by mistake (541 s against 35 s for the same engine). The compiler prints a note on every `-O0` build.
 - After an interruption or a reset of your context, re-read `spec/scrooge_cheatsheet.md` before writing more code: the rules you had in mind may not have survived it.
 - Keep a running note of what is done and what is next, so a long task survives an interruption.
 
@@ -63,7 +63,7 @@ Look each one up (`--lookup NAME`) before using it; `--apropos TERMS` finds the 
 | numbers in bulk | `ints_new`, `floats_new`, `bytes_new`; `floats_dot`, `floats_axpy`, `floats_from_bytes` (in C) |
 | angles | `sin`, `cos`, `tan`, `atan`, `atan2 ( dy dx )`, `pi` (math); `exp`, `log`, `sqrt`, `pow` are primitives |
 | text | `int_to_str`, `str_to_int`, `float_to_str`, `str_split`, `find_sub`, `str_print` (strings) |
-| command-line arguments | `1 "" arg_or` (the first), `"-v" arg_flag`, `"-n" 10 arg_int_or`, `"-o" "out" arg_value_or` (args) |
+| command-line arguments | `1 "" arg_or` (the first), `"-v" arg_flag`, `"-n" 10 arg_int_or`, `"-lr" 0.01 arg_float_or`, `"-o" "out" arg_value_or` (args) |
 | state shared by many words | one `#record`, made once, passed first to every word (section 2d) |
 | stop on bad input with your own message | a `die` word: `f_stderr` and `fwrite` the line, then `1 exit` (`abort` prints `ABORT: ` first); test it with a stop test (`"msg" expect_stop`, util) |
 | time and memory | `clock_ns`, `proc_peak_kb` (procinfo) |
@@ -164,7 +164,7 @@ board 0 81 [for| cell | board cell 0 Board_cells_set ]   { carries nothing: net 
 
 - `n [times| i | body ]` runs i = 0..n-1 and takes one bound; `lo hi [for| i | body ]` runs i = lo..hi-1 and takes two.
 - **What a loop carries is named after the index** (since v1.97, the one form): `0 10 [times| i sum | sum i + ]`. The names after the index are bound, the deepest first, from the values just below the bound(s), and the body leaves their next values, deepest first, and nothing else. After the loop the final values are on the stack. A loop with no carried names leaves the stack as it found it; a body that takes a value from below the loop without naming it is an ArityMismatch ("takes 1 value from below the loop"). This is what lets you write a loop without counting stack positions: inside the body, `sum` is the running total, by name.
-- A carried name is a new name, not one bound outside the loop: `0 -> [ s ] 5 [times| i | s i + -> [ s ] ] s` is rejected (`AliasRebindsOuter`), because a frame cannot update a name. Name the value the loop carries instead: `0 5 [times| i s | s i + ] -> [ s ]`.
+- A carried name is a new name, not one bound outside the loop: `0 -> [ s ] 5 [times| i | s i + -> [ s ] ] s` is rejected (`AliasRebindsOuter`), because a frame cannot update a name. Name the value the loop carries instead: `0 5 [times| i s | s i + ] -> [ s ]`. A cond branch is the same (since v2.05): `x 3 > cond [ 1 -> [ m ] ] else [ ]` is rejected; let both branches leave the value, `x 3 > cond [ 1 ] else [ m ] -> [ m2 ]`.
 - It is faster than the equivalent tail-recursive word (a plain C loop; carried values stay in registers) and has no depth limit.
 - **Stopping early**: `until [ c ]` or `while [ c ]` as the first thing in the body ends the loop before a trip; c sees the index and the carried names (`0 100 [times| i sum | until [ sum 20 > ] sum i + ]`), and `n [find| i | c ]` leaves the first index whose c is true, or -1 (`v vec_len [find| i | v i vec_get k = ]`). Write these instead of a helper word whose only job is to stop a loop, and instead of a "found" flag carried to the end: a search is a `[find|`.
 
@@ -376,7 +376,6 @@ A program of more than a few hundred lines belongs in several files. Each module
 From the repository root:
 ```bash
 compiler/scroogec_fast -L library --check-only prog.sg   # ACCEPT, or every error found
-compiler/scroogec_fast -L library -O0 -o prog prog.sg     # fast build while developing
 compiler/scroogec_fast -L library -o prog prog.sg         # optimised build (-O3)
 compiler/scroogec_fast -L library --test src/stats.sg      # run the file's #test_ words (section 1); --test-timeout N (default 600 s)
 compiler/scroogec_fast --words src/stats.sg                # every word, its lines and size in tokens
