@@ -2,6 +2,19 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.07
+
+From the small-task suite's first full round (seven tasks, five runs each, by opencode and by crush with the small local Qwen model; 35 of 35 opencode runs correct on every hidden case). One construct changes form, and three kinds of program that built before are now refused; the messages say what to write.
+
+- **A fold's start value goes before its Block**, like a loop's carried value: `0 b [fold| i acc v _ | acc v + ]` (was `b [fold| i acc v _ | acc v + from 0 ]`), and with a context `0 ctx b [fold| i acc v ctx | .. ]`. So `from` is no longer reserved: it was the name the runs had refused most often (in both agents' rounds), as an input or a frame name. The old form gets a message that shows the new one; `--legacy-order` still reads it.
+- **A word without inputs that calls itself in tail position is a loop**, as one with inputs always was. It used to nest a call per trip, and stopped with `Fatal: Max frames exceeded` after 65,536 trips (a run's reader died on its first large input, with no warning).
+- **A compiler crash fixed**: a word with a word parameter whose entry frame named `end` could crash the checker (SIGSEGV), depending on memory; it is now the reserved-word error. One run lost eight calls to it and concluded that word parameters cannot be used in loops.
+- **Refused**: a literal count of 0 or less before `[times|` (`limit 0 [times| i pos |`, carried start and count swapped, ran no trip); a fold's or map's context name that the body never uses (it took a value from below the Block); a `[ ... ]` holding code right after a cond's true-branch (the `else` left out; it was reported as a data literal holding code). `n 1 [for|`, a literal upper bound of 1 or less after a computed lower bound, draws `WARNING ForBounds`.
+- **Free names**: the discard name `_` may be bound inside a loop body when it was bound before the loop (as in a cond branch since v2.05); the old Block-access spellings (`at`, `array_get`, ...) may name a loop's index or carried values, as they could inputs and frame values (a word still may not be named one of them; the message says so).
+- **`--edit`**: a `use "NAME"` line in a script adds that use line (it was dropped, and the edit reported ACCEPT); a script with an unclosed `{` comment says so, as `--check-only` does (it said "unbalanced brackets" or "changes nothing").
+- **Messages**: a reserved word as an input names the word and the input (with two or more inputs it said "used as a frame alias"); `else` after a `when` or `unless` body says they take no else-branch; a fold or map header with the wrong number of names says how many it has; `--lookup` knows `find`, `region`, `until` and `while`, and `--lookup from` gives the new fold form.
+- **Docs**: the spec said word parameters may be bound by an implicit entry frame (the compiler requires it written out); the skill guide said `use` loads from the program's directory (from the directory of the file that says it) and that `bytes_read` calls its Bytes `a` (`array`).
+
 ## What changed in v2.06
 
 From the first runs of a small-task suite (four runs of one short task, a ledger, by opencode with the small local Qwen model; all four correct on every hidden case). One kind of program that built before is now refused, as it was wrong each time it was found.

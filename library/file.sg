@@ -54,10 +54,10 @@ end
 { ---- loop holding a Block parameter unchanged while growing a cons       ---- }
 { ---- accumulator is Bug 13's leak class.                                ---- }
 #f_rev_loop ( str:Block -- reversed:Block )
-  [fold| idx acc val _ | acc val cons from nil ]
+  nil str [fold| idx acc val _ | acc val cons ]
 end
 #f_cat_loop ( a:Block b:Block -- joined:Block )
-  a f_rev_loop [fold| idx acc val _ | acc val cons from b ]
+  b a f_rev_loop [fold| idx acc val _ | acc val cons ]
 end
 
 { ---- Sequential write. `fwrite` moves the whole Block in one C-level    ---- }

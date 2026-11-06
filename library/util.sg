@@ -1,21 +1,21 @@
 #reverse ( block:Block -- reversed:Block )
-  [fold| idx acc val _ | acc val cons from nil ]
+  nil block [fold| idx acc val _ | acc val cons ]
 end
 { `len` is O(1). This word used to count by folding over every element --
   a frame entered and left per element -- and was 94% of the instructions
   of a large benchmark workload. Kept as a word so callers need not change. }
 #sum ( block:Block -- total:Unknown )
-  [fold| idx acc val _ | acc val + from 0 ]
+  0 block [fold| idx acc val _ | acc val + ]
 end
 #contains ( block:Block target:Scalar -- flag:Int )
-  target block [fold| idx acc val ctx | acc val ctx = or from 0 ]
+  0 target block [fold| idx acc val ctx | acc val ctx = or ]
 end
 #feq_step ( idx:Int acc:Block val:Scalar ctx:Scalar -- acc:Block )
   val ctx =
   cond [ acc val cons ] else [ acc ]
 end
 #filter_eq ( block:Block target:Int -- filtered:Block )
-  target block [fold| idx acc val ctx | idx acc val ctx feq_step from nil ]
+  nil target block [fold| idx acc val ctx | idx acc val ctx feq_step ]
   reverse
 end
 #idx_step ( idx:Int acc:Int val:Scalar ctx:Scalar -- acc:Int )
@@ -23,10 +23,10 @@ end
   cond [ idx ] else [ acc ]
 end
 #index_of ( block:Block target:Scalar -- idx:Int )
-  target block [fold| idx acc val ctx | idx acc val ctx idx_step from -1 ]
+  -1 target block [fold| idx acc val ctx | idx acc val ctx idx_step ]
 end
 #concat ( b1:Block b2:Block -- joined:Block )
-  b1 reverse [fold| idx acc val _ | acc val cons from b2 ]
+  b2 b1 reverse [fold| idx acc val _ | acc val cons ]
 end
 
 
@@ -56,7 +56,7 @@ end
   ]
 end
 #insert_sorted ( val:Unknown blk:Block -- result:Block )
-  val blk [fold| idx acc elem x | idx acc elem :val x :ctx insert_sort_step from [ 0 nil ] ]
+  [ 0 nil ] val blk [fold| idx acc elem x | idx acc elem :val x :ctx insert_sort_step ]
   -> [ res_pair ] res_pair 0 block_get 0 =
   cond [ res_pair 1 block_get val cons ] else [ res_pair 1 block_get ]
   reverse
@@ -78,7 +78,7 @@ end
   hmark -> [ m ]
     blk block_len -> [ n ]
       n hnew -> [ p ]
-        p blk [fold| idx acc val p2 | idx acc val p2 :ptr bsort_fill_step from 0 ] drop
+        0 p blk [fold| idx acc val p2 | idx acc val p2 :ptr bsort_fill_step ] drop
         p 0 n hsort
         p n nil bsort_collect_loop
         m hrelease
@@ -94,7 +94,7 @@ end
 { ---- Test helpers, for #test_ words run by `scroogec_fast --test`: each     ---- }
 { ---- returns its flag, so several combine with `and`, and prints the      ---- }
 { ---- message (and the values) when it fails.                              ---- }
-#ex_say_step ( s:Block --  ) s [fold| i acc c _ | c print_char acc from 0 ] drop end
+#ex_say_step ( s:Block --  ) 0 s [fold| i acc c _ | c print_char acc ] drop end
 #ex_scalar_step ( x:Unknown --  )
   x type_of 0 = cond [ x print_int ] else [
     x type_of 1 = cond [ x 6 print_float ] else [
@@ -105,11 +105,11 @@ end
 { ---- v1.99: a Block whose elements are all printable characters is text ---- }
 { ---- and shows in quotes; any other Block shows its elements (argon-1).  ---- }
 #ex_is_text ( block:Block -- text:Int )
-  block [fold| i acc c _ | acc c type_of 0 = and_then [ c 32 >= c 126 <= and ] and from 1 ]
+  1 block [fold| i acc c _ | acc c type_of 0 = and_then [ c 32 >= c 126 <= and ] and ]
 end
 #ex_block_step ( block:Block --  )
   block ex_is_text cond [ 34 print_char block ex_say_step 34 print_char ] else [
-    "[ " ex_say_step block [fold| i acc e _ | e ex_scalar_step 32 print_char acc from 0 ] drop "]" ex_say_step
+    "[ " ex_say_step 0 block [fold| i acc e _ | e ex_scalar_step 32 print_char acc ] drop "]" ex_say_step
   ]
 end
 #ex_num_step ( x:Unknown --  )

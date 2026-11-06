@@ -41,7 +41,7 @@ end
 
 { FNV-1a over a Block's elements: a string's characters, or a struct's fields }
 #_dict_hash_str ( k:Block -- h:Int )
-  k [fold| i h c _ | h c _dict_hash_elem bitxor 16777619 * 0xffffffff bitand from 2166136261 ]
+  2166136261 k [fold| i h c _ | h c _dict_hash_elem bitxor 16777619 * 0xffffffff bitand ]
 end
 
 { an integer mixed so that near keys spread over the table }

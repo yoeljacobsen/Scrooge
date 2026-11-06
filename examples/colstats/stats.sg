@@ -40,7 +40,7 @@ end
 { 2 4 4 4 5 5 7 9: mean 5, variance 4, sd 2, median 4.5, min 2, max 9 }
 #_sample ( -- cells:Ptr count:Int )
   [ 2 4 4 4 5 5 7 9 ] 8 hnew -> [ vals p ]
-  vals [fold| i acc v _ | p i v hwrite acc from 0 ] drop p 8
+  0 vals [fold| i acc v _ | p i v hwrite acc ] drop p 8
 end
 #test_sq_dev ( -- ok:Int ) 7.0 5.0 _sq_dev 4.0 "7 5 _sq_dev" expect_eq end
 #test_mean ( -- ok:Int ) _sample st_mean :got 5.0 :want 0.000001 :tol "mean" :msg expect_near end

@@ -8,7 +8,7 @@
   val print_char acc
 end
 #str_print ( str:Block --  )
-  str [fold| idx acc val _ | idx acc val 0 :ctx sp_step from 0 ] drop
+  0 str [fold| idx acc val _ | idx acc val 0 :ctx sp_step ] drop
 end
 
 { ---- Character predicates (fixed comparisons; return 1/0) ---- }

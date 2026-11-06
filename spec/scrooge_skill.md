@@ -1,4 +1,4 @@
-# Skill: Writing Correct Scrooge (v2.06)
+# Skill: Writing Correct Scrooge (v2.07)
 
 Operational guide for writing Scrooge that passes static verification and runs right. The specification defines the language; this guide is the method: how to learn it, how to build a program in it, the patterns that work, and how to debug.
 
@@ -9,7 +9,7 @@ Operational guide for writing Scrooge that passes static verification and runs r
 Learn the language from its documents and from small experiments, in this order:
 
 1. **Start with the cheat sheet** (`spec/scrooge_cheatsheet.md`): the whole language, the library and the tools on one screen, with a program that runs. Keep it open while you write.
-2. **Read the specification** (`spec/scrooge_spec_v2_06.txt`) once, end to end. It is short and normative: when this guide and the spec disagree, the spec wins.
+2. **Read the specification** (`spec/scrooge_spec_v2_07.txt`) once, end to end. It is short and normative: when this guide and the spec disagree, the spec wins.
 3. **Read this guide**, in particular sections 2 to 2c (frames, how stack effects add up, loops): they cover the rules that cost earlier programmers the most rebuilds.
 4. **Look every word up before you use it**: `compiler/scroogec_fast -L library --lookup hwrite` prints `hwrite ( p:Ptr i:Int v:Unknown -- )` and what it does. It knows primitives, library words (and the lexicon to `use`), types and constructs (`--lookup fold`), and, given your file as well, your own words. `--apropos sort order` finds words by what they do. The same lines are in `library/manifest.sm` and spec Sec.8, generated from the sources and checked against the compiler. Look before writing a helper: sorting, a growable vector, a hash map, string conversion, argument parsing, bit counts and file reading already exist.
 5. **When a build is rejected**, `--explain ArityMismatch` (any class the message names) gives the rule, a wrong example and the corrected one, and `--stack WORD FILE` prints the stack at the end of each line of a word, with names and types: the line where it stops being what you meant is the bug.
@@ -42,13 +42,13 @@ Learn from the documents and your experiments, not from the compiler's internals
 ## 0c. Standard Library Rules
 
 1. **Do not reinvent library words**: check `library/manifest.sm` before writing a helper. Import lexicons with `use "<lexicon>"` (e.g., `use "util"`).
-2. **Your own modules**: `use "name"` loads the file "name.sg" from your program's directory when no library lexicon has that name (section 6d).
+2. **Your own modules**: `use "name"` loads the file "name.sg" from the directory of the file that says it, when no library lexicon has that name (section 6d); a probe in `probe/` says `use "../src/name"`.
 
 ---
 
 ## 0d. Which Words for Which Job
 
-Look each one up (`--lookup NAME`) before using it; `--apropos TERMS` finds the rest. The labels below are each word's own parameter names, which differ from word to word (`bytes_read` calls its Bytes `a`, `br_bytes` calls it `dst`): take them from `--lookup`.
+Look each one up (`--lookup NAME`) before using it; `--apropos TERMS` finds the rest. The labels below are each word's own parameter names, which differ from word to word (`bytes_read` calls its Bytes `array`, `br_bytes` calls it `dst`): take them from `--lookup`.
 
 | job | words (lexicon to `use`) |
 |---|---|
@@ -125,7 +125,7 @@ Use names, not stack shufflers (`dup`, `drop`, `swap`, `rot`, `over`, the only f
   ```scrooge
   use "util"
   #copy_block ( blk:Block -- copy:Block )
-    blk [fold| idx acc val _ | acc val cons from nil ] reverse
+    nil blk [fold| idx acc val _ | acc val cons ] reverse
   end
   ```
 
@@ -143,7 +143,7 @@ The checker counts, for every word, how far each token moves the stack, and reje
 - **`cond` consumes its flag,** and each branch is measured from there. Both branches must have the same net effect: `x 0 < cond [ 0 ] else [ x ]` is +1 either way. A branch without an else must be net 0. A branch whose last call is `abort` or `exit` is exempt. A branch may consume values below it (a word's parameters), but only if the other branch has the same net effect: `cond [ drop ] else [ ]` is rejected (-1 against 0), while `cond [ drop 0 ] else [ ]` is fine (0 and 0).
 - **`and`/`or` evaluate both sides.** To guard a test that would fail on bad input, use `and_then`: `b block_len 0 > and_then [ b 0 block_get x = ]` evaluates the access only for a non-empty Block and is 0 otherwise; `a or_else [ b ]` is 1 when a is true and evaluates b only otherwise. Their body leaves exactly one value.
 - **`when` / `unless` are statements**: `x 0 < when [ "negative" str_print ]` runs the body when the flag is true (`unless`: when it is false) and leaves nothing; the body's net effect is 0.
-- **A fold's `from`** can be any expression leaving one value: `from 0`, `from nil`, or a name in scope (`from acc`).
+- **A fold's start value goes before its Block**, like a loop's carried value (since v2.07): `0 b [fold| i acc v _ | acc v + ]`, `nil b [fold| i acc v _ | acc v cons ]`; with a context, `0 ctx b [fold| i acc v ctx | .. ]`. The fold takes the Block, the context and the start, and leaves the last accumulator (net -1, or -2 with a context). A context name the body never uses is refused: write `_`.
 - **A call has its signature's effect**, a word's call to itself included: in `#count ( n:Int -- )`, the body `-> [ n ] n 0 = cond [ ] else [ n 1 - count ]` is -1 for the frame, then 0 for the cond (its else-branch pushes `n 1 -`, +1, and the call `count` takes it, -1), total -1 as the signature says.
 - **Record accessors:** a field with a count above 1 takes an index, `v s i Name_field_set` and `s i Name_field`; a count-1 field does not, `v s Name_field_set` and `s Name_field`.
 - When a word is rejected with `ArityMismatch`, the message lists the stack depth at the end of each line of the body, relative to entry: the first line whose depth is not what you intended is where the stray value is.
@@ -237,11 +237,11 @@ end
   ```
 
 - **`fold` Accumulation (Inverting)**:
-  Accumulating values during `[fold| ... | acc val cons from nil ]` prepends elements one-by-one, which inherently reverses iteration order. Use a trailing `reverse` step when input order must be preserved:
+  Accumulating values during `nil blk [fold| ... | acc val cons ]` prepends elements one-by-one, which inherently reverses iteration order. Use a trailing `reverse` step when input order must be preserved:
   ```scrooge
   use "util"
   #copy_block ( blk:Block -- copy:Block )
-    blk [fold| idx acc val _ | acc val cons from nil ] reverse
+    nil blk [fold| idx acc val _ | acc val cons ] reverse
   end
   ```
 
@@ -358,7 +358,7 @@ A program of more than a few hundred lines belongs in several files. Each module
 
 ## 7. Failure Checklist (Check Before Emitting Code)
 
-1. **Reserved Words**: Never use reserved words as parameter names or frame aliases (`use`, `lexicon`, `from`, `and`, `or`, `not`, `cond`, `else`, `map`, `fold`, `select`, `nil`, `cons`, `pair`, `end`, `dup`, `drop`, `swap`, `rot`, `over`, `block_len`, `seed`, `rand`, `exp`, `log`, `pow`, `sqrt`, `floor`, `abs`, `max`, `min`, `to_float`, `bitand`, `bitor`, `bitxor`, `bitshl`, `bitshr`, `bitnot`, `hnew`, `hread`, `hwrite`, `print_char`, `print_int`, `abort`, `hmark`, `hrelease`, `fopen`, `fclose`, `fgetc`, `fputc`, `fread`, `fwrite`, `argc`, `argv`, `clock_ns`, `block_slice`, `bitcount`, `bitctz`, `bitclz`, `hsort`, `print_float`, `getenv`, `freadline`, `fread_into`, `fseek`, `ftell`, `trace`, `hmove`, `hfill`, `exit`, `to_int`, `float_to_str`, `type_of`, `hnull`, `when`, `unless`, `and_then`, `or_else`, `sort_cmp`, `fwrite_from`, `fflush`, `to_str`, `bytes_new`, `bytes_len`, `bytes_get`, `bytes_set`, `bytes_fill`, `bytes_move`, `ints_new`, `ints_len`, `ints_get`, `ints_set`, `ints_fill`, `ints_move`, `floats_new`, `floats_len`, `floats_get`, `floats_set`, `floats_fill`, `floats_move`, `bytes_read`, `bytes_write`, `bytes_to_block`, `bytes_from_block`, `ints_sort`, `floats_sort`, `floats_dot`, `floats_axpy`, `floats_add`, `floats_mul`, `floats_scale`, `floats_sum`, `floats_max`, `floats_argmax`, `floats_from_bytes`, `ints_sum`, `ints_max`, `ints_argmax`, `bytes_be32`, `bytes_le32`, `bytes_be16`, `bytes_le16`, `until`, `while`, `region`, `str_to_float`, `freadline_into`, `hresize`, `bytes_resize`, `ints_resize`, `floats_resize`). This is the list in spec Sec.10.
+1. **Reserved Words**: Never use reserved words as parameter names or frame aliases (`use`, `lexicon`, `and`, `or`, `not`, `cond`, `else`, `map`, `fold`, `select`, `nil`, `cons`, `pair`, `end`, `dup`, `drop`, `swap`, `rot`, `over`, `block_len`, `seed`, `rand`, `exp`, `log`, `pow`, `sqrt`, `floor`, `abs`, `max`, `min`, `to_float`, `bitand`, `bitor`, `bitxor`, `bitshl`, `bitshr`, `bitnot`, `hnew`, `hread`, `hwrite`, `print_char`, `print_int`, `abort`, `hmark`, `hrelease`, `fopen`, `fclose`, `fgetc`, `fputc`, `fread`, `fwrite`, `argc`, `argv`, `clock_ns`, `block_slice`, `bitcount`, `bitctz`, `bitclz`, `hsort`, `print_float`, `getenv`, `freadline`, `fread_into`, `fseek`, `ftell`, `trace`, `hmove`, `hfill`, `exit`, `to_int`, `float_to_str`, `type_of`, `hnull`, `when`, `unless`, `and_then`, `or_else`, `sort_cmp`, `fwrite_from`, `fflush`, `to_str`, `bytes_new`, `bytes_len`, `bytes_get`, `bytes_set`, `bytes_fill`, `bytes_move`, `ints_new`, `ints_len`, `ints_get`, `ints_set`, `ints_fill`, `ints_move`, `floats_new`, `floats_len`, `floats_get`, `floats_set`, `floats_fill`, `floats_move`, `bytes_read`, `bytes_write`, `bytes_to_block`, `bytes_from_block`, `ints_sort`, `floats_sort`, `floats_dot`, `floats_axpy`, `floats_add`, `floats_mul`, `floats_scale`, `floats_sum`, `floats_max`, `floats_argmax`, `floats_from_bytes`, `ints_sum`, `ints_max`, `ints_argmax`, `bytes_be32`, `bytes_le32`, `bytes_be16`, `bytes_le16`, `until`, `while`, `region`, `str_to_float`, `freadline_into`, `hresize`, `bytes_resize`, `ints_resize`, `floats_resize`). This is the list in spec Sec.10.
 2. **Lexicon Shadowing**: Never define a `#word` that shadows a `use`-imported word or standard primitive; the error names what it collides with.
 3. **Unbracketed `cond` Condition**: Ensure `cond` condition is unbracketed expression (`flag cond [ ... ] else [ ... ]`).
 4. **Only Five Stack Shufflers**: `dup`, `drop`, `swap`, `rot`, `over`. There is no `pk`, `roll` or `nip`: each is an `UnknownWordError` (`pk` and `roll` are reserved for a possible future implementation). When a value is needed deeper than `over` reaches, bind it with a frame.
@@ -422,6 +422,7 @@ into rows.sg
 
 - A definition (`#name ... end`, with the comment above it if any) replaces the word of that name wherever it is, or is added at the end of FILE, or of the file named by the last `into FILE`. A private word (`_name`) is replaced only in that file: another module's `_name` is a different word, so put `into ITS_FILE` first to change it.
 - `delete NAME` removes a word and its comment. `rename OLD NEW` renames the definition, every call and every `'OLD` reference in the program and its modules, but not strings or comments; a private `_word` only in its own module. It refuses a NEW that is already defined or reserved, and an OLD that is also a local name somewhere. `move NAME MODULE` moves a word to the module next to FILE, adds the `use` lines it needs there and `use "FILE"` where it is still called; it refuses while the word calls words that stay behind, so move those first (in the same script).
+- `use "NAME"` on a line of its own adds that use line to FILE (or to the `into` file), below its use lines, unless it is there already (since v2.07; before, it was dropped).
 - A step line starts at column 0; everything else is definition text, checked before anything is written (balanced brackets, every definition ended, the parser accepts it).
 - A word's comment is the run of comment lines directly above its `#name` line, with no blank line between: `--show` prints it, `delete` removes it, and a replacement replaces it when the new text brings its own, and keeps it otherwise.
 - **The whole script is one checked edit.** The compiler writes the files, checks FILE, and if FILE was accepted before and would now be rejected, it restores every file and prints the errors, so a bad edit never reaches the disk. `--no-check` skips the check. The message lists the steps and ends with `checked: src/token.sg: ACCEPT`. When FILE was rejected before the edit and still is after it, the edit is written, the errors that remain are printed, and the exit status is 1, so one call shows what is left to fix.
