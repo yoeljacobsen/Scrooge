@@ -2,6 +2,22 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.08
+
+From the small-task suite's second round (seven tasks, five runs each, by opencode with the small local Qwen model, on v2.07; 35 of 35 correct on every hidden case). No language change: one case of wrong code is fixed, one more misuse is refused before the program runs, and several messages say what is wrong where it is.
+
+- **Wrong code fixed: a program word no longer changes a library word.** A program that defined `#key` and used `dict` was accepted, then stopped in `dict_set` (`hread address must be a Ptr`): `dict_hash`'s input `key` called the program's word. A library word's input and frame names are now its own. The same through a word-parameter word (`#mid` beside `vec_sort_by_ctx`) was refused with errors inside vec.sg; it now builds.
+- **Refused**: `block_get` and `block_set` on a Bytes, Ints or Floats (accepted, then `Fatal: block_get operand must be a Block`); the message names `bytes_get` / `ints_set`. A file that uses itself (`use "ex"` in ex.sg), also as an `--edit` use step.
+- **Messages**:
+  - a word reference that names no word (`'by_name` for `_by_name`) is reported at the call, with similar names; it was reported inside the library's vec.sg;
+  - an unknown word no longer brings a false ArityMismatch in the same word (`cond branches have unequal net effect`);
+  - `|]` and `print_int]` are named as one word that closes nothing;
+  - a loop header name already bound outside the loop says so, instead of suggesting the same header;
+  - a label on a word reference (`'dbl :one app`) says to drop it;
+  - `--edit` of a module names the files beside it that use it and were not checked;
+  - the missing-`use` message says an `--edit` script can add the line.
+- **Docs**: the last call of a cond, when or unless branch that ends a word is in tail position (spec §3); the skill guide gave v2.06 for the cond-branch rule, which came in v2.05.
+
 ## What changed in v2.07
 
 From the small-task suite's first full round (seven tasks, five runs each, by opencode and by crush with the small local Qwen model; 35 of 35 opencode runs correct on every hidden case). One construct changes form, and three kinds of program that built before are now refused; the messages say what to write.

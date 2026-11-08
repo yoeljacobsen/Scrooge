@@ -1,4 +1,4 @@
-# Skill: Writing Correct Scrooge (v2.07)
+# Skill: Writing Correct Scrooge (v2.08)
 
 Operational guide for writing Scrooge that passes static verification and runs right. The specification defines the language; this guide is the method: how to learn it, how to build a program in it, the patterns that work, and how to debug.
 
@@ -9,7 +9,7 @@ Operational guide for writing Scrooge that passes static verification and runs r
 Learn the language from its documents and from small experiments, in this order:
 
 1. **Start with the cheat sheet** (`spec/scrooge_cheatsheet.md`): the whole language, the library and the tools on one screen, with a program that runs. Keep it open while you write.
-2. **Read the specification** (`spec/scrooge_spec_v2_07.txt`) once, end to end. It is short and normative: when this guide and the spec disagree, the spec wins.
+2. **Read the specification** (`spec/scrooge_spec_v2_08.txt`) once, end to end. It is short and normative: when this guide and the spec disagree, the spec wins.
 3. **Read this guide**, in particular sections 2 to 2c (frames, how stack effects add up, loops): they cover the rules that cost earlier programmers the most rebuilds.
 4. **Look every word up before you use it**: `compiler/scroogec_fast -L library --lookup hwrite` prints `hwrite ( p:Ptr i:Int v:Unknown -- )` and what it does. It knows primitives, library words (and the lexicon to `use`), types and constructs (`--lookup fold`), and, given your file as well, your own words. `--apropos sort order` finds words by what they do. The same lines are in `library/manifest.sm` and spec Sec.8, generated from the sources and checked against the compiler. Look before writing a helper: sorting, a growable vector, a hash map, string conversion, argument parsing, bit counts and file reading already exist.
 5. **When a build is rejected**, `--explain ArityMismatch` (any class the message names) gives the rule, a wrong example and the corrected one, and `--stack WORD FILE` prints the stack at the end of each line of a word, with names and types: the line where it stops being what you meant is the bug.
@@ -164,7 +164,7 @@ board 0 81 [for| cell | board cell 0 Board_cells_set ]   { carries nothing: net 
 
 - `n [times| i | body ]` runs i = 0..n-1 and takes one bound; `lo hi [for| i | body ]` runs i = lo..hi-1 and takes two.
 - **What a loop carries is named after the index** (since v1.97, the one form): `0 10 [times| i sum | sum i + ]`. The names after the index are bound, the deepest first, from the values just below the bound(s), and the body leaves their next values, deepest first, and nothing else. After the loop the final values are on the stack. A loop with no carried names leaves the stack as it found it; a body that takes a value from below the loop without naming it is an ArityMismatch ("takes 1 value from below the loop"). This is what lets you write a loop without counting stack positions: inside the body, `sum` is the running total, by name.
-- A carried name is a new name, not one bound outside the loop: `0 -> [ s ] 5 [times| i | s i + -> [ s ] ] s` is rejected (`AliasRebindsOuter`), because a frame cannot update a name. Name the value the loop carries instead: `0 5 [times| i s | s i + ] -> [ s ]`. A cond branch is the same (since v2.06): `x 3 > cond [ 1 -> [ m ] ] else [ ]` is rejected; let both branches leave the value, `x 3 > cond [ 1 ] else [ m ] -> [ m2 ]`.
+- A carried name is a new name, not one bound outside the loop: `0 -> [ s ] 5 [times| i | s i + -> [ s ] ] s` is rejected (`AliasRebindsOuter`), because a frame cannot update a name. Name the value the loop carries instead: `0 5 [times| i s | s i + ] -> [ s ]`. A cond branch is the same (since v2.05): `x 3 > cond [ 1 -> [ m ] ] else [ ]` is rejected; let both branches leave the value, `x 3 > cond [ 1 ] else [ m ] -> [ m2 ]`.
 - It is faster than the equivalent tail-recursive word (a plain C loop; carried values stay in registers) and has no depth limit.
 - **Stopping early**: `until [ c ]` or `while [ c ]` as the first thing in the body ends the loop before a trip; c sees the index and the carried names (`0 100 [times| i sum | until [ sum 20 > ] sum i + ]`), and `n [find| i | c ]` leaves the first index whose c is true, or -1 (`v vec_len [find| i | v i vec_get k = ]`); test it with `0 <` (none) or `0 >=` (found), never `0 =`, which asks whether index 0 matched (a FindCompare error since v2.06). Write these instead of a helper word whose only job is to stop a loop, and instead of a "found" flag carried to the end: a search is a `[find|`.
 
