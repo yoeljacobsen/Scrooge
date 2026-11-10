@@ -2,6 +2,38 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.09
+
+From the small-task suite's third round (seven tasks, five runs each, by opencode with the small local Qwen model, on v2.08; 34 of 35 correct on every hidden case, the 35th a bug of the program's own). Five kinds of wrong program that the checker let through are now refused, the editor no longer loses or silently drops work, and several messages say what is wrong.
+
+- **Refused** (each was accepted and failed when run, or ran wrongly):
+  - a result whose type the body is known to leave, but differently from the signature (`#wrap ( -- raw:Bytes ) 5 end`); only the number of results was checked. An Unknown (from `hread`) may still be asserted, and a word whose body is one integer may still be a `File` constant (`#f_stdout ( -- fh:File ) 1 end`);
+  - a flag that is not an Int, for `cond`, `when`, `unless`, `and_then` and `or_else` (an enum value, a Block); the message shows the comparison to write;
+  - a frame list holding something other than names (`-> [ x | ]`, `-> [ 0 ]`), or a name glued to its `]` (`-> [ q m]`);
+  - `[fold|` or `[map|` over an Int (or a Bytes); the message says how to repeat n times;
+  - a word that calls a test (`#test_x ( -- ok:Int )`) in a single file (`TestWordCalled`), as `--test` already refused it; through a module, the error says why. Top-level code may still run a test, and a `test_` word of another shape is still an ordinary word.
+- **`--edit`**:
+  - two edits in one directory at once no longer lose one of them (a change was lost every time, or the compiler crashed on its temporary file); they now run one after the other;
+  - a line that is neither a definition nor a step (`renam a b`, `replace #w`) is refused and named by its script line; it was dropped, and the edit said ACCEPT;
+  - `rename` of a module word that a file beside it calls is refused (the edit said ACCEPT and the program no longer built); run it on the program;
+  - `rename` refused for a local of the same name says how to go on.
+- **`--log`**: calls at once on a new log write one header.
+- **Messages**:
+  - a record given where one of its fields is wanted names the field (`Out_buf gives its Bytes field`); the "is not a Ptr" hint is given only where the record's base type is wanted;
+  - `block_get` with its arguments swapped gives one error, saying it is the order;
+  - a find loop over a Block is called a find loop, and the message gives the length word;
+  - a record field whose initial value takes inputs (`d Dict 1 dict_new`) says so, instead of an error inside the generated `T_new`;
+  - `#struct Line from:Int to:Int end` shows the `name Type` form;
+  - `expect_eq` without its message says the message is the likelier missing value;
+  - a test that returns 0 with nothing printed says so, and a timeout names the test that was running;
+  - an unknown word in a fold body no longer brings a false ArityMismatch;
+  - a frame name that is a reserved word says to rename it (`stop` or `hi` for `end`);
+  - AllocInLoop on storage grown by hand names `ints_resize` (and the Bytes and Floats ones);
+  - `use "graph"` from a probe directory suggests `use "../src/graph"`;
+  - `--show` of a library word points to `--lookup`; `--fmt FILE --check` works in either order;
+  - `--lookup bytes_read` says a count of 0 also returns 0; `--lookup fclose` says what ok means.
+- **Docs**: dict keys compare as `=` does; the 65,536-call limit on recursion that is not a tail call; the cheat sheet's test example has three checks; a probe uses a module by its path; where `--edit` adds a new word; binding a name again in a frame is legal.
+
 ## What changed in v2.08
 
 From the small-task suite's second round (seven tasks, five runs each, by opencode with the small local Qwen model, on v2.07; 35 of 35 correct on every hidden case). No language change: one case of wrong code is fixed, one more misuse is refused before the program runs, and several messages say what is wrong where it is.
