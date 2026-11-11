@@ -2,6 +2,36 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.10
+
+From the small-task suite's fourth round (the same seven tasks and five runs each, by opencode with the small local Qwen model, again on v2.08; 35 of 35 correct on every hidden case). One kind of program that the checker let through and that then stopped at run time is now refused, and the tools find more and refuse what they used to drop.
+
+- **Refused** (each was accepted):
+  - a frame, or a loop's start values inside a cond branch, that would take values from below the word's inputs (`n drop -> [ x ] 1 2`, or `1 1 n [for| i a b |` in an else branch, one start value short); the program stopped with `Stack underflow`. A call there was already refused;
+  - a read of the discard name `_` (`three -> [ _ _ kind ] _ kind +` read the first `_`); `_` may still be listed any number of times;
+  - an empty frame list, `-> [ ]`, which bound and dropped nothing;
+  - a cond with nothing in either branch, as `when [ ]` already was; one empty branch stays legal.
+- **`--edit`**:
+  - a `test_` word is replaced only in the file being edited (`into`), as a `_` word is; it replaced another module's test of the same name;
+  - a comment cut off from its definition by a blank line, or set before a step, is refused; it was dropped, or called "no definition";
+  - `delete NAME` on a file that does not parse says so, instead of "no definition";
+  - `delete` no longer leaves a run of blank lines;
+  - deleting a word and defining it again in its place says that `--edit` does not reorder a file.
+- **`--lookup NAME FILE`** finds the words of the modules FILE uses, and the words a `#record` generates when a field's type is a lexicon's (`Vec`, `Dict`); both were "no word".
+- **`UnusedWordTemplate`** is not given, in a program that uses a module, for a word with word parameters that the module's own test calls (`--test` of the module checks it); two runs deleted a tested word to silence it.
+- **Messages**:
+  - `#test_ test_a ( -- ok:Int )` says the name is one token after `#` (the message repeated the mistake), and `--test` shows that error instead of a bad test shape;
+  - a body that never names its input says the input stays on the stack, instead of "a value pushed for a call that did not take it";
+  - `[for|` with one bound names the loop and its two bounds;
+  - `--stack` shows the stack after a cond takes its flag on the `cond [` line, and lists the instances of a word with word parameters;
+  - a swapped call to a record's setter gives only the order diagnosis, without a field hint pointing the other way;
+  - AliasShadowsWord calls an input an input, and names the module of the word it hides;
+  - a Bytes, Ints, Floats or Block field started with `hnull` is reported at the field, with the form to use;
+  - `#a` written as a call says to drop the `#`; `->[` says to write `-> [`;
+  - `expect_eq` given a flag and a message points to `expect`;
+  - `--show NAME` with no file, for a library word, points to `--lookup`.
+- **Docs**: `--lookup bytes_read` says that the array keeps its length (keep the total of got) and that start + count must fit; `bytes_resize` and its kind say the elements kept; `=` and `!=` say Blocks compare element by element. The spec and the skill guide say a program's check leaves its modules' tests out (`--test --deep MAIN` runs them).
+
 ## What changed in v2.09
 
 From the small-task suite's third round (seven tasks, five runs each, by opencode with the small local Qwen model, on v2.08; 34 of 35 correct on every hidden case, the 35th a bug of the program's own). Five kinds of wrong program that the checker let through are now refused, the editor no longer loses or silently drops work, and several messages say what is wrong.
