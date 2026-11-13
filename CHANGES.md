@@ -2,6 +2,14 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.12
+
+One form for binding a word's inputs (approved by the project's owner, the question left open in v2.11).
+
+- **Refused**: a written entry frame that names every input by its own name, in order, while the body uses them: `#inc ( x:Int -- y:Int ) -> [ x ] x 1 + end`. The implicit entry frame does exactly that, so the frame is a second spelling of the same thing; delete it. It is reported with the program's other errors, not instead of them.
+- **Unchanged**: a written entry frame that renames the inputs (`-> [ lo hi ]`) or binds an unused one to `_` (`-> [ id _ ]`, as `UnusedInput` suggests), and a frame on a word whose body never uses its inputs.
+- The message for an input used in a body that begins with its own frame no longer suggests writing a frame of all the inputs.
+
 ## What changed in v2.11
 
 From the small-task suite's fifth round (the same seven tasks and five runs each, by opencode with the small local Qwen model, on v2.10; 34 of 35 correct on every hidden case, the 35th a bug of the program's own). A program that the checker let through and that then crashed is now refused, `--edit` no longer loses or duplicates a word, and the build log counts every rejection.
