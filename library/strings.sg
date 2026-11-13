@@ -5,6 +5,7 @@
 
 { ---- Print a whole string to stdout ---- }
 #sp_step ( idx:Int acc:Int val:Int ctx:Int -- acc:Int )
+  -> [ _ acc val _ ]
   val print_char acc
 end
 #str_print ( str:Block --  )
@@ -77,6 +78,7 @@ end
 { ---- sentinel). ok=0 for an empty range or any non-digit character in  ---- }
 { ---- [start,end) other than a single optional leading '-'.            ---- }
 #s2i_step ( chars:Block idx:Int stop:Int acc:Int ok:Int -- chars:Block idx:Int stop:Int acc:Int ok:Int )
+  -> [ chars idx stop acc _ ]
   chars idx block_get -> [ ch ]
     ch is_digit
     cond [
@@ -123,6 +125,7 @@ end
 { ---- i >= from. Compares characters in place (no substring is ever      ---- }
 { ---- materialized); found=0, pos=0 if there is no such i.               ---- }
 #fs_cmp_step ( hay:Block needle:Block hpos:Int npos:Int nlen:Int ok:Int -- hay:Block needle:Block hpos:Int npos:Int nlen:Int ok:Int )
+  -> [ hay needle hpos npos nlen _ ]
   hay needle hpos
   hay hpos npos + block_get needle npos block_get =
   cond [ npos 1 + nlen 1 ] else [ nlen nlen 0 ]

@@ -11,6 +11,7 @@ end
   0 target block [fold| idx acc val ctx | acc val ctx = or ]
 end
 #feq_step ( idx:Int acc:Block val:Scalar ctx:Scalar -- acc:Block )
+  -> [ _ acc val ctx ]
   val ctx =
   cond [ acc val cons ] else [ acc ]
 end
@@ -43,6 +44,7 @@ end
 end
 
 #insert_sort_step ( idx:Int acc:Block val:Unknown ctx:Unknown -- acc:Block )
+  -> [ _ acc val ctx ]
   acc 0 block_get
   cond [
     acc 1 block_get val cons acc 0 block_get swap pair

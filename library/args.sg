@@ -140,6 +140,7 @@ end
   ]
 end
 #af_value_check ( mantissa:Int places:Int dot:Int bad:Int nd:Int neg:Int -- value:Float ok:Int )
+  -> [ mantissa places _ bad nd neg ]
   mantissa to_float 10.0 places pow / neg cond [ -1.0 * ] else [ ] bad not nd 0 > and
 end
 #af_parse_check ( s:Block -- x:Float ok:Int )

@@ -2,6 +2,42 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.11
+
+From the small-task suite's fifth round (the same seven tasks and five runs each, by opencode with the small local Qwen model, on v2.10; 34 of 35 correct on every hidden case, the 35th a bug of the program's own). A program that the checker let through and that then crashed is now refused, `--edit` no longer loses or duplicates a word, and the build log counts every rejection.
+
+- **Refused** (each was accepted):
+  - a word passed to `sort_by_ctx` or `vec_sort_by_ctx` whose context input is not the type of the context value given (`#before ( left:Int right:Int graph:G -- f )` with a G as the context); the program stopped with `hread address must be a Ptr`. The library declares `ctx:c less:Word(c,Unknown,Unknown--Int)`: a one-letter lowercase type in a word-parameter word's signature takes the type of the word passed at that place;
+  - a library lexicon's word passed as a word parameter with the wrong effect (`'is_digit` for `Word(Int,Int,Int--Int)`); it was an ArityMismatch inside the instance, now a TypeError at the call, as for a program word;
+  - a result named after a reserved word (`-- end:Int`), as an input already was.
+- **`--edit`**:
+  - a script that defines a word and later deletes it is refused; the word was lost, with an ACCEPT;
+  - a definition replaces an old one that has no `end` up to the next definition; it was added as a second copy, and a `delete` then removed the good one;
+  - a `use` step goes above the comment of the file's first word, not between the comment and its word;
+  - in a file with no definition left, a new word goes above the top-level code, not after it;
+  - `delete NAME` after `into FILE` deletes the one in that file;
+  - `rename` says when the script itself defines NEW before the rename (put the rename first), and that a public word in two files is a duplicate (delete one), instead of sending the agent between two refusals.
+- **Design decisions from the round** (approved by the project's owner):
+  - an input named like a word of a module that its file does not use is no longer `AliasShadowsWord`: the file cannot call that word, so the name hides nothing (ledger-1 lost 9 calls to it);
+  - a word with word parameters binds its inputs like any word, by the implicit entry frame; the spec no longer asks for a written `-> [ ... ]`;
+  - a word with word parameters that is never called is checked for its names: an unknown word in it is an UnknownWordError (it was not checked at all);
+  - new warning `UnusedInput`: an input that the entry frame binds and the body never reads (topo-5 pushed one input where another was meant, and crashed). Bind it to `_` in a written entry frame when it is not needed; the library's callbacks do;
+  - `--show NAME` prints a library word's source (it pointed to `--lookup`).
+- **`--log`** records REJECT for `--check-only a.sg b.sg` when a later file is rejected; it took the first file's ACCEPT.
+- **`--stack`** shows the false branch's own stack when a cond's branches differ; its last line showed the true branch's.
+- **Messages**:
+  - an ArityMismatch adds the first call that does not fit (a TypeError or ArgumentLabel that the stack error hid), as its likely cause;
+  - two bounds for `[times|` or `[find|` (`0 5 [times| i |`) say that the loop takes one, the count;
+  - `ForBounds` on `0 n 0 [for| i w |` asks whether a carried start is after the bounds;
+  - a call short of values in the body of `when` or `unless` names that body, not "the false branch of the cond";
+  - an unknown record word names the record's own word (`Probe_width_set` for `Maze_width_set`) or lists the record's fields;
+  - a word colliding with a lexicon's word names the file that uses the lexicon;
+  - a glued `]end` is named in the "no end" error;
+  - `--test` on a file with an unclosed comment gives the ParseError, and `--words` does too (it printed nothing); `--test` on a program with no tests of its own points to `--test --deep`;
+  - `--lookup at` (and the other removed spellings of `block_get` and `block_set`) says it is gone; `#at` no longer says "kept for older programs";
+  - `neg`, `negate`, `between` and `in_range` say how to write them.
+- **Docs**: `--lookup bytes_read` says a count below the one asked for is not the end of input; `--lookup sort_cmp` says how to use it as a `less` word; the cheat sheet shows that `--lookup` takes several names; the spec describes type variables in word-parameter signatures.
+
 ## What changed in v2.10
 
 From the small-task suite's fourth round (the same seven tasks and five runs each, by opencode with the small local Qwen model, again on v2.08; 35 of 35 correct on every hidden case). One kind of program that the checker let through and that then stopped at run time is now refused, and the tools find more and refuse what they used to drop.
