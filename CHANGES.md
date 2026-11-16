@@ -2,6 +2,22 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.13
+
+From the friction logs of the sixth small-task round (55 runs on v2.12, including four new tasks), and two decisions by the project's owner.
+
+- **Scope of a file** (owner's decision on the one-form rule): every file, the program's own included, calls only its own words and those of the modules and lexicons in its own `use` lines. A module could call a word of a module or lexicon that only another file used, because the modules are joined into one program; the module alone was refused. The message names the file to add the `use` line to, and the `--edit` step that adds it. An input named like a word of a module the file does not use is an input.
+- **No top-level code in a used module** (owner's decision): it ran before the program's own code, which the spec never said. It is a ParseError naming the line.
+- **Stop tests read standard output too** (owner's decision): `"msg" expect_stop` passes when the program stops with msg in its output or its error output. A failing stop test shows the start of both.
+- **Refused at the check**: a word named `test_` that is not of the test shape `( -- ok:Int )`; it used to build and then `--test` refused the whole file.
+- **Fixed**:
+  - `--edit` of a word with word parameters (a template) was refused with "unknown word" for every word of the file, its modules or its lexicons that the body called, unless a caller came in the same script.
+  - `--edit` into a module with no words and a header comment of three or more lines put the new words inside the comment, in reverse order.
+  - A missing `end` on the last word of the program was reported in a module, at a template's instance.
+  - `--log` wrote an argument with a newline as several lines, breaking the row.
+- **Messages**: a call short of an argument inside a loop names the call, its inputs and the missing one, as it does outside a loop; a loop's carried values left at the end of a word are named as such, with `-> [ ... ]` to bind or drop them; the missing input of a call in a cond branch is named; an input named `end` is a ReservedWordIdentifierError, not "stray end"; a word reference written before the other arguments (`'inc 3 add2`) is shown where it goes; `--show` of a private library word shows it, and of an unknown name says so; `--words` gives no token count for a declaration; `expect_eq` prints a Block inside a Block with its elements.
+- **Docs**: `select` (flag last) in the cheat sheet; a carried `[for|` loop with its start below the bounds; `freadline_into` keeps the array's length; the `less` word of `sort_by` is a flag, not a three-way comparison; give `--test-timeout`.
+
 ## What changed in v2.12
 
 One form for binding a word's inputs (approved by the project's owner, the question left open in v2.11).

@@ -1,4 +1,4 @@
-# Skill: Writing Correct Scrooge (v2.12)
+# Skill: Writing Correct Scrooge (v2.13)
 
 Operational guide for writing Scrooge that passes static verification and runs right. The specification defines the language; this guide is the method: how to learn it, how to build a program in it, the patterns that work, and how to debug.
 
@@ -9,7 +9,7 @@ Operational guide for writing Scrooge that passes static verification and runs r
 Learn the language from its documents and from small experiments, in this order:
 
 1. **Start with the cheat sheet** (`spec/scrooge_cheatsheet.md`): the whole language, the library and the tools on one screen, with a program that runs. Keep it open while you write.
-2. **Read the specification** (`spec/scrooge_spec_v2_12.txt`) once, end to end. It is short and normative: when this guide and the spec disagree, the spec wins.
+2. **Read the specification** (`spec/scrooge_spec_v2_13.txt`) once, end to end. It is short and normative: when this guide and the spec disagree, the spec wins.
 3. **Read this guide**, in particular sections 2 to 2c (frames, how stack effects add up, loops): they cover the rules that cost earlier programmers the most rebuilds.
 4. **Look every word up before you use it**: `compiler/scroogec_fast -L library --lookup hwrite` prints `hwrite ( p:Ptr i:Int v:Unknown -- )` and what it does. It knows primitives, library words (and the lexicon to `use`), types and constructs (`--lookup fold`), and, given your file as well, your own words. `--apropos sort order` finds words by what they do. The same lines are in `library/manifest.sm` and spec Sec.8, generated from the sources and checked against the compiler. Look before writing a helper: sorting, a growable vector, a hash map, string conversion, argument parsing, bit counts and file reading already exist.
 5. **When a build is rejected**, `--explain ArityMismatch` (any class the message names) gives the rule, a wrong example and the corrected one, and `--stack WORD FILE` prints the stack at the end of each line of a word, with names and types: the line where it stops being what you meant is the bug.
@@ -95,7 +95,7 @@ Build every program from small words, each doing one job, and combine them into 
 **The workflow, a word at a time:**
 1. Top down (section 0b): write the list of words with their signatures, from the program's outline down to the smallest steps. The top word should read like the outline: a short sequence of calls.
 2. Bottom up: write the lowest word, and next to it (in the same module, or in a test file that `use`s it) a test word, `#test_name ( -- ok:Int )`, that runs it on an input whose answer you worked out by hand.
-3. Run the tests: `compiler/scroogec_fast -L library --test src/stats.sg` builds the file with its top-level code replaced by a run of every `#test_` word and prints `PASS`/`FAIL` for each (exit status 1 if any failed). `expect ( ok msg -- ok )`, `expect_eq ( got want msg -- ok )` and `expect_near ( got want tol msg -- ok )` from the util lexicon print what went wrong and return the flag, so several combine with `and`: one `and` after each check but the first, so the test leaves one flag (`test_bits` in section 2d). A word that stops the program on bad input is tested with a test that begins `"msg" expect_stop`: `--test` runs it alone and passes it when the program stops with msg in its error output (`#test_bad ( -- ok:Int ) "not a number" expect_stop "x1" parse_or_die drop 0 end`). A runtime fault (an index out of range, a stale Ptr) exits with status 70, a program's own `abort` or `1 exit` with 1. Under `--test` the program runs with no arguments (`argc` is 1), so test a word that reads options by passing it the arguments as a Block, not through `argv`.
+3. Run the tests: `compiler/scroogec_fast -L library --test src/stats.sg` builds the file with its top-level code replaced by a run of every `#test_` word and prints `PASS`/`FAIL` for each (exit status 1 if any failed). `expect ( ok msg -- ok )`, `expect_eq ( got want msg -- ok )` and `expect_near ( got want tol msg -- ok )` from the util lexicon print what went wrong and return the flag, so several combine with `and`: one `and` after each check but the first, so the test leaves one flag (`test_bits` in section 2d). A word that stops the program on bad input is tested with a test that begins `"msg" expect_stop`: `--test` runs it alone and passes it when the program stops with msg in its output or its error output (`#test_bad ( -- ok:Int ) "not a number" expect_stop "x1" parse_or_die drop 0 end`). A runtime fault (an index out of range, a stale Ptr) exits with status 70, a program's own `abort` or `1 exit` with 1. Under `--test` the program runs with no arguments (`argc` is 1), so test a word that reads options by passing it the arguments as a Block, not through `argv`.
 4. Only when the word passes, write the word that uses it, and its test. Keep every test passing as you go. A program's `--check-only` and build leave out its modules' tests, so check those with `--test --deep MAIN` (every module's tests) before you finish.
 
 `examples/colstats/` is a complete program written this way: `examples/colstats/stats.sg` (statistics words with their tests), `examples/colstats/readnums.sg` (reading a file of numbers) and `examples/colstats/colstats.sg` (the top, a sequence of calls).
@@ -352,7 +352,7 @@ use "args"
 
 ## 6d. Your Own Modules
 
-A program of more than a few hundred lines belongs in several files. Each module `use`s the lexicons and modules it calls: a whole-program build also finds a lexicon that only another module imports, but `--check-only` or `--test` on that module alone rejects the call. `use "geo"` loads the file "geo.sg" from the directory of the file that says it (when no library lexicon is called `geo`), and a relative path works too, so a test in `t/` can say `use "../src/geo"`; a module is ordinary Scrooge (word definitions and its own `use` lines), modules may use each other, and each is loaded once. Errors, warnings, runtime word chains and `trace` name the module and its own line: `REJECT UnknownWordError geo.sg line 2 ...`. Give each module a test program that `use`s it. `-L DIR` names the library directory, not a directory of your modules: a program at the top that uses modules in `src/` says `use "src/geo"`.
+A program of more than a few hundred lines belongs in several files. Every file, the program's own included, `use`s the lexicons and modules it calls: a word of a lexicon or module that only another file uses is an UnknownWordError there, in the whole-program build too (since v2.13). `use "geo"` loads the file "geo.sg" from the directory of the file that says it (when no library lexicon is called `geo`), and a relative path works too, so a test in `t/` can say `use "../src/geo"`; a module is word definitions and its own `use` lines, with no top-level code (a ParseError since v2.13: the program's own file starts the run), modules may use each other, and each is loaded once. Errors, warnings, runtime word chains and `trace` name the module and its own line: `REJECT UnknownWordError geo.sg line 2 ...`. Give each module a test program that `use`s it. `-L DIR` names the library directory, not a directory of your modules: a program at the top that uses modules in `src/` says `use "src/geo"`.
 
 ---
 
@@ -377,7 +377,7 @@ From the repository root:
 ```bash
 compiler/scroogec_fast -L library --check-only prog.sg   # ACCEPT, or every error found
 compiler/scroogec_fast -L library -o prog prog.sg         # optimised build (-O3)
-compiler/scroogec_fast -L library --test src/stats.sg      # run the file's #test_ words (section 1); --test-timeout N (default 600 s)
+compiler/scroogec_fast -L library --test src/stats.sg      # run the file's #test_ words (section 1); give --test-timeout N (default 600 s, longer than a shell's wait)
 compiler/scroogec_fast --words src/stats.sg                # every word, its lines and size in tokens
 compiler/scroogec_fast -L library --lookup vec_push        # a word's signature and description (add FILE for your own words)
 compiler/scroogec_fast -L library --apropos hash string    # words whose name or description has every term

@@ -1,6 +1,6 @@
-# Scrooge on one screen (v2.12)
+# Scrooge on one screen (v2.13)
 
-Postfix: every word takes its inputs from the stack and leaves its outputs there, so `3 4 + 2 *` is 14. The spec (`spec/scrooge_spec_v2_12.txt`) is normative; the skill guide (`spec/scrooge_skill.md`) is the method.
+Postfix: every word takes its inputs from the stack and leaves its outputs there, so `3 4 + 2 *` is 14. The spec (`spec/scrooge_spec_v2_13.txt`) is normative; the skill guide (`spec/scrooge_skill.md`) is the method.
 
 **Words.** `#name ( inputs -- outputs ) body end`, every parameter tagged: Int, Float, Scalar (either kind of number), Block (an immutable array; a string is a Block of character codes), Ptr (heap cells), File, Unknown, or a type the program declares. Inputs are names in the body: `#avg ( total:Int count:Int -- mean:Float ) total to_float count to_float / end`. **Name every word for what it does and every parameter for what it holds** (`put_cell ( cells row value )`, not `_pc ( t r v )`), as the primitives and the library do (`vec_set ( vec index value )`): on a stack the names are the only meaning a value carries, and labels, frame names, ArgumentOrder and every error message use them. The checker warns `ShortName` on a one-letter input of a word with three or more. The body must change the stack by outputs minus inputs, and leave the types the outputs declare; both are checked. Top-level code after the words runs the program: `main`.
 
@@ -8,10 +8,10 @@ Postfix: every word takes its inputs from the stack and leaves its outputs there
 
 | Construct | Stack effect | Notes |
 |---|---|---|
-| `f cond [ t ] else [ e ]` | ( f -- ... ) | the only branch (there is no `if`); both branches have the same net effect; with no `else`, the true branch is net 0; it ends with its `]` (no `?`, no `end`: `end` closes only a definition) |
+| `f cond [ t ] else [ e ]` | ( f -- ... ) | the only branch (there is no `if`); both branches have the same net effect; with no `else`, the true branch is net 0; it ends with its `]` (no `?`, no `end`: `end` closes only a definition); to pick a value, `vt vf f select`, the flag last |
 | `f when [ b ]`, `f unless [ b ]` | ( f -- ) | body net 0 |
 | `a and_then [ b ]`, `a or_else [ b ]` | ( a -- v ) | short-circuit; the body leaves one value |
-| `n [times| i | b ]`, `lo hi [for| i | b ]` | ( n -- ), ( lo hi -- ) | body net 0; state is named after the index and the body leaves its next value: `0 10 [times| i sum | sum i + ]` leaves 45; `until [ c ]` / `while [ c ]` first in the body stops it, tested before the first trip (a start that meets c runs none) |
+| `n [times| i | b ]`, `lo hi [for| i | b ]` | ( n -- ), ( lo hi -- ) | body net 0; state is named after the index and the body leaves its next value: `0 10 [times| i sum | sum i + ]` leaves 45, and the start goes below the bounds: `0 lo hi [for| i sum | sum i + ]`; `until [ c ]` / `while [ c ]` first in the body stops it, tested before the first trip (a start that meets c runs none) |
 | `n [find| i | c ]` | ( n -- i ) | the first i whose c is true, or -1: test with `0 <` (none) or `0 >=` (found), not `0 =` |
 | `blk [map| i v _ | b ]` | ( blk -- blk' ) | b ( i v -- v' ) |
 | `start blk [fold| i acc v _ | b ]` | ( start blk -- acc ) | b ( i acc v -- acc' ); the start goes before the Block, like a carried value (v2.07) |
@@ -31,7 +31,7 @@ Other loops are words that call themselves in tail position.
 - `strings` (`str_print int_to_str str_to_int find_sub str_split str_pad_left`, and the builder `n strbuf_new`, `b s strbuf_add`, `b strbuf_to_str`); `file` (`f_read_file f_write_file`); `args`; `util` (`assert expect expect_eq`); `numeric`; `bitread` (bits of a file or Bytes, LSB first: `fh 65536 br_from_file`, `br n br_get`, `br br_align`, `br dst off n br_bytes`). Lines: `fh freadline`, or `fh a freadline_into` into a Bytes.
 - `x to_str` gives any value as text; `x trace` prints it to stderr with its line. Which words for which job (a file as a stream, bits, a list, a table, arguments, stopping with a message): skill guide section 0d. A whole program in modules with tests: `examples/wavstat/`.
 
-**Tests.** A file's `#test_name ( -- ok:Int )` words run with `--test FILE`; `expect_eq ( got want label -- ok )` says what differed, and several checks end in one flag, one `and` after each check but the first: `a 1 "a" expect_eq b 2 "b" expect_eq and c 3 "c" expect_eq and`. A test whose code must stop the program begins `"msg" expect_stop` and passes when it stops with msg on stderr. A runtime fault exits with status 70; `abort` and `1 exit` with 1.
+**Tests.** A file's `#test_name ( -- ok:Int )` words run with `--test FILE`; `expect_eq ( got want label -- ok )` says what differed, and several checks end in one flag, one `and` after each check but the first: `a 1 "a" expect_eq b 2 "b" expect_eq and c 3 "c" expect_eq and`. A test whose code must stop the program begins `"msg" expect_stop` and passes when it stops with msg on stdout or stderr. A runtime fault exits with status 70; `abort` and `1 exit` with 1.
 
 **Tools.**
 - `scroogec_fast -L library --lookup NAME... [FILE]` (signatures, several names in one call), `--apropos TERMS`, `--explain ErrorClass`, `--stack WORD FILE` (the stack after each line), `--words FILE...`; `--profile` builds a program that prints the time per word.

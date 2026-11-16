@@ -163,7 +163,7 @@ tool "util" name "block_sort" sig "( blk:Block -- sorted:Block )" desc "Performs
 tool "util" name "assert" sig "( ok:Int msg:Block -- )" desc "Stop the program with msg (via abort) unless ok is nonzero."
 tool "util" name "ex_is_text" sig "( block:Block -- text:Int )" desc "..."
 tool "util" name "expect" sig "( ok:Int msg:Block -- ok:Int )" desc "For #test_ words: ok passes through; when it is 0, prints `  expected: msg`."
-tool "util" name "expect_stop" sig "( msg:Block -- )" desc "The first thing in a #test_ word whose code must stop the program: --test runs that test alone and passes it when the program stops with msg in its error output."
+tool "util" name "expect_stop" sig "( msg:Block -- )" desc "The first thing in a #test_ word whose code must stop the program: --test runs that test alone and passes it when the program stops with msg in its output or its error output."
 tool "util" name "expect_eq" sig "( got:Unknown want:Unknown msg:Block -- ok:Int )" desc "For #test_ words: got = want (any values, as `=`); when not, prints msg with both values."
 tool "util" name "expect_near" sig "( got:Scalar want:Scalar tol:Scalar msg:Block -- ok:Int )" desc "For #test_ words: |got - want| <= tol; when not, prints msg, both values and tol."
 
@@ -184,9 +184,9 @@ tool "vec" name "vec_clear" sig "( vec:Vec -- )" desc "Empties the Vec, keeping 
 tool "vec" name "vec_from_block" sig "( block:Block -- vec:Vec )" desc "A Vec holding the elements of block, in order."
 tool "vec" name "vec_to_block" sig "( vec:Vec -- block:Block )" desc "The values as a Block, in order."
 tool "vec" name "vec_sort" sig "( vec:Vec -- )" desc "Sorts the values ascending as hsort orders them (numbers by value, strings and rows element by element), stably. A Ptr value (a Vec, a Dict, hnull) stops the program: sort rows as Blocks or #struct values, and turn a NULL into a number first."
-tool "vec" name "sort_by" sig "( ptr:Ptr start:Int count:Int less:Word(Unknown,Unknown--Int) -- )" desc "Sorts the n cells of p from off, stably, in the order of the word passed: less ( a b -- f ) is nonzero when a must come before b. `p 0 n 'by_age sort_by`."
+tool "vec" name "sort_by" sig "( ptr:Ptr start:Int count:Int less:Word(Unknown,Unknown--Int) -- )" desc "Sorts the n cells of p from off, stably, in the order of the word passed: less ( a b -- f ) is nonzero when a must come before b, and 0 for equal elements (a flag, not a -1/0/1 comparison: `sort_cmp 0 <` is one). `p 0 n 'by_age sort_by`."
 tool "vec" name "vec_sort_by" sig "( v:Vec less:Word(Unknown,Unknown--Int) -- )" desc "Sorts the Vec as sort_by does: `v 'by_age vec_sort_by`."
-tool "vec" name "sort_by_ctx" sig "( ptr:Ptr start:Int count:Int ctx:c less:Word(c,Unknown,Unknown--Int) -- )" desc "sort_by with a context value the order needs (an ORDER BY's terms): less ( ctx a b -- f ) is nonzero when a must come before b. Stable (v2.01)."
+tool "vec" name "sort_by_ctx" sig "( ptr:Ptr start:Int count:Int ctx:c less:Word(c,Unknown,Unknown--Int) -- )" desc "sort_by with a context value the order needs (an ORDER BY's terms): less ( ctx a b -- f ) is nonzero when a must come before b, and 0 for equal elements (a flag, not a -1/0/1 comparison). Stable (v2.01)."
 tool "vec" name "vec_sort_by_ctx" sig "( vec:Vec ctx:c less:Word(c,Unknown,Unknown--Int) -- )" desc "Sorts the Vec as sort_by_ctx does: `rows terms 'row_before vec_sort_by_ctx`, with #row_before ( terms left right -- f )."
 
 { ---- Primitives: built into the compiler, no `use` needed. Not loaded by the compiler; checked against it by tools/build_manifest.py ---- }
@@ -266,7 +266,7 @@ prim name "fgetc" sig "( fh:File -- ch:Int ok:Int )" desc "Read one character; o
 prim name "fputc" sig "( fh:File ch:Int -- ok:Int )" desc "Write one character."
 prim name "fread" sig "( fh:File count:Int -- str:Block )" desc "Read up to count characters."
 prim name "fwrite" sig "( fh:File str:Block -- written:Int )" desc "Write a Block of characters; returns the count written."
-prim name "freadline_into" sig "( fh:File array:Bytes -- length:Int )" desc "The next line into array from index 0, newline consumed and not stored: its length, or -1 at the end of input. No Block per line; a line longer than array is fatal."
+prim name "freadline_into" sig "( fh:File array:Bytes -- length:Int )" desc "The next line into array from index 0, newline consumed and not stored: its length, or -1 at the end of input. The array keeps its own length (bytes_len is its size, not the line's): use the returned length. No Block per line; a line longer than array is fatal."
 prim name "str_to_float" sig "( chars:Block start:Int count:Int -- number:Float ok:Int )" desc "The decimal number in chars[start, start+count) (digits, sign, point, exponent; nothing else) as a float and 1, or 0.0 and 0."
 prim name "freadline" sig "( fh:File -- line:Block got:Int )" desc "Read the next line in one pass, newline consumed; got=0 only at end of input with nothing read."
 prim name "fread_into" sig "( fh:File ptr:Ptr start:Int count:Int -- got:Int )" desc "Read up to count bytes into heap cells from start, as integers; returns how many."

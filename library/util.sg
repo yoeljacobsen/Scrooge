@@ -109,9 +109,18 @@ end
 #ex_is_text ( block:Block -- text:Int )
   1 block [fold| i acc c _ | acc c type_of 0 = and_then [ c 32 >= c 126 <= and ] and ]
 end
-#ex_block_step ( block:Block --  )
+{ v2.13: a Block inside a Block is printed with its elements, not as [..] }
+#ex_inner_step ( block:Block --  )
   block ex_is_text cond [ 34 print_char block ex_say_step 34 print_char ] else [
     "[ " ex_say_step 0 block [fold| i acc e _ | e ex_scalar_step 32 print_char acc ] drop "]" ex_say_step
+  ]
+end
+#ex_elem_step ( x:Unknown --  )
+  x type_of 2 = cond [ x ex_inner_step ] else [ x ex_scalar_step ]
+end
+#ex_block_step ( block:Block --  )
+  block ex_is_text cond [ 34 print_char block ex_say_step 34 print_char ] else [
+    "[ " ex_say_step 0 block [fold| i acc e _ | e ex_elem_step 32 print_char acc ] drop "]" ex_say_step
   ]
 end
 #ex_num_step ( x:Unknown --  )
@@ -122,7 +131,7 @@ end
 end
 { ---- expect_stop: the first thing in a #test_ word whose code must stop ---- }
 { ---- the program; --test runs it alone and passes it when the program   ---- }
-{ ---- stops with msg in its error output (v1.88).                        ---- }
+{ ---- stops with msg in its output or error output (v1.88; v2.13 both).  ---- }
 #ex_err_step (  -- fh:File )
   2
 end
