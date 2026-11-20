@@ -2,6 +2,22 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.14
+
+From the friction logs of the seventh small-task round (55 runs on v2.13) and a round with a stronger agent (19 runs), and two decisions by the project's owner.
+
+- **Test words have no token limit** (owner's decision): `LargeWord` counts tokens only for words that are not `#test_` words; a test keeps the nesting limit. Every run of the stronger agent split test words of six to ten checks to silence the warning.
+- **`=` across kinds is a TypeError** (owner's decision): `=` or `!=` between a Block or a Bytes and a value of another known kind (a Bytes with a string, a string with a character code) was accepted and always unequal.
+- **Fixed**:
+  - The `--edit` step `use "NAME"` did nothing when the file held the string `"NAME"` anywhere ("the script changes nothing"). It is the step the v2.13 scope message prescribes. The new line goes after the last use line.
+  - `rename` of a type renamed only its declaration; it now renames the type tags of signatures and the words the declaration makes (`Pt_new`, `Pt_x`, `CmdKind_open`).
+  - The scope message could tell a module to `use` the program's own file, which made a cycle that skipped the top-level-code refusal. Such a `use` is refused, and the message says to move the word.
+  - A module checked on its own that calls a sibling module's word was told to write the word; it now names the module and the `use` line.
+  - `UnusedWordTemplate` warned on a template that only another module's tests call.
+  - A second source file on the command line was ignored (`--profile build/x prog.sg` built prog and said nothing about build/x); it is refused, with `-o` suggested.
+- **Messages**: a setter given the value before the record says that a setter takes the record first, and an Int given for an array field says to make the array; swapped arguments give the TypeError that says so, without a label error first; a word written before its arguments on the same line is pointed out (postfix); `'~` names its missing closing quote, and `'n` that names no word suggests the character; a bare `Word` parameter type asks for its signature; an enum member with another prefix names the right one; a record field named `end` is named; an unknown lexicon lists the library's; the DuplicateWordError no longer reads against the scope rule; `--show` with two names says it takes one; a file that defines `#main` and never calls it is warned about at `--check-only`; a refused `--edit` ends with "nothing written".
+- **Docs**: a definition in an `--edit` script replaces the word on its own (no `delete`); no word may call a test; a field may not be named `end`; a read from stdin flushes stdout, so collect output in a StrBuf.
+
 ## What changed in v2.13
 
 From the friction logs of the sixth small-task round (55 runs on v2.12, including four new tasks), and two decisions by the project's owner.
