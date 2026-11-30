@@ -102,23 +102,38 @@ end
   word short on the literal token match). Confirmed by bisection: this
   word fails to compile with `end` bound here, and compiles cleanly with
   `stop`. }
+{ ---- Decimal digits, folded in the runtime. `block_digits` walks the range and ---- }
+{ ---- answers the value and how many elements it consumed, exactly as the fold  ---- }
+{ ---- below used to: `acc * 10 + (ch - 48)` per digit, stopping at the first    ---- }
+{ ---- element that is not one. The word keeps every decision that made          ---- }
+{ ---- `str_to_int` what it is -- a range is accepted only when it is non-empty   ---- }
+{ ---- and *all* digits, so "12ab" is ok=0 and not 12, an empty range and a bare  ---- }
+{ ---- "-" are ok=0, and the sign is this word's business, not the primitive's.   ---- }
+{ ---- Nothing here decides acceptance: `ok` is the same two tests it was.        ---- }
+{ ----                                                                               ---- }
+{ ---- `s2i_step`, `s2i_loop` and `is_digit` are left defined. They are public     ---- }
+{ ---- words, and deleting them would break a program that calls them; an unused   ---- }
+{ ---- public module word draws no warning (checked: a program that uses strings   ---- }
+{ ---- and never touches them builds clean), which is the difference from A0d,     ---- }
+{ ---- where `_dict_probe` had to go because an unused private word does warn.     ---- }
+{ ---- The digits of len elements from idx, by `block_digits`, but only over  ---- }
+{ ---- the elements that exist: the loop this replaced stopped at the first   ---- }
+{ ---- non-digit and read past the end only when every element before it was ---- }
+{ ---- a digit, so a range past the end is an ok=0 answer or the same         ---- }
+{ ---- block_get fault, never a new one (an empty range reads nothing).       ---- }
+#_s2i_digits ( chars:Block idx:Int len:Int -- value:Int done:Int )
+  chars block_len idx - len min 0 max -> [ have ]
+  have 0 > cond [ chars idx have block_digits ] else [ 0 0 ] -> [ value done ]
+  done have = have len < and when [ chars idx have + block_get drop ]
+  value done
+end
 #str_to_int ( chars:Block start:Int count:Int -- value:Int ok:Int )
-  start count + -> [ stop ]
-    chars
-    start
-    stop
-    start stop < cond [ chars start block_get 45 = ] else [ 0 ]
-  -> [ chars start stop neg ]
-    neg
-    chars
-    neg cond [ start 1 + ] else [ start ] :idx
-    stop
-    0 :acc
-    0 :ok
-    s2i_loop
-  -> [ neg acc ok ]
-    neg cond [ 0 acc - ] else [ acc ]
-    ok
+  count 0 > and_then [ chars start block_get 45 = ] -> [ neg ]
+  neg cond [ start 1 + ] else [ start ] -> [ idx ]
+  start count + idx - 0 max -> [ len ]
+  chars idx len _s2i_digits -> [ value done ]
+  done len = len 0 > and -> [ ok ]
+  neg cond [ 0 value - ] else [ value ] ok
 end
 
 { ---- Substring search: hay[i..i+len(needle)) == needle for the first    ---- }
@@ -211,10 +226,17 @@ end
 { ---- The pieces of str between the separator ch, in order; n         ---- }
 { ---- separators give n+1 pieces, empty ones included ("a,,b" is a,   ---- }
 { ---- "", b).                                                          ---- }
+{ ---- The boundaries come from `block_rfind`, one call per field ---- }
+{ ---- instead of one `block_get` per character. The test it makes is the test ---- }
+{ ---- this loop made: `=` between the element and the separator (the runtime ---- }
+{ ---- calls values_equal), so the pieces are the same pieces, empty ones ---- }
+{ ---- included, in the same order -- measured in docs/PROFILES.md: the walk ---- }
+{ ---- was 43 ms of the split's 54 ms, and the slices it still makes are 15. ---- }
 #_split_loop ( str:Block ch:Int index:Int stop:Int acc:Block -- parts:Block )
-  index 0 < cond [ acc str 0 stop block_slice cons ] else [
-    str index block_get ch = cond [
-      str ch index 1 - :index index :stop acc str index 1 + stop index - 1 - block_slice cons :acc _split_loop
-    ] else [ str ch index 1 - :index stop acc _split_loop ] ]
+  str :block 0 :start index 1 + :stop ch :value block_rfind -> [ at ]
+  at 0 < cond [ acc str 0 stop block_slice cons ] else [
+    str ch at 1 - :index at :stop
+    acc str at 1 + stop at - 1 - block_slice cons :acc _split_loop
+  ]
 end
 #str_split ( str:Block ch:Int -- parts:Block ) str ch str block_len 1 - :index str block_len :stop nil :acc _split_loop end

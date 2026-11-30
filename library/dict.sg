@@ -39,9 +39,15 @@ end
   t 0 = cond [ c ] else [ t 2 = cond [ c _dict_hash_str ] else [ c to_str _dict_hash_str ] ]
 end
 
-{ FNV-1a over a Block's elements: a string's characters, or a struct's fields }
+{ FNV-1a over a Block's elements: a string's characters, or a struct's fields.
+  A run of integers -- every character key -- is folded by `block_fnv` in the
+  runtime, one call; it stops at the first element that is not an integer and the
+  step below is taken for that element, which is how a nested Block (a #struct
+  row) or a float keeps the rule `_dict_hash_elem` states. The step and the seed
+  are the ones this word has always used: the hash decides which slot a key lands
+  in and the order dict_keys prints, so no program may see it move. }
 #_dict_hash_str ( k:Block -- h:Int )
-  2166136261 k [fold| i h c _ | h c _dict_hash_elem bitxor 16777619 * 0xffffffff bitand ]
+  2166136261 k 0 _dict_hash_walk
 end
 
 { an integer mixed so that near keys spread over the table }
@@ -55,21 +61,18 @@ end
   else [ t 0 = cond [ key _dict_hash_int ] else [ "dict: a key must be an integer, a string or another Block (a #struct)" abort ] ]
 end
 
-{ along the probe path from slot i: the slot holding k (found 1), or else }
-{ the first deleted slot passed (free, -1 if none) or the empty one that  }
-{ ends the path (found 0) }
-#_dict_probe ( dict:Dict key:Unknown slot:Int free:Int -- found_slot:Int found:Int )
-  dict _dict_states slot hread -> [ st ]
-  st 0 = cond [ free 0 < cond [ slot ] else [ free ] 0 ]
-  else [
-    st 1 = and_then [ dict _dict_keys slot hread key = ]
-    cond [ slot 1 ]
-    else [ dict key slot 1 + dict dict_cap 1 - bitand :slot st 2 = free 0 < and cond [ slot ] else [ free ] :free _dict_probe ]
-  ]
-end
-
+{ the probe path in the runtime. `dict_probe` walks the states and keys arrays   }
+{ from the starting slot, comparing live keys as `=` does, and answers the slot  }
+{ that holds the key and 1, or the first deleted slot passed and 0 -- what       }
+{ `_dict_probe` used to answer by reading one cell per trip, each read a checked  }
+{ accessor and the key read a call to `=`. The two arrays come from this         }
+{ module's own accessors, so the layout stays in Scrooge: the runtime is handed   }
+{ cells, never told which header cell holds them.                                }
 #_dict_slot ( d:Dict k:Unknown -- s:Int found:Int )
-  d :dict k :key k dict_hash d dict_cap 1 - bitand :slot -1 :free _dict_probe
+  k dict_hash -> [ hash ]
+  d dict_cap 1 - -> [ mask ]
+  hash mask bitand -> [ start ]
+  d _dict_states :states d _dict_keys :keys start :from mask :mask -1 :free k :key dict_probe
 end
 
 { stores without growing }
@@ -172,4 +175,18 @@ end
 { every key, in slot order (no particular order) }
 #dict_keys ( dict:Dict -- keys:Block )
   nil dict dict_cap [times| i keys | dict i dict_slot -> [ k v live ] live cond [ keys k cons ] else [ keys ] ]
+end
+{ the fold across the odd elements: `block_fnv` carries each run of integers and
+  answers how far it got, so the walk costs one call per run, not one per byte }
+#_dict_hash_walk ( acc:Int key:Block at:Int -- acc:Int )
+  key block_len at - -> [ n ]
+  n 0 <= cond [ acc ] else [
+    key :block at :start n :count acc :seed block_fnv -> [ h done ]
+    done n = cond [ h ] else [
+      at done + -> [ odd ]
+      key odd block_get -> [ c ]
+      h c _dict_hash_elem bitxor 16777619 * 0xffffffff bitand -> [ h2 ]
+      h2 key odd 1 + _dict_hash_walk
+    ]
+  ]
 end

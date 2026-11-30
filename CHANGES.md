@@ -2,6 +2,15 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.15
+
+Faster dictionaries and string parsing, from the scrooge-nextgen study (which also concluded that the C backend stays: the emitted C is at C parity where it matters, and the measured gaps are in library containers).
+
+- **Four library inner loops run in C.** `dict` hashes a string key with `block_fnv` and walks its probe path with `dict_probe`; `str_to_int` reads its digits with `block_digits`; `str_split` finds each separator with `block_rfind`. Each is one call where the library made one checked `block_get` or `hread` per character or slot. Results are unchanged, including the order `dict_keys` gives (it follows the hash), the values of overflowing digit strings, and every fault message of `str_to_int` on a range past the end. Measured on the small-task reference programs at their largest cases, in four code layouts each: ledger 1.44x, lru 1.38x, intervals 1.32x, topo 1.16x, calc 1.04x faster; b64, maze, sortby and vm unchanged; one of the SQL engines in the performance set 24% faster. Build time unchanged, except topo +5%.
+- **New primitives** (spec section 7, "Library loops in C"): `block_fnv`, `dict_probe`, `block_digits`, `block_rfind`. They are reserved words now. A program uses the `dict` and `strings` words, which call them; `block_rfind` (the last index of a value in a range, or -1) is also useful on its own.
+- **Docs**: the skill guide says that `--profile` times include calls the normal build does not make (it compiles small words in place), so trust its counts and time the normal build to judge a change.
+- **Build**: the arm64 compiler can be cross-built with zig when the GNU cross compiler is not installed (static, musl).
+
 ## What changed in v2.14
 
 From the friction logs of the seventh small-task round (55 runs on v2.13) and a round with a stronger agent (19 runs), and two decisions by the project's owner.
