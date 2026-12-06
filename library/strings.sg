@@ -76,7 +76,7 @@ end
 
 { ---- String -> integer (multi-digit, signed, found-flag rather than a  ---- }
 { ---- sentinel). ok=0 for an empty range or any non-digit character in  ---- }
-{ ---- [start,end) other than a single optional leading '-'.            ---- }
+{ ---- the range other than a single optional leading '-'.              ---- }
 #s2i_step ( chars:Block idx:Int stop:Int acc:Int ok:Int -- chars:Block idx:Int stop:Int acc:Int ok:Int )
   -> [ chars idx stop acc _ ]
   chars idx block_get -> [ ch ]
@@ -91,17 +91,9 @@ end
   idx stop <
   cond [ chars idx stop acc ok s2i_step s2i_loop ] else [ acc ok ]
 end
-{ Note: the parameter is documented as `end` in the signature (harmless --
-  signature scanning stops at `)`, not the "end" keyword) but bound as
-  `stop` in every frame below. `end` is the reserved word that terminates a
-  `#word ... end` definition; using it as an actual FRAME variable name
-  makes the parser's body-scanner stop at that token, truncating the word
-  right there (a raw, unlocatable "unterminated [ block" ParseError, not a
-  ReservedWordIdentifierError -- the reserved-word check that would catch
-  this runs on parsed nodes, after the body-scanner has already cut the
-  word short on the literal token match). Confirmed by bisection: this
-  word fails to compile with `end` bound here, and compiles cleanly with
-  `stop`. }
+{ Note: the range bound is named `stop`, not `end`: `end` is the reserved
+  word that ends a definition, and an input or frame named `end` is a
+  ReservedWordIdentifierError (rename it). }
 { ---- Decimal digits, folded in the runtime. `block_digits` walks the range and ---- }
 { ---- answers the value and how many elements it consumed, exactly as the fold  ---- }
 { ---- below used to: `acc * 10 + (ch - 48)` per digit, stopping at the first    ---- }

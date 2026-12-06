@@ -134,7 +134,7 @@ tool "strings" name "int_to_str" sig "( value:Int -- str:Block )" desc "Converts
 tool "strings" name "int_to_str_pad" sig "( value:Int width:Int -- str:Block )" desc "Decimal string zero-padded to width characters, the sign counted: -5 3 is -05."
 tool "strings" name "print_fixed" sig "( value:Int decimals:Int -- )" desc "Print an integer as fixed point with decimals digits after the point: 12345 3 is 12.345."
 tool "strings" name "print_line" sig "( value:Int -- )" desc "Prints an integer followed by a newline."
-tool "strings" name "str_to_int" sig "( chars:Block start:Int count:Int -- value:Int ok:Int )" desc "Multi-digit signed parse of [start,end); ok=0 if not entirely digits (plus an optional leading '-')."
+tool "strings" name "str_to_int" sig "( chars:Block start:Int count:Int -- value:Int ok:Int )" desc "Signed decimal parse of the count elements from start (a start and a count, as every range is). ok=0 when that range is empty, is a bare '-', or holds anything but digits after an optional leading '-' (\"12ab\" is ok=0, not 12). Past 19 digits the value wraps silently: check the length first when that matters."
 tool "strings" name "fs_matches_at" sig "( hay:Block needle:Block index:Int nlen:Int -- match:Int )" desc "1 if needle occurs in hay starting exactly at index."
 tool "strings" name "find_sub" sig "( hay:Block needle:Block start:Int -- pos:Int found:Int )" desc "First index >= from where needle occurs in hay; found=0 if absent."
 tool "strings" name "strbuf_new" sig "( cap:Int -- buf:StrBuf )" desc "A string builder with room for cap characters; it grows by doubling."
@@ -187,7 +187,7 @@ tool "vec" name "vec_sort" sig "( vec:Vec -- )" desc "Sorts the values ascending
 tool "vec" name "sort_by" sig "( ptr:Ptr start:Int count:Int less:Word(Unknown,Unknown--Int) -- )" desc "Sorts the n cells of p from off, stably, in the order of the word passed: less ( a b -- f ) is nonzero when a must come before b, and 0 for equal elements (a flag, not a -1/0/1 comparison: `sort_cmp 0 <` is one). `p 0 n 'by_age sort_by`."
 tool "vec" name "vec_sort_by" sig "( v:Vec less:Word(Unknown,Unknown--Int) -- )" desc "Sorts the Vec as sort_by does: `v 'by_age vec_sort_by`."
 tool "vec" name "sort_by_ctx" sig "( ptr:Ptr start:Int count:Int ctx:c less:Word(c,Unknown,Unknown--Int) -- )" desc "sort_by with a context value the order needs (an ORDER BY's terms): less ( ctx a b -- f ) is nonzero when a must come before b, and 0 for equal elements (a flag, not a -1/0/1 comparison). Stable (v2.01)."
-tool "vec" name "vec_sort_by_ctx" sig "( vec:Vec ctx:c less:Word(c,Unknown,Unknown--Int) -- )" desc "Sorts the Vec as sort_by_ctx does: `rows terms 'row_before vec_sort_by_ctx`, with #row_before ( terms left right -- f )."
+tool "vec" name "vec_sort_by_ctx" sig "( vec:Vec ctx:c less:Word(c,Unknown,Unknown--Int) -- )" desc "Sorts the Vec in place, stable (equal elements keep their order): `rows terms 'row_before vec_sort_by_ctx`, with #row_before ( terms left right -- f ), which takes the context first and returns a flag, nonzero when left must come before right (not -1/0/1; for equal elements return 0)."
 
 { ---- Primitives: built into the compiler, no `use` needed. Not loaded by the compiler; checked against it by tools/build_manifest.py ---- }
 
@@ -266,9 +266,9 @@ prim name "fgetc" sig "( fh:File -- ch:Int ok:Int )" desc "Read one character; o
 prim name "fputc" sig "( fh:File ch:Int -- ok:Int )" desc "Write one character."
 prim name "fread" sig "( fh:File count:Int -- str:Block )" desc "Read up to count characters."
 prim name "fwrite" sig "( fh:File str:Block -- written:Int )" desc "Write a Block of characters; returns the count written."
-prim name "freadline_into" sig "( fh:File array:Bytes -- length:Int )" desc "The next line into array from index 0, newline consumed and not stored: its length, or -1 at the end of input. The array keeps its own length (bytes_len is its size, not the line's): use the returned length. No Block per line; a line longer than array is fatal."
+prim name "freadline_into" sig "( fh:File array:Bytes -- length:Int )" desc "The next line into array from index 0, newline consumed and not stored: its length, or -1 at the end of input. Bytes after the last newline are one more line; a final newline adds none. The array keeps its own length (bytes_len is its size, not the line's): use the returned length. No Block per line; a line longer than array is fatal."
 prim name "str_to_float" sig "( chars:Block start:Int count:Int -- number:Float ok:Int )" desc "The decimal number in chars[start, start+count) (digits, sign, point, exponent; nothing else) as a float and 1, or 0.0 and 0."
-prim name "freadline" sig "( fh:File -- line:Block got:Int )" desc "Read the next line in one pass, newline consumed; got=0 only at end of input with nothing read."
+prim name "freadline" sig "( fh:File -- line:Block got:Int )" desc "Read the next line in one pass, newline consumed; got=0 only at end of input with nothing read (an empty line is got=1 and an empty Block). Bytes after the last newline are one more line; a final newline adds none."
 prim name "fread_into" sig "( fh:File ptr:Ptr start:Int count:Int -- got:Int )" desc "Read up to count bytes into heap cells from start, as integers; returns how many."
 prim name "fwrite_from" sig "( fh:File ptr:Ptr start:Int count:Int -- written:Int )" desc "Write the cells ptr[start..start+count) as bytes (each 0-255) in one call; returns how many."
 prim name "fflush" sig "( fh:File -- ok:Int )" desc "Write out what is buffered for fh now (redirected stdout is block-buffered)."

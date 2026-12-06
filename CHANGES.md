@@ -2,6 +2,24 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.16
+
+From the friction logs of the eighth small-task round (55 runs on v2.15, opencode with Qwen3.8-Flash-Next; 53 of 55 correct), and one decision by the project's owner.
+
+- **`--test` gives up after 60 s** (owner's decision; 600 s before): agents' shells stop waiting at about 120 s, so the tool, not the shell, now names a test that hangs. Each PASS or FAIL line is shown as its test ends, so a run cut short keeps the results before it, and a test program left behind by a killed `--test` stops by itself.
+- **A test word with an `and` missing** (the costliest error of the round, about 100 rejected calls): the ArityMismatch now says that each check after the first is followed by `and`, the first by none, and names the lines that need one or the `and` to remove.
+- **Fixed**:
+  - `--edit FILE` with `delete _x` deleted another module's private `_x` when FILE had none; a private word is now deleted only in its own module (or after `into`).
+  - `--edit` replacing a word whose old definition binds `end` as an input (`( pos:Int end:Int -- f:Int ) pos end < end`) left ` < end` behind; it is replaced whole.
+  - A region that leaves an enum value or a `#type X Int` value was a RegionEscape; these are numbers.
+  - `--words` counted a word reference (`'less`) as a token, `LargeWord` did not; both count alike now.
+  - `rename x _x` was refused when another module has its own `_x`; private names clash only within their module (a word that other files call stays public).
+  - `AllocInLoop` warned through `vec_sort_by_ctx`, whose `hmark ... hrelease` frees what it allocates.
+  - An unknown `--option` was ignored, and with a value it read as a second source file; it is refused and the nearest options named.
+  - `--edit` adds a new word with a blank line above it when the file separates its words so.
+- **Messages**: a loop body that leaves a value names it and the line that pushed it, and gives the carried-value form only as an aside; a type or label error that explains an ArityMismatch comes first, and a misplaced label is preferred to the TypeError it causes; an input the body never pushes is named ("write it before `ints_set`"); a second bound before a carried `[times|` is pointed out; `similar:` suggests the word's own input and frame names; a word named `_test_...` with a test's shape draws `NotATest`; a character literal with a character glued after it (`'-'.`) says so; an unclosed `[` gives its column; a labelled `"msg" :msg expect_stop` says to drop the label; `--check-only` of a program notes that its modules' tests are not checked (`--test --deep`).
+- **Docs**: `vec_sort_by_ctx`'s order word returns a flag, not -1/0/1, and the sort is stable; `freadline` and `freadline_into` read the bytes after the last newline as one more line; `str_to_int` takes a start and a count, its ok=0 cases, and its silent wrap past 19 digits; the cheat sheet says that inputs leave the stack when a word starts, that `"\0"` in a string is not a NUL, and gives a test of three checks.
+
 ## What changed in v2.15
 
 Faster dictionaries and string parsing, from the scrooge-nextgen study (which also concluded that the C backend stays: the emitted C is at C parity where it matters, and the measured gaps are in library containers).
