@@ -46,7 +46,7 @@ tool "dict" name "dict_new" sig "( count:Int -- dict:Dict )" desc "A new, empty 
 tool "dict" name "dict_len" sig "( dict:Dict -- length:Int )" desc "The number of keys."
 tool "dict" name "dict_cap" sig "( dict:Dict -- capacity:Int )" desc "The number of slots, for visiting them with dict_slot."
 tool "dict" name "dict_hash" sig "( key:Unknown -- hash:Int )" desc "The hash of an integer, string or Block key (a Block's elements are hashed in turn); stops the program for a float or a Ptr key."
-tool "dict" name "dict_set" sig "( dict:Dict key:Unknown value:Unknown -- )" desc "Stores value at key, replacing any value there."
+tool "dict" name "dict_set" sig "( dict:Dict key:Unknown value:Unknown -- )" desc "Stores value at key, replacing any value there. A key is an Int, a string or another Block (a #struct), compared by value; a Bytes, Ints, Floats, Vec, Dict, Float or File key is a TypeError (since v2.17): make Bytes a string with bytes_to_block."
 tool "dict" name "dict_find" sig "( dict:Dict key:Unknown -- value:Unknown found:Int )" desc "The value at key and 1, or 0 0 when key is absent."
 tool "dict" name "dict_get" sig "( dict:Dict key:Unknown -- value:Unknown )" desc "The value at key; stops the program when key is absent (use dict_find or dict_get_or when it may be)."
 tool "dict" name "dict_get_or" sig "( dict:Dict key:Unknown default:Unknown -- value:Unknown )" desc "The value at key, or default when key is absent."

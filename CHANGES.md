@@ -2,6 +2,18 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.17
+
+From the ninth small-task round (18 runs on v2.16, opencode with Qwen3.8-Flash-Next, all correct on the hidden cases).
+
+- **The missing-`and` message now reaches real tests.** v2.16's message for a test word with an `and` missing looked only at the word's top level; tests that begin by binding what they open (`f_open_read -> [ fh ok ]`) have their checks after the binding, so it never appeared in the round. It does now.
+- **Fixed**:
+  - A Bytes, Ints, Floats, Vec, Dict, Float or File value passed as a dict key was accepted and stopped the program at run time; it is a TypeError that points to `bytes_to_block`.
+  - `--edit` on a file with a comment never closed added a changed word a second time at the end (the definitions after the comment cannot be found); it refuses and names the comment.
+  - `--edit` with `rename` was refused for a local of the same name in a module that does not use the word's module, and named one conflict per try; such files are left alone, and every conflict is named at once.
+- **New warning** `LikelySwapped`: a container parameter given a value of unknown kind while a parameter that takes any value gets that container (`3 value_of keys vec_push`).
+- **Messages**: a check that takes the flag of the check before it (`x 0 > "positive" expect_eq and`) is named, with the `expect` form for a flag; one value too many before a call says that the value the call wants is one deeper, where it was only a TypeError on the deepest parameter; a carried loop name the body never writes is named; an `--edit` script line that is neither a definition nor a step says that an edit gives the whole word again; the postfix-order hint shows the values written after the call instead of miscounting them.
+
 ## What changed in v2.16
 
 From the friction logs of the eighth small-task round (55 runs on v2.15, opencode with Qwen3.8-Flash-Next; 53 of 55 correct), and one decision by the project's owner.
