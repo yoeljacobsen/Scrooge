@@ -10,7 +10,7 @@ Learn the language from its documents and from small experiments, in this order:
 
 1. **Start with the cheat sheet** (`spec/scrooge_cheatsheet.md`): the whole language, the library and the tools on one screen, with a program that runs. Keep it open while you write.
 2. **Read the specification** (`spec/scrooge_spec_v2_17.txt`) once, end to end. It is short and normative: when this guide and the spec disagree, the spec wins.
-3. **Read this guide**, in particular sections 2 to 2c (frames, how stack effects add up, loops): they cover the rules that cost earlier programmers the most rebuilds.
+3. **Read this guide**, in particular section 0e (the Scrooge shape of what you would write in Go), sections 2 to 2c (frames, how stack effects add up, loops), which cover the rules that cost earlier programmers the most rebuilds, and sections 2e and 2f (the shape of a large program, and what to avoid) before you design one.
 4. **Look every word up before you use it**: `compiler/scroogec_fast -L library --lookup hwrite` prints `hwrite ( p:Ptr i:Int v:Unknown -- )` and what it does. It knows primitives, library words (and the lexicon to `use`), types and constructs (`--lookup fold`), and, given your file as well, your own words. `--apropos sort order` finds words by what they do. The same lines are in `library/manifest.sm` and spec Sec.8, generated from the sources and checked against the compiler. Look before writing a helper: sorting, a growable vector, a hash map, string conversion, argument parsing, bit counts and file reading already exist.
 5. **When a build is rejected**, `--explain ArityMismatch` (any class the message names) gives the rule, a wrong example and the corrected one, and `--stack WORD FILE` prints the stack at the end of each line of a word, with names and types: the line where it stops being what you meant is the bug.
 6. **Then experiment.** When a rule is unclear, write a 3-line program that tests exactly that question, check it (`--check-only`) and run it. A probe answers in seconds and is always right; reasoning about stack effects in your head often is not.
@@ -20,6 +20,8 @@ Learn from the documents and your experiments, not from the compiler's internals
 ---
 
 ## 0b. How to Build a Program
+
+**For a program with a tree in it** (a parser, an interpreter, a query engine), read `examples/patterns/patterns.sg` too: an expression parser and evaluator that shows the patterns of section 2e.
 
 **A whole program built this way:** `examples/wavstat/` (a WAV file reader: four modules, a state record, a buffer read as a stream, an error line of its own, tests and stop tests in every module) and `examples/wavstat/DESIGN.md`. Read it before designing yours; copy its shape.
 
@@ -70,6 +72,35 @@ Look each one up (`--lookup NAME`) before using it; `--apropos TERMS` finds the 
 | memory per unit of work | `region [ ... ]` frees what the body allocated |
 
 Three small programs show these words at work, each one file with its tests, every word one job: `examples/tokens/tokens.sg` (text into tokens: character literals, `[find|`, an `#enum`, token arrays in one record), `examples/wordfreq/wordfreq.sg` (a file a line at a time, counting with a Dict, a table of rows sorted by `vec_sort`, a `die` word) and `examples/matvec/matvec.sg` (a kernel on Floats, `floats_dot` against a loop, a word passed as a parameter, timing with `clock_ns`). `examples/wavstat/` is a whole program in modules.
+
+---
+
+## 0e. Coming from Go (or C, or Python)
+
+You already know how to structure a program; most of it carries over. This table gives the Scrooge shape for what you would write in Go, and the trap each one hides. `examples/patterns/patterns.sg` shows most rows in one program that runs.
+
+| in Go | in Scrooge | the trap |
+|---|---|---|
+| `type T struct` (mutable, shared) | `#record T`, made with `T_new`, passed first to every word that uses it (section 2d) | a getter takes the record its field belongs to, not one that contains it |
+| a small value type, compared with `==` | `#struct T` (immutable; `=` and sorting compare field by field) | updates make a new value (`T_with_f`) |
+| `const ( A Kind = iota ... )` | `#enum Kind a b end`, members `Kind_a`, `Kind_b` | keep kinds an enum everywhere; never store or compare them as numbers |
+| `switch k { case A: ... }` | a cond ladder on the members: `k Kind_a = cond [ ... ] else [ k Kind_b = cond [ ... ] else [ ... ] ]` | no ranges (`k 10 <`) and no reliance on member order |
+| an interface, a tagged union, an AST node | one `#record` with a kind field and fields named for what they hold, used by the kinds that need them (`Node` in the patterns example) | no generic fields (`a b c`) whose meaning depends on the kind |
+| `func f() (T, error)` | `( value ok )`: `ok 0 =` means it failed; keep the message and position in the state record (`fail` in the patterns example) | use or pass on every `ok`; drop one with `_` only where a comment says why |
+| `log.Fatal(msg)` | a `die` word: `f_stderr` and `fwrite` the line, then `1 exit` | test it with a stop test (`"msg" expect_stop`) |
+| `panic` on a broken invariant | `cond msg assert` (util) | |
+| `for ... { if c { break } }` | `until [ c ]` first in a counted loop's body, `n [find| i | c ]` for "the first i where", or a word that calls itself | no `done` flag carried through the loop |
+| `return` early from a function | a cond whose branches each finish the word | a deep nest of conds is two words |
+| `[]T`, `append`, `len` | `Vec`: `vec_new`, `vec_push`, `vec_get`, `vec_len` (vec) | `vec_get` gives `Unknown`: pass it to a word that declares the type |
+| `[]int`, `[]float64`, `[]byte` of fixed size | `Ints`, `Floats`, `Bytes` | |
+| `map[string]T` | `Dict`: `dict_set`, `dict_get_or`, `dict_has` (dict) | keys are Ints, strings or other Blocks; a Bytes is not a key |
+| `string`, `s == t`, `s[i:j]` | a Block of character codes, `s t =`, `s i j i - block_slice` | `"a"` is a Block; `'a'` is the Int 97 |
+| `strings.Builder` | `StrBuf`: `strbuf_new`, `strbuf_add`, `strbuf_to_str` (strings) | |
+| garbage collection | `region [ ... ]` around each unit of work (a query, a record, a line) | a heap value made inside cannot leave it; numbers and Blocks can |
+| a function value, a strategy | a word parameter: `#sort_rows ( rows:Vec less:Word(Unknown,Unknown--Int) -- )`, called as `rows 'by_name sort_rows` | resolved when compiling; a word cannot be stored in a variable |
+| a package | a module file, `use "name"` (section 6d) | one layer per module; arrows point down |
+| `x_test.go` | `#test_` words in the module, run with `--test`; `--test --deep MAIN` runs every module's | |
+| `a / b` on ints (toward zero) | `/` rounds down: `-7 2 /` is -4 | write a `trunc_div` word when you need C's or SQL's rule (the patterns example has one) |
 
 ---
 
@@ -155,7 +186,7 @@ The checker counts, for every word, how far each token moves the stack, and reje
 
 For a fixed number of iterations, use a counted loop instead of a helper word:
 
-```scrooge
+```scrooge-fragment
 0 10 [times| i sum | sum i + ]                 { sum 0..9: leaves 45 }
 0 1 20 [times| i a b | b a b + ] drop          { two carried values: leaves fib(20) }
 board 0 81 [for| cell | board cell 0 Board_cells_set ]   { carries nothing: net 0 }
@@ -208,6 +239,46 @@ end
 - A number field gets an adder (since v1.97): `rd 1 Rd_pos_add` reads, adds and writes back, where `rd rd Rd_pos 1 + Rd_pos_set` needs the record twice.
 - A field with a Bytes, Ints, Floats, Vec or Dict takes a word that makes it (`rd_buf`), run once by `Rd_new`; nothing is allocated per call after that, so memory stays bounded.
 - Before calling a word of another module, read its signature (`--words MODULE`, or `--show NAME MAIN`): a wrong guess costs a rejected build. A library word's source is `--show NAME` (since v2.11), for the order in which it calls a word you pass it.
+
+## 2e. The Shape of a Large Program
+
+A program of a few thousand lines (an interpreter, a query engine, a decoder) is still built as section 0b says; what changes is that a later reader (another agent, or you after your context is reset) has to find its way in it and change it safely. That reader trusts what it can see at the place it changes. So keep every rule visible where it applies, and make a wrong change fail loudly: at the checker, or in a test. `examples/patterns/patterns.sg` (an expression parser and evaluator, 220 lines) shows each pattern below in code that runs and is tested; read it before designing a program with a tree in it.
+
+- **Kinds are an `#enum`, and stay one.** Node kinds, token kinds, statement kinds, states: `#enum Kind number add sub mul div end`. Store them in fields of the enum type (`kind Kind 1 Kind_number`), pass them as that type, and compare with the members (`kind Kind_add =`). Then a kind added later cannot be confused with a number, and `--lookup Kind_add` finds it.
+- **One record for the nodes of a tree**, with a kind field and a field for each thing a kind holds, named for it: `value`, `left`, `right`, `name`, `args`. A field means the same for every kind that uses it; a kind that needs something new gets a new field, not a reused one. Make each kind with its own word (`number_node`, `operator_node`), so the fields a kind uses are written down once.
+- **Dispatch is one cond ladder on the members**, one branch per kind, each a call to the word for that kind, or one line when the work is one line (`apply_operator` in the patterns example). Put the ladder in one word and the work in the words it calls; a later kind is then one branch and one word. Never dispatch on ranges of kind numbers or on the order of members: those break, silently, when a kind is added.
+- **Results go on the stack.** An evaluator word takes a node and leaves its value (`eval_node ( node -- result ok )`). Do not keep values on a stack of your own (an array and a top index): every word then has to leave that stack exactly as deep as it found it, the checker cannot check it, and a value left behind is a silent bug.
+- **Failure is a result.** A step that can fail returns `( value ok )`, and its caller checks `ok` before using the value; the message and the position of the first failure go into the state record (`fail` in the patterns example). Every message says where (a line, a column, a statement number). At the top, one word turns a failure into the program's error line.
+- **No mode flags.** A field that changes what a word does elsewhere (an "aggregating" or "in a subquery" flag in the state record) means a reader of one word cannot tell what it does. Pass what differs as an input, or write two words.
+- **A region per unit of work**: a query, a record, a line (`calculate` in the patterns example). Memory stays bounded and nothing has to be freed by hand.
+- **Modules in layers, arrows pointing down**: text in, tokens, syntax tree, evaluation, the program's top. A module uses only the ones below it. A lower module never does the work of a higher one (a parser that also executes what it parsed).
+- **Tests from source text.** Test the parser and the evaluator by feeding text and checking the answer (`check_value` in the patterns example); a test that builds a tree by hand breaks when the tree changes, and tests less. Write a test for each rule that is easy to break: the order something must be done in, a NULL or a zero, a negative division.
+- **A DESIGN.md that matches the code.** It names the modules, the records and enums, and each module's job, with the words as they are spelled in the code. Update it in the same step as the change that makes it wrong; a reader believes it before it reads the code.
+
+---
+
+## 2f. Patterns to Avoid
+
+Each of these was found in programs of thousands of lines written by agents, and each made the next change hard or let a wrong one pass silently. Do the right-hand column instead.
+
+| avoid | why | instead |
+|---|---|---|
+| kinds as numbers, dispatch by range (`k 10 < cond ...`), kinds computed (`base level 2 * +`) | adding or renumbering a kind misroutes without any error | an `#enum` and a ladder on its members (section 2e) |
+| one generic field read differently by each kind (`a b c d`, `i1 i2`) | a reader cannot tell what a field holds without the kind; a write to the wrong one passes | fields named for what they hold |
+| `Unknown` heap cells as the program's values, read with casts | every read is unchecked; a wrong kind is found at run time, or never | records, structs and typed arrays; `Unknown` only at a container's edge |
+| a stack of your own (an array and a top index) for intermediate values | a branch that leaves one value too many is not an error; a reset hides it | values on the data stack, returned by the words that compute them |
+| a mode flag in the state record that changes what words do | a word's meaning depends on code far away | an input, or two words |
+| several values packed into one integer (`table * 256 + column`) | every reader must decode it; a value past the limit collides silently | a `#struct` or two fields; pack only bulk data where memory has been measured, behind a pair of named words |
+| character codes as numbers (`40 need_punct`) | `40` says nothing | character literals: `'(' need_punct` |
+| unexplained constants (`100000 - size`) | the next change cannot tell which constant to adjust | a named word (`#pinned_bonus ( -- score:Int ) 100000 end`) and a comment that says why |
+| superseded code left in place (an old planner, an earlier parser) | a reader cannot tell which one runs, and may fix the wrong one | delete it in the change that replaces it; version control keeps it |
+| debug output in the finished program (`dbg_` words, prints) | it changes the output, and it hides in the logic | a `-v` flag read once (section 6c), or `trace` while debugging, removed after |
+| trial code shipped in the program (a probe of guessed formats) | the program depends on guesses no one remembers | keep probes in `probe/`; put what they found in the program, with a comment |
+| one word that does three jobs, or a helper that needs six inputs | it cannot be tested or changed one job at a time | one word, one job (section 1), state in a record |
+| a test that cannot fail (it checks a value it just set, or a size the code never reaches) | it passes whatever the code does | a test that fails when the rule it names is broken: try it once by breaking the code |
+| a DESIGN.md written once and never updated | a reader believes it before the code | update it in the same change |
+
+---
 
 ## 3. Choose the Right Access Operation by Structure
 
@@ -358,6 +429,15 @@ A program of more than a few hundred lines belongs in several files. Every file,
 
 ## 7. Failure Checklist (Check Before Emitting Code)
 
+**What is rejected most, measured** (rejections per run on the small-task suite, rounds 8 to 10, v2.15 to v2.17, 66 runs; check these first):
+
+1. **ArityMismatch outside test words** (4 to 7 a run): a cond whose branches leave different numbers of values, a call one argument short, a loop body that leaves a value behind, a frame that takes a value the body still needed. `--stack WORD FILE` shows where the depth first differs from what you meant (section 2b).
+2. **ArityMismatch in a test word** (about 2 a run): the `and` missing after the second or a later check, so the test leaves two flags. Every check but the first is followed by `and` (section 1).
+3. **UnknownWordError** (1.4 to 2.7 a run): a word in a lexicon the file does not `use` (the message names it), a word not yet written, or a misspelling. Look a word up before using it.
+4. **TypeError** (1 to 1.8 a run): an Int where a Float is asked for (`x 2 *` for a Float x; write `2.0`), or arguments in the wrong order. Label the arguments of a call with four or more inputs.
+
+The list below covers the rules that cost fewer rebuilds, but are easy to miss.
+
 1. **Reserved Words**: Never use reserved words as parameter names or frame aliases (`use`, `lexicon`, `and`, `or`, `not`, `cond`, `else`, `map`, `fold`, `select`, `nil`, `cons`, `pair`, `end`, `dup`, `drop`, `swap`, `rot`, `over`, `block_len`, `seed`, `rand`, `exp`, `log`, `pow`, `sqrt`, `floor`, `abs`, `max`, `min`, `to_float`, `bitand`, `bitor`, `bitxor`, `bitshl`, `bitshr`, `bitnot`, `hnew`, `hread`, `hwrite`, `print_char`, `print_int`, `abort`, `hmark`, `hrelease`, `fopen`, `fclose`, `fgetc`, `fputc`, `fread`, `fwrite`, `argc`, `argv`, `clock_ns`, `block_slice`, `bitcount`, `bitctz`, `bitclz`, `hsort`, `print_float`, `getenv`, `freadline`, `fread_into`, `fseek`, `ftell`, `trace`, `hmove`, `hfill`, `exit`, `to_int`, `float_to_str`, `type_of`, `hnull`, `when`, `unless`, `and_then`, `or_else`, `sort_cmp`, `fwrite_from`, `fflush`, `to_str`, `bytes_new`, `bytes_len`, `bytes_get`, `bytes_set`, `bytes_fill`, `bytes_move`, `ints_new`, `ints_len`, `ints_get`, `ints_set`, `ints_fill`, `ints_move`, `floats_new`, `floats_len`, `floats_get`, `floats_set`, `floats_fill`, `floats_move`, `bytes_read`, `bytes_write`, `bytes_to_block`, `bytes_from_block`, `ints_sort`, `floats_sort`, `floats_dot`, `floats_axpy`, `floats_add`, `floats_mul`, `floats_scale`, `floats_sum`, `floats_max`, `floats_argmax`, `floats_from_bytes`, `ints_sum`, `ints_max`, `ints_argmax`, `bytes_be32`, `bytes_le32`, `bytes_be16`, `bytes_le16`, `until`, `while`, `region`, `str_to_float`, `freadline_into`, `hresize`, `bytes_resize`, `ints_resize`, `floats_resize`, `block_fnv`, `dict_probe`, `block_digits`, `block_rfind`). This is the list in spec Sec.10.
 2. **Lexicon Shadowing**: Never define a `#word` that shadows a `use`-imported word or standard primitive; the error names what it collides with.
 3. **Unbracketed `cond` Condition**: Ensure `cond` condition is unbracketed expression (`flag cond [ ... ] else [ ... ]`).
@@ -430,6 +510,20 @@ into rows.sg
 - To change a few lines inside a long word, `--show` it, edit the text, and give it back to `--edit FILE` on stdin.
 - `--fmt` changes only leading whitespace, never the code or the line count, and `--fmt --check` reports whether a file is already formatted.
 
+## 8c. Changing a Program You Did Not Write
+
+When you take over a program (another agent's, or your own after a reset of your context), find your way in it before changing anything, and change it in small checked steps.
+
+1. **Run its tests first**: `--test --deep MAIN`. What passes now is what you must keep passing; a test that already fails is not yours to explain away later.
+2. **Read the shape, then the words.** `--words FILE` lists every definition with its signature and size, for each module; the top word (`main`, or the word the program's last line calls) reads like the outline. Read the records and enums next: they say what the program keeps. DESIGN.md says what was intended; where it disagrees with the code, the code is what runs, and DESIGN.md is what you fix.
+3. **Find every use before changing a word.** `grep -n -w NAME src/*.sg` finds its calls and its `'NAME` references; a changed signature must fit all of them (the checker will say which do not).
+4. **Write the test for the change first**, and see it fail: then you know it tests the change.
+5. **Change through `--edit`** (section 8b), one word or a few at a time: the edit is checked, and a file that would no longer compile is restored.
+6. **Run the tests again,** all of them, then the program on its real input.
+7. **Leave it as you would want to find it:** delete what your change made unused, keep the kinds an enum, and update DESIGN.md if a module, record or enum changed.
+
+---
+
 ## 9. Debugging a Program That Runs Wrong
 
 Work from cheapest to most detailed, and stay in Scrooge:
@@ -454,7 +548,7 @@ A program that runs for minutes can also run away: an unbounded join, a leak, a 
 
 Speed and size in numeric code:
 
-- **Every heap cell takes 16 bytes**, whatever it holds (a byte, an integer, a float). A million-byte file read into cells takes 16 MB; when that matters, pack several small values into one integer cell with `bitshl`/`bitor` and take them apart with `bitshr`/`bitand`.
+- **Every heap cell takes 16 bytes**, whatever it holds (a byte, an integer, a float). A million-byte file read into cells takes 16 MB; when that matters, pack several small values into one integer cell with `bitshl`/`bitor` and take them apart with `bitshr`/`bitand`, inside a pair of named words that pack and unpack them, so no other word sees the layout (section 2f).
 - **Name the operands of a non-commutative update.** In a line with more than two intermediate values, a `-` or `/` applied in the wrong order is accepted and runs (`lr v * w -` is lr*v - w, not w - lr*v): bind the values with a frame first (`-> [ w g ] w lr g * -`), and test a numeric kernel on inputs whose answer you know, or against a second, simpler implementation of the same computation.
 - **A counted loop keeps fast heap access when its body calls only small words.** A `[times| ]` or `[for| ]` loop whose body calls no word, or only small non-recursive words (they are compiled in place, section 1), and no `hrelease`, checks each heap address once, before the loop; each `hread`/`hwrite` through a variable from outside the loop then costs one bounds check (measured on three numeric programs: 20-35% faster than when every access re-checked its address). A call to a recursive or large word in the body turns this off for that loop; build with `--loops` to see, for every counted loop, whether it has fast access and, if not, which call prevents it. So split a loop body into small words freely.
 - **A value read once and reused in a hot loop is faster after `to_float`** (or `to_int`, for an integer): `c 0 hread to_float -> [ g ]` before a loop that multiplies by `g` on every iteration. The generated code then knows g's kind and drops the checks it would otherwise repeat each time round (measured: a multiply-add loop 30% faster). Values read inside the loop gain little from it.

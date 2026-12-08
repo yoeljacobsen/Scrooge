@@ -25,10 +25,11 @@ use "util"
   path is the empty string, which f_read_file will then fail to open. }
 #is_flag ( arg:Block -- flag:Int )
   arg block_len 0 >
-  cond [ arg 0 block_get 45 = ] else [ 0 ]
+  cond [ arg 0 block_get '-' = ] else [ 0 ]
 end
 
 #keep_step ( idx:Int acc:Block val:Block ctx:Int -- acc2:Block )
+  -> [ _ acc val _ ]   { the position and the context are not needed }
   val is_flag cond [ acc ] else [ acc val cons ]
 end
 #operands ( args:Block -- files:Block )
@@ -54,6 +55,7 @@ end
 end
 
 #emit_step ( idx:Int acc:Int val:Block ctx:Int -- acc2:Int )
+  -> [ _ acc val ctx ]   { the position is not needed }
   val ctx emit_file acc and
 end
 

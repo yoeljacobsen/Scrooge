@@ -9,7 +9,7 @@ Scrooge is a small concatenative (postfix) language whose compiler checks every 
 1. **The cheat sheet** ([`spec/scrooge_cheatsheet.md`](spec/scrooge_cheatsheet.md)): the language on one screen, with the mistakes that cost the most.
 2. **The specification** ([`spec/scrooge_spec_v2_17.txt`](spec/scrooge_spec_v2_17.txt)), once, end to end: it is short and normative.
 3. **The skill guide** ([`spec/scrooge_skill.md`](spec/scrooge_skill.md)): how to work. Section 0: how to learn the language; 0b: how to build a program (design top down, name the library words of each layer, then build and test bottom up, one module per layer, and run the whole program early); **0d: which library words do which job**; section 1: small words (one word, one step), each with `#test_` words; 8b: changing words with `--edit`.
-4. **A whole program built that way**: [`examples/wavstat/`](examples/wavstat/) and its [`examples/wavstat/DESIGN.md`](examples/wavstat/DESIGN.md): four modules, a state record, a file read as a stream, its own error line, tests and stop tests in every module. Copy its shape.
+4. **A whole program built that way**: [`examples/wavstat/`](examples/wavstat/) and its [`examples/wavstat/DESIGN.md`](examples/wavstat/DESIGN.md): four modules, a state record, a file read as a stream, its own error line, tests and stop tests in every module. Copy its shape. For a program with a tree in it (a parser, an interpreter, a query engine), also [`examples/patterns/patterns.sg`](examples/patterns/patterns.sg) and skill guide sections 2e and 2f: the patterns that keep a large program changeable by its next reader, and the ones to avoid. Coming from Go: skill guide section 0e.
 5. **The library**: [`library/manifest.sm`](library/manifest.sm) lists every word with its signature; `--lookup NAME`, `--apropos TERMS`, `--explain ErrorClass` and `--stack WORD FILE` answer most questions without leaving the terminal.
 6. **Small probe programs** for whatever is still unclear.
 
@@ -31,6 +31,6 @@ Skill guide section 8 lists every command; [`compiler/scroogec_fast.md`](compile
 
 - `spec/`: the cheat sheet, the specification and the skill guide.
 - `library/`: the lexicons (`use "vec"`, `use "file"`, `use "bitread"`, ...) and `manifest.sm`, generated from them.
-- `examples/`: `wavstat/` (a whole program in modules); `tokens/` (a tokenizer), `wordfreq/` (counting and a sorted table) and `matvec/` (a numeric kernel on Floats), one file each; `colstats/` (an older, smaller program); `examples/args_demo.sg` (a command line).
+- `examples/`: `wavstat/` (a whole program in modules); `patterns/` (an expression parser and evaluator: the shape of a program with a tree in it, skill guide section 2e), `tokens/` (a tokenizer), `wordfreq/` (counting and a sorted table) and `matvec/` (a numeric kernel on Floats), one file each; `colstats/` (an older, smaller program); `examples/args_demo.sg` (a command line).
 - `check/corpus/`: programs the compiler is checked against.
 - [`CHANGES.md`](CHANGES.md): what changed in each release, and how each release is verified.

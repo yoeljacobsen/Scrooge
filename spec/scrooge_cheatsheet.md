@@ -41,7 +41,7 @@ Other loops are words that call themselves in tail position.
 **Mistakes that cost the most.**
 1. A name mentioned once too often, or not at all (ArityMismatch: read the per-line depths and the values left with their lines, or run `--stack`). A loop's carried values are named after its index (`[times| i sum |`); a body that takes an unnamed value from below the loop is an error.
 2. Arguments in the wrong order. The container (cell, Block, collection, file, record) comes first and the value last, in every word, setters too: `st 5 St_count_set`, not `5 st St_count_set`. Write the container, then compute the value. Look the word up, and label them.
-3. A code compared with a number: give codes an `#enum`.
+3. A code compared with a number: give codes an `#enum`, and keep them one: no dispatch on ranges of numbers, no generic fields (`a b c`), no stack of your own for values, no mode flags, no superseded or debug code left in. These make a large program unsafe for its next reader to change: skill guide sections 2e and 2f, and `examples/patterns/patterns.sg`; coming from Go, section 0e.
 4. Large words. One word, one job, up to 60 tokens; split where a word does two jobs. A decision among cases is one cond ladder (`else [ c cond [ .. ]`, one level). Each word gets a test; a `#test_` word has no token limit, only the nesting one.
 5. Writing a list, a hash map or a sort yourself: use `vec`, `dict` and `sort_by`.
 6. Progress that never appears: stdout is block-buffered when redirected to a file. Print progress to `f_stderr`, or follow it with `f_stdout fflush drop`.
