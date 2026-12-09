@@ -127,7 +127,8 @@ end
   x type_of 2 = cond [ x ex_block_step ] else [ x ex_scalar_step ]
 end
 #expect ( ok:Int msg:Block -- ok:Int )
-  ok cond [ ] else [ "  expected: " ex_say_step msg ex_say_step 10 print_char ] ok
+  call_place -> [ place ]
+  ok cond [ ] else [ "  " ex_say_step place ex_place_step "expected: " ex_say_step msg ex_say_step 10 print_char ] ok
 end
 { ---- expect_stop: the first thing in a #test_ word whose code must stop ---- }
 { ---- the program; --test runs it alone and passes it when the program   ---- }
@@ -138,17 +139,24 @@ end
 #expect_stop ( msg:Block --  )
   ex_err_step "expect_stop: " fwrite drop ex_err_step msg fwrite drop ex_err_step 10 fputc drop
 end
+{ ---- ex_place_step: where a failed check is, "t.sg line 4 (in #test_up): " ---- }
+{ ---- (the place call_place gives in --test and -O0 builds; v2.20)          ---- }
+#ex_place_step ( place:Block -- )
+  place block_len 0 > cond [ place ex_say_step ": " ex_say_step ] else [ ]
+end
 #expect_eq ( got:Unknown want:Unknown msg:Block -- ok:Int )
+  call_place -> [ place ]
   got want = -> [ ok ]
     ok cond [ ] else [
-      "  " ex_say_step msg ex_say_step ": got " ex_say_step got ex_num_step
+      "  " ex_say_step place ex_place_step msg ex_say_step ": got " ex_say_step got ex_num_step
       ", want " ex_say_step want ex_num_step 10 print_char
     ] ok
 end
 #expect_near ( got:Scalar want:Scalar tol:Scalar msg:Block -- ok:Int )
+  call_place -> [ place ]
   got want - abs tol > not -> [ ok ]
     ok cond [ ] else [
-      "  " ex_say_step msg ex_say_step ": got " ex_say_step got ex_num_step
+      "  " ex_say_step place ex_place_step msg ex_say_step ": got " ex_say_step got ex_num_step
       ", want " ex_say_step want ex_num_step " within " ex_say_step tol ex_num_step 10 print_char
     ] ok
 end

@@ -2,6 +2,16 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.20
+
+From the SQL benchmark's runtime friction (a run found half of its real bugs by cutting the program in two) and the maintenance reports.
+
+- **The word chain after every stop.** An `ABORT:` (a library word's own check, such as `vec_get`'s index check, or the program's `abort`) is followed by the running words, as a `Fatal:` fault was.
+- **Every word and every call line in an -O0 build.** An `-O0` build, and so every `--test`, records each word, the small ones compiled in place included, and the line it was called from: `in #third (defined line 2), called from prog.sg line 3 (in #middle)`. An optimised build shows the words that call others, and says to build with `-O0` for the rest.
+- **A failed check says where it is.** `expect`, `expect_eq` and `expect_near` print the file, line and test word of the check that failed (`t.sg line 4 (in #test_up): a goes up: got 129, want 65`), through the new primitive `call_place`.
+- **`--edit` steps** `after NAME` (new words go after that word, in order) and `head` (the comment lines that follow replace the file's leading comment).
+- **Fixed**: v2.19's EagerGuard warned on a test's checks joined by `and` (`v vec_len 1 "one" expect_eq` then `v 0 vec_get 5 "five" expect_eq and`), the commonest test shape; a check's flag is not a guard.
+
 ## What changed in v2.19
 
 From the SQL benchmark's friction logs, the maintenance reports and the tenth small-task round: warnings that catch wrong programs, and messages that give the fix.
