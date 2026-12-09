@@ -1,0 +1,43 @@
+{ ---- fault: the first error of a run, and where it is ---- }
+{ Every stage (lex, parse, eval) reports an error the same way: it calls     }
+{ fault_set with a message and the line and column of the text it is about,  }
+{ and returns ok 0. Only the first error is kept; the ones after it are      }
+{ usually its echoes. Line 0 means no error: lines and columns count from 1. }
+use "strings"
+use "util"
+
+#record Fault
+  message Block 1 nil
+  line Int 1 0
+  col Int 1 0
+end
+
+{ keep the first error and its place; later calls change nothing }
+#fault_set ( fault:Fault message:Block line:Int col:Int -- )
+  fault Fault_line 0 = when [
+    fault message Fault_message_set
+    fault line Fault_line_set
+    fault col Fault_col_set ]
+end
+
+#fault_raised ( fault:Fault -- flag:Int ) fault Fault_line 0 != end
+
+{ `LINE:COL: message`, the form the program prints after the file name }
+#fault_text ( fault:Fault -- text:Block )
+  64 strbuf_new -> [ buf ]
+  buf fault Fault_line strbuf_add_int
+  buf ':' strbuf_add_char
+  buf fault Fault_col strbuf_add_int
+  buf ": " strbuf_add
+  buf fault Fault_message strbuf_add
+  buf strbuf_to_str
+end
+
+#test_first_fault_kept ( -- ok:Int )
+  Fault_new -> [ fault ]
+  fault fault_raised 0 "no error yet" expect_eq
+  fault "first" :message 2 :line 5 :col fault_set
+  fault "second" :message 3 :line 1 :col fault_set
+  fault fault_raised 1 "raised" expect_eq and
+  fault fault_text "2:5: first" "the first is kept" expect_eq and
+end

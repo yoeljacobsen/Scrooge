@@ -1,0 +1,168 @@
+{ ---- ast: the program as a tree of nodes ---- }
+{ One record for every kind of node (Kind). A field means one thing for    }
+{ every kind that uses it, and a kind leaves the others at their initial   }
+{ values:                                                                  }
+{   value   a number's value                                               }
+{   name    a variable's name, the target of an assignment                 }
+{   op      a binary's operator                                            }
+{   left    a binary's left operand, negate's operand                      }
+{   right   a binary's right operand                                       }
+{   expr    the value an assignment stores or a print prints               }
+{   test    the condition of an if or a while                              }
+{   body    the block an if runs when test is not 0, the block a while     }
+{           repeats                                                        }
+{   other   what an if runs when test is 0: a block, an if (for `else if`), }
+{           or an empty block when the source has no else, so the evaluator }
+{           never meets an empty field                                     }
+{   items   a block's statements, in order                                 }
+{   line, col  where the node starts, for an error while it runs           }
+use "vec"
+use "strings"
+use "util"
+use "lex"
+
+#enum Kind number variable negate binary assign print_stmt if_stmt while_stmt block end
+#enum Op add sub mul div rem eq ne lt le gt ge end
+
+#new_item_list ( -- items:Vec ) 4 vec_new end
+
+#record Node
+  kind Kind 1 Kind_number
+  value Int 1 0
+  name Block 1 nil
+  op Op 1 Op_add
+  left Node 1 hnull
+  right Node 1 hnull
+  expr Node 1 hnull
+  test Node 1 hnull
+  body Node 1 hnull
+  other Node 1 hnull
+  items Vec 1 new_item_list
+  line Int 1 0
+  col Int 1 0
+end
+
+{ a node of kind, at the place of token }
+#node_at ( kind:Kind token:Token -- node:Node )
+  Node_new -> [ node ]
+  node kind Node_kind_set
+  node token Token_line Node_line_set
+  node token Token_col Node_col_set
+  node
+end
+
+{ the operator a symbol stands for, and 0 when it is no operator }
+#op_of ( symbol:Block -- op:Op found:Int )
+  symbol arithmetic_op_of -> [ op found ]
+  found cond [ op 1 ] else [ symbol comparison_op_of ]
+end
+
+#arithmetic_op_of ( symbol:Block -- op:Op found:Int )
+  symbol "+" = cond [ Op_add 1 ] else [
+  symbol "-" = cond [ Op_sub 1 ] else [
+  symbol "*" = cond [ Op_mul 1 ] else [
+  symbol "/" = cond [ Op_div 1 ] else [
+  symbol "%" = cond [ Op_rem 1 ] else [ Op_add 0 ] ] ] ] ]
+end
+
+#comparison_op_of ( symbol:Block -- op:Op found:Int )
+  symbol "==" = cond [ Op_eq 1 ] else [
+  symbol "!=" = cond [ Op_ne 1 ] else [
+  symbol "<" = cond [ Op_lt 1 ] else [
+  symbol "<=" = cond [ Op_le 1 ] else [
+  symbol ">" = cond [ Op_gt 1 ] else [
+  symbol ">=" = cond [ Op_ge 1 ] else [ Op_add 0 ] ] ] ] ] ]
+end
+
+{ the three levels of binary operators, from the loosest }
+#is_comparison_op ( op:Op -- flag:Int )
+  op Op_eq = op Op_ne = or op Op_lt = or op Op_le = or op Op_gt = or op Op_ge = or
+end
+#is_sum_op ( op:Op -- flag:Int ) op Op_add = op Op_sub = or end
+#is_product_op ( op:Op -- flag:Int ) op Op_mul = op Op_div = or op Op_rem = or end
+
+{ ---- the tree as text, for tests and for reading a parse ---- }
+{ (+ 1 (* 2 3)), (= x e), (print e), (if t body other), (while t body),   }
+{ and a block as its statements in braces: {(= x 1) (print x)}             }
+
+#arithmetic_symbol ( op:Op -- symbol:Block )
+  op Op_add = cond [ "+" ] else [
+  op Op_sub = cond [ "-" ] else [
+  op Op_mul = cond [ "*" ] else [
+  op Op_div = cond [ "/" ] else [ "%" ] ] ] ]
+end
+
+#comparison_symbol ( op:Op -- symbol:Block )
+  op Op_eq = cond [ "==" ] else [
+  op Op_ne = cond [ "!=" ] else [
+  op Op_lt = cond [ "<" ] else [
+  op Op_le = cond [ "<=" ] else [
+  op Op_gt = cond [ ">" ] else [ ">=" ] ] ] ] ]
+end
+
+#op_symbol ( op:Op -- symbol:Block )
+  op is_comparison_op cond [ op comparison_symbol ] else [ op arithmetic_symbol ]
+end
+
+{ `(head a b)`: the head, then each part, in parentheses. cons puts a value }
+{ at the front, so the callers cons the parts last first. }
+#write_form ( buf:StrBuf head:Block parts:Block -- )
+  buf "(" strbuf_add buf head strbuf_add
+  parts block_len [times| i | buf " " strbuf_add buf parts i block_get write_node ]
+  buf ")" strbuf_add
+end
+
+#write_block ( buf:StrBuf block:Node -- )
+  block Node_items -> [ items ]
+  buf "{" strbuf_add
+  items vec_len [times| i |
+    i 0 > when [ buf " " strbuf_add ]
+    buf items i vec_get write_node ]
+  buf "}" strbuf_add
+end
+
+#write_expression ( buf:StrBuf node:Node -- )
+  node Node_kind -> [ kind ]
+  kind Kind_number = cond [ buf node Node_value strbuf_add_int ] else [
+  kind Kind_variable = cond [ buf node Node_name strbuf_add ] else [
+  kind Kind_negate = cond [ buf "-" [ ] node Node_left cons write_form ] else [
+  buf node Node_op op_symbol [ ] node Node_right cons node Node_left cons write_form ] ] ]
+end
+
+#write_control ( buf:StrBuf node:Node -- )
+  node Node_kind Kind_if_stmt = cond [
+    buf "if" [ ] node Node_other cons node Node_body cons node Node_test cons write_form ] else [
+    buf "while" [ ] node Node_body cons node Node_test cons write_form ]
+end
+
+#write_statement ( buf:StrBuf node:Node -- )
+  node Node_kind -> [ kind ]
+  kind Kind_assign = cond [ buf "= " node Node_name concat [ ] node Node_expr cons write_form ] else [
+  kind Kind_print_stmt = cond [ buf "print" [ ] node Node_expr cons write_form ] else [
+  kind Kind_block = cond [ buf node write_block ] else [ buf node write_control ] ] ]
+end
+
+#is_statement ( kind:Kind -- flag:Int )
+  kind Kind_assign = kind Kind_print_stmt = or kind Kind_if_stmt = or kind Kind_while_stmt = or kind Kind_block = or
+end
+
+#write_node ( buf:StrBuf node:Node -- )
+  node Node_kind is_statement cond [ buf node write_statement ] else [ buf node write_expression ]
+end
+
+#node_text ( node:Node -- text:Block )
+  64 strbuf_new -> [ buf ]
+  buf node write_node
+  buf strbuf_to_str
+end
+
+{ ---- tests ---- }
+
+{ the two tables agree: every operator's symbol reads back as that operator }
+#test_operator_symbols ( -- ok:Int )
+  1 Op_count [times| i ok |
+    i Op_of -> [ op ]
+    op op_symbol op_of -> [ back found ]
+    ok found and back op = and ]
+  1 "op_of (op_symbol op) is op, for every op" expect_eq
+end

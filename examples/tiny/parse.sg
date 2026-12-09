@@ -1,0 +1,262 @@
+{ ---- parse: the tokens as a tree (ast.sg) ---- }
+{ Recursive descent, one word per rule of the grammar:                      }
+{   program    := statement* end                                            }
+{   statement  := print expr ;  |  word = expr ;  |  block                  }
+{               | if expr block (else (if ... | block))?  |  while expr block}
+{   block      := { statement* }                                            }
+{   expr       := sum ((== != < <= > >=) sum)*                              }
+{   sum        := product ((+ -) product)*                                  }
+{   product    := atom ((* / %) atom)*                                      }
+{   atom       := number | word | ( expr ) | - atom                         }
+{ Every rule returns ( node ok ). On the first error it sets the fault at   }
+{ the token where the error is and returns ok 0, and every rule above it    }
+{ returns at once; the node of a failed rule is not used.                   }
+use "vec"
+use "strings"
+use "util"
+use "fault"
+use "lex"
+use "ast"
+
+#new_parser_tokens ( -- tokens:Vec ) 1 vec_new end
+
+{ a cursor on the tokens; pos never passes the last token, Tok_eof }
+#record Parser
+  tokens Vec 1 new_parser_tokens
+  pos Int 1 0
+  fault Fault 1 hnull
+end
+
+#parser_on ( tokens:Vec fault:Fault -- parser:Parser )
+  Parser_new -> [ parser ]
+  parser tokens Parser_tokens_set
+  parser fault Parser_fault_set
+  parser
+end
+
+#current ( parser:Parser -- token:Token ) parser Parser_tokens parser Parser_pos vec_get end
+
+#next_token ( parser:Parser -- )
+  parser Parser_pos 1 + parser Parser_tokens vec_len < when [ parser 1 Parser_pos_add ]
+end
+
+#at_kind ( parser:Parser kind:Tok -- flag:Int ) parser current Token_kind kind = end
+
+#at_symbol ( parser:Parser symbol:Block -- flag:Int )
+  parser current -> [ token ]
+  token Token_kind Tok_symbol = and_then [ token Token_text symbol = ]
+end
+
+{ ---- errors ---- }
+
+{ the token as an error message names it }
+#token_description ( token:Token -- text:Block )
+  token Token_kind -> [ kind ]
+  kind Tok_eof = cond [ "the end of the text" ] else [
+  kind Tok_number = cond [ "the number " token Token_value int_to_str concat ] else [
+  "`" token Token_text concat "`" concat ] ]
+end
+
+{ the error, at the current token; ( node 0 ) to return from the rule }
+#fail ( parser:Parser message:Block -- node:Node ok:Int )
+  parser current -> [ token ]
+  parser Parser_fault message token Token_line :line token Token_col :col fault_set
+  hnull Node_of 0
+end
+
+#fail_expected ( parser:Parser wanted:Block -- node:Node ok:Int )
+  parser wanted " was expected, found " concat parser current token_description concat fail
+end
+
+{ passes the symbol, or fails: `;` was expected, found ... }
+#skip_symbol ( parser:Parser symbol:Block -- ok:Int )
+  parser symbol at_symbol cond [ parser next_token 1 ] else [
+    parser "`" symbol concat "`" concat fail_expected -> [ _ ok ] ok ]
+end
+
+{ ---- expressions ---- }
+
+#number_node ( parser:Parser -- node:Node ok:Int )
+  Kind_number parser current node_at -> [ node ]
+  node parser current Token_value Node_value_set
+  parser next_token
+  node 1
+end
+
+#variable_node ( parser:Parser -- node:Node ok:Int )
+  Kind_variable parser current node_at -> [ node ]
+  node parser current Token_text Node_name_set
+  parser next_token
+  node 1
+end
+
+#parse_group ( parser:Parser -- node:Node ok:Int )
+  parser next_token
+  parser parse_expr -> [ inner ok ]
+  inner ok and_then [ parser ")" skip_symbol ]
+end
+
+#parse_negate ( parser:Parser -- node:Node ok:Int )
+  Kind_negate parser current node_at -> [ node ]
+  parser next_token
+  parser parse_atom -> [ operand ok ]
+  node operand Node_left_set
+  node ok
+end
+
+#parse_atom ( parser:Parser -- node:Node ok:Int )
+  parser current Token_kind -> [ kind ]
+  kind Tok_number = cond [ parser number_node ] else [
+  kind Tok_word = cond [ parser variable_node ] else [
+  parser "(" at_symbol cond [ parser parse_group ] else [
+  parser "-" at_symbol cond [ parser parse_negate ] else [
+  parser "an expression" fail_expected ] ] ] ]
+end
+
+{ the operator at the cursor, and 0 when there is none }
+#current_op ( parser:Parser -- op:Op found:Int )
+  parser current -> [ token ]
+  token Token_kind Tok_symbol = cond [ token Token_text op_of ] else [ Op_add 0 ]
+end
+
+{ One level of binary operators: operands joined by the operators is_level
+  accepts, left to right. The operand rule and the test are word
+  parameters, so the three levels share this code. }
+#parse_level ( parser:Parser operand:Word(Parser--Node,Int) is_level:Word(Op--Int) -- node:Node ok:Int )
+  parser operand -> [ first ok ]
+  ok cond [ parser first 'operand 'is_level parse_chain ] else [ first 0 ]
+end
+
+#parse_chain ( parser:Parser left:Node operand:Word(Parser--Node,Int) is_level:Word(Op--Int) -- node:Node ok:Int )
+  parser current_op -> [ op found ]
+  found and_then [ op is_level ] 0 = cond [ left 1 ] else [
+    Kind_binary parser current node_at -> [ node ]
+    parser next_token
+    parser operand -> [ right ok ]
+    node op Node_op_set node left Node_left_set node right Node_right_set
+    ok cond [ parser node 'operand 'is_level parse_chain ] else [ node 0 ] ]
+end
+
+#parse_product ( parser:Parser -- node:Node ok:Int ) parser 'parse_atom 'is_product_op parse_level end
+#parse_sum ( parser:Parser -- node:Node ok:Int ) parser 'parse_product 'is_sum_op parse_level end
+#parse_expr ( parser:Parser -- node:Node ok:Int ) parser 'parse_sum 'is_comparison_op parse_level end
+
+{ ---- statements ---- }
+
+#parse_print ( parser:Parser -- node:Node ok:Int )
+  Kind_print_stmt parser current node_at -> [ node ]
+  parser next_token
+  parser parse_expr -> [ value ok ]
+  node value Node_expr_set
+  node ok and_then [ parser ";" skip_symbol ]
+end
+
+#parse_assign ( parser:Parser -- node:Node ok:Int )
+  Kind_assign parser current node_at -> [ node ]
+  node parser current Token_text Node_name_set
+  parser next_token
+  parser "=" skip_symbol 0 = cond [ node 0 ] else [
+    parser parse_expr -> [ value ok ]
+    node value Node_expr_set
+    node ok and_then [ parser ";" skip_symbol ] ]
+end
+
+{ after an if's block: `else` and a block or another if, or nothing (an
+  empty block) }
+#parse_else ( parser:Parser -- other:Node ok:Int )
+  parser Tok_kw_else at_kind 0 = cond [ Kind_block parser current node_at 1 ] else [
+    parser next_token
+    parser Tok_kw_if at_kind cond [ parser parse_if ] else [ parser parse_block ] ]
+end
+
+#parse_if ( parser:Parser -- node:Node ok:Int )
+  Kind_if_stmt parser current node_at -> [ node ]
+  parser next_token
+  parser parse_expr -> [ test test_ok ]
+  node test Node_test_set
+  test_ok 0 = cond [ node 0 ] else [
+    parser parse_block -> [ body body_ok ]
+    node body Node_body_set
+    body_ok 0 = cond [ node 0 ] else [
+      parser parse_else -> [ other other_ok ]
+      node other Node_other_set
+      node other_ok ] ]
+end
+
+#parse_while ( parser:Parser -- node:Node ok:Int )
+  Kind_while_stmt parser current node_at -> [ node ]
+  parser next_token
+  parser parse_expr -> [ test test_ok ]
+  node test Node_test_set
+  test_ok 0 = cond [ node 0 ] else [
+    parser parse_block -> [ body body_ok ]
+    node body Node_body_set
+    node body_ok ]
+end
+
+#parse_statement ( parser:Parser -- node:Node ok:Int )
+  parser current Token_kind -> [ kind ]
+  kind Tok_kw_print = cond [ parser parse_print ] else [
+  kind Tok_kw_if = cond [ parser parse_if ] else [
+  kind Tok_kw_while = cond [ parser parse_while ] else [
+  kind Tok_word = cond [ parser parse_assign ] else [
+  parser "{" at_symbol cond [ parser parse_block ] else [
+  parser "a statement" fail_expected ] ] ] ] ]
+end
+
+#at_items_end ( parser:Parser -- flag:Int ) parser "}" at_symbol parser Tok_eof at_kind or end
+
+{ statements into the block's items, up to the closing brace or the end }
+#parse_items ( parser:Parser block:Node -- ok:Int )
+  1 parser Parser_tokens vec_len [times| i ok | until [ ok 0 = parser at_items_end or ]
+    parser parse_statement -> [ statement statement_ok ]
+    block Node_items statement vec_push
+    statement_ok ]
+end
+
+#parse_block ( parser:Parser -- node:Node ok:Int )
+  Kind_block parser current node_at -> [ node ]
+  parser "{" skip_symbol 0 = cond [ node 0 ] else [
+    parser node parse_items -> [ ok ]
+    node ok and_then [ parser "}" skip_symbol ] ]
+end
+
+{ ( program ok ): the program is a block of the statements up to the end }
+#parse_program ( tokens:Vec fault:Fault -- program:Node ok:Int )
+  tokens fault parser_on -> [ parser ]
+  Kind_block parser current node_at -> [ program ]
+  parser program parse_items -> [ ok ]
+  program ok and_then [ parser Tok_eof at_kind cond [ 1 ] else [ parser "a statement" fail_expected -> [ _ failed ] failed ] ]
+end
+
+{ ---- tests: source text in, the tree as text out ---- }
+
+{ the tree of text, or the error as fault_text }
+#parse_text ( text:Block -- tree:Block )
+  Fault_new -> [ fault ]
+  text fault lex -> [ tokens lexed ]
+  lexed 0 = cond [ fault fault_text ] else [
+    tokens fault parse_program -> [ program parsed ]
+    parsed cond [ program node_text ] else [ fault fault_text ] ]
+end
+
+#test_precedence ( -- ok:Int )
+  "print 1 + 2 * 3;" parse_text "{(print (+ 1 (* 2 3)))}" "* before +" expect_eq
+  "print (1 + 2) * 3;" parse_text "{(print (* (+ 1 2) 3))}" "parentheses" expect_eq and
+  "print 8 - 2 - 1;" parse_text "{(print (- (- 8 2) 1))}" "left to right" expect_eq and
+  "print -x * 2 < 3;" parse_text "{(print (< (* (- x) 2) 3))}" "negate, then *, then <" expect_eq and
+end
+
+#test_statements ( -- ok:Int )
+  "x = 1; while x < 3 { x = x + 1; }" parse_text
+  "{(= x 1) (while (< x 3) {(= x (+ x 1))})}" "assign, while" expect_eq
+  "if x { print 1; } else if y { print 2; }" parse_text
+  "{(if x {(print 1)} (if y {(print 2)} {}))}" "else if, no last else" expect_eq and
+end
+
+#test_errors ( -- ok:Int )
+  "print 1" parse_text "1:8: `;` was expected, found the end of the text" "a missing ;" expect_eq
+  "x = ;" parse_text "1:5: an expression was expected, found `;`" "no value" expect_eq and
+  "x = 1;\n}" parse_text "2:1: a statement was expected, found `}`" "a stray }" expect_eq and
+  "while 1 print 2;" parse_text "1:9: `{` was expected, found `print`" "a while needs a block" expect_eq and
+end

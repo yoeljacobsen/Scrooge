@@ -1,0 +1,187 @@
+{ ---- eval: run the tree, and run_source, the whole pipeline ---- }
+{ A Machine holds the variables (a Dict from name to Int; a variable is     }
+{ made by its first assignment), the text the program prints (collected in  }
+{ a StrBuf, so a test can compare it), the fault, and a count of the        }
+{ statements run. Each exec returns ok, each eval ( value ok ); on the first }
+{ error the fault is set at the node and everything above returns at once.  }
+{ Errors: a variable read before it is assigned, a division or remainder by }
+{ zero, and more than step_limit statements (a loop that never ends).       }
+{ Arithmetic is Scrooge's: 64-bit integers, and / and % round down.         }
+use "vec"
+use "dict"
+use "strings"
+use "util"
+use "fault"
+use "lex"
+use "ast"
+use "parse"
+
+#new_variables ( -- variables:Dict ) 16 dict_new end
+#new_output ( -- output:StrBuf ) 256 strbuf_new end
+
+#record Machine
+  variables Dict 1 new_variables
+  output StrBuf 1 new_output
+  fault Fault 1 hnull
+  steps Int 1 0
+end
+
+#step_limit ( -- steps:Int ) 1000000 end
+
+{ the error, at the node; ( 0 0 ) to return from an eval }
+#fail_at ( machine:Machine node:Node message:Block -- value:Int ok:Int )
+  machine Machine_fault message node Node_line :line node Node_col :col fault_set
+  0 0
+end
+
+{ ---- expressions: ( value ok ) ---- }
+
+#arithmetic ( op:Op left:Int right:Int -- value:Int )
+  op Op_add = cond [ left right + ] else [
+  op Op_sub = cond [ left right - ] else [
+  op Op_mul = cond [ left right * ] else [
+  op Op_div = cond [ left right / ] else [ left right \ ] ] ] ]
+end
+
+#compare ( op:Op left:Int right:Int -- flag:Int )
+  op Op_eq = cond [ left right = ] else [
+  op Op_ne = cond [ left right != ] else [
+  op Op_lt = cond [ left right < ] else [
+  op Op_le = cond [ left right <= ] else [
+  op Op_gt = cond [ left right > ] else [ left right >= ] ] ] ] ]
+end
+
+#apply_op ( machine:Machine node:Node left:Int right:Int -- value:Int ok:Int )
+  node Node_op -> [ op ]
+  op is_comparison_op cond [ op left right compare 1 ] else [
+  op Op_div = op Op_rem = or right 0 = and cond [ machine node "division by zero" fail_at ] else [
+  op left right arithmetic 1 ] ]
+end
+
+#eval_variable ( machine:Machine node:Node -- value:Int ok:Int )
+  machine Machine_variables node Node_name dict_find -> [ value found ]
+  found cond [ value 1 ] else [ machine node "`" node Node_name concat "` has no value" concat fail_at ]
+end
+
+#eval_negate ( machine:Machine node:Node -- value:Int ok:Int )
+  machine node Node_left eval -> [ operand ok ]
+  0 operand - ok
+end
+
+#eval_binary ( machine:Machine node:Node -- value:Int ok:Int )
+  machine node Node_left eval -> [ left left_ok ]
+  left_ok 0 = cond [ 0 0 ] else [
+    machine node Node_right eval -> [ right right_ok ]
+    right_ok 0 = cond [ 0 0 ] else [ machine node left right apply_op ] ]
+end
+
+#eval ( machine:Machine node:Node -- value:Int ok:Int )
+  node Node_kind -> [ kind ]
+  kind Kind_number = cond [ node Node_value 1 ] else [
+  kind Kind_variable = cond [ machine node eval_variable ] else [
+  kind Kind_negate = cond [ machine node eval_negate ] else [ machine node eval_binary ] ] ]
+end
+
+{ ---- statements: ok ---- }
+
+#exec_assign ( machine:Machine node:Node -- ok:Int )
+  machine node Node_expr eval -> [ value ok ]
+  ok when [ machine Machine_variables node Node_name value dict_set ]
+  ok
+end
+
+#exec_print ( machine:Machine node:Node -- ok:Int )
+  machine node Node_expr eval -> [ value ok ]
+  ok when [
+    machine Machine_output -> [ output ]
+    output value strbuf_add_int
+    output '\n' strbuf_add_char ]
+  ok
+end
+
+#exec_if ( machine:Machine node:Node -- ok:Int )
+  machine node Node_test eval -> [ value ok ]
+  ok 0 = cond [ 0 ] else [
+  value 0 != cond [ machine node Node_body exec ] else [ machine node Node_other exec ] ]
+end
+
+{ what one trip of a while leaves: go on, stop because the test was 0, or
+  stop on an error }
+#enum Flow again finished failed end
+
+#while_trip ( machine:Machine node:Node -- flow:Flow )
+  machine node Node_test eval -> [ value ok ]
+  ok 0 = cond [ Flow_failed ] else [
+  value 0 = cond [ Flow_finished ] else [
+  machine node Node_body exec cond [ Flow_again ] else [ Flow_failed ] ] ]
+end
+
+{ the step limit ends a loop that never ends, so the loop's own bound is
+  never what stops it }
+#exec_while ( machine:Machine node:Node -- ok:Int )
+  Flow_again step_limit 1 + [times| i flow | until [ flow Flow_again != ] machine node while_trip ]
+  Flow_failed !=
+end
+
+#exec_block ( machine:Machine node:Node -- ok:Int )
+  node Node_items -> [ items ]
+  1 items vec_len [times| i ok | until [ ok 0 = ] machine items i vec_get exec ]
+end
+
+#exec_kind ( machine:Machine node:Node -- ok:Int )
+  node Node_kind -> [ kind ]
+  kind Kind_assign = cond [ machine node exec_assign ] else [
+  kind Kind_print_stmt = cond [ machine node exec_print ] else [
+  kind Kind_if_stmt = cond [ machine node exec_if ] else [
+  kind Kind_while_stmt = cond [ machine node exec_while ] else [ machine node exec_block ] ] ] ]
+end
+
+{ every statement counts one step, a block included }
+#exec ( machine:Machine node:Node -- ok:Int )
+  machine 1 Machine_steps_add
+  machine Machine_steps step_limit > cond [
+    machine node "the program ran more than " step_limit int_to_str concat " steps" concat fail_at -> [ _ ok ] ok
+  ] else [ machine node exec_kind ]
+end
+
+{ ---- the pipeline ---- }
+
+{ ( output ok ): what the program printed (up to an error), and ok 0 with
+  the fault set when the text did not lex, parse or run }
+#run_source ( source:Block fault:Fault -- output:Block ok:Int )
+  source fault lex -> [ tokens lexed ]
+  lexed 0 = cond [ "" 0 ] else [
+    tokens fault parse_program -> [ program parsed ]
+    parsed 0 = cond [ "" 0 ] else [
+      Machine_new -> [ machine ]
+      machine fault Machine_fault_set
+      machine program exec -> [ ran ]
+      machine Machine_output strbuf_to_str ran ] ]
+end
+
+{ ---- tests: source text in, output (and the error) out ---- }
+
+{ the output, then `error L:C: message` when it stopped on one }
+#run_text ( source:Block -- result:Block )
+  Fault_new -> [ fault ]
+  source fault run_source -> [ output ok ]
+  ok cond [ output ] else [ output "error " concat fault fault_text concat ]
+end
+
+#test_arithmetic ( -- ok:Int )
+  "print 7 / 2; print -7 / 2; print -7 % 2; print 2 * (3 + 4);" run_text "3\n-4\n1\n14\n" "/ and % round down" expect_eq
+  "print 3 < 4; print 3 >= 4; print 2 == 2;" run_text "1\n0\n1\n" "comparisons give 1 or 0" expect_eq and
+end
+
+#test_control ( -- ok:Int )
+  "total = 0; i = 1; while i <= 10 { total = total + i; i = i + 1; } print total;" run_text "55\n" "while" expect_eq
+  "x = 5; if x > 3 { print 1; } else { print 2; }" run_text "1\n" "if" expect_eq and
+  "x = 0; if x { print 1; } else if x == 0 { print 2; }" run_text "2\n" "else if" expect_eq and
+  "if 0 { print 1; }" run_text "" "no else" expect_eq and
+end
+
+#test_runtime_errors ( -- ok:Int )
+  "print 1;\nprint y;" run_text "1\nerror 2:7: `y` has no value" "an unassigned variable, after the output before it" expect_eq
+  "x = 0; print 10 / x;" run_text "error 1:17: division by zero" "division by zero, at the operator" expect_eq and
+  "while 1 { }" run_text "error 1:9: the program ran more than 1000000 steps" "a loop that never ends" expect_eq and
+end

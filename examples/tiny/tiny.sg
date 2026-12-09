@@ -1,0 +1,54 @@
+{ ---- tiny: run a program in the tiny language (DESIGN.md) ---- }
+{ `tiny FILE` prints what the program prints. An error stops it with one    }
+{ line on standard error, `tiny: FILE:LINE:COL: message`, and status 1,     }
+{ after the output printed before the error.                                }
+{ Test: compiler/scroogec_fast -L library --test --deep examples/tiny/tiny.sg }
+{ Run:  compiler/scroogec_fast -L library -o tiny examples/tiny/tiny.sg && ./tiny examples/tiny/primes.tiny }
+use "args"
+use "file"
+use "strings"
+use "util"
+use "fault"
+use "eval"
+
+#stop_with ( message:Block status:Int -- )
+  f_stderr message "\n" concat fwrite drop
+  status exit
+end
+
+{ ( output error ): what the program printed, and `LINE:COL: message`, or
+  an empty error. Everything the run allocates (tokens, tree, variables) is
+  freed when the region ends; only the two Blocks leave it. }
+#run_file_text ( source:Block -- output:Block error:Block )
+  region [
+    Fault_new -> [ fault ]
+    source fault run_source -> [ output ok ]
+    output ok cond [ "" ] else [ fault fault_text ] ]
+end
+
+#main ( -- )
+  1 "" arg_or -> [ path ]
+  path block_len 0 = when [ "usage: tiny FILE" 2 stop_with ]
+  path f_read_file -> [ source read ]
+  read 0 = when [ "tiny: cannot read " path concat 1 stop_with ]
+  source run_file_text -> [ output error ]
+  output str_print
+  error block_len 0 > when [ "tiny: " path concat ":" concat error concat 1 stop_with ]
+end
+
+main
+
+#test_run_file_text ( -- ok:Int )
+  "x = 6 * 7;\nprint x;" run_file_text -> [ output error ]
+  output "42\n" "the output" expect_eq
+  error "" "no error" expect_eq and
+  "print 1;\nprint 1 / 0;" run_file_text -> [ partial failure ]
+  partial "1\n" "the output before the error" expect_eq and
+  failure "2:9: division by zero" "the error" expect_eq and
+end
+
+#test_usage ( -- ok:Int )
+  "usage: tiny FILE" expect_stop
+  "usage: tiny FILE" 2 stop_with
+  0
+end

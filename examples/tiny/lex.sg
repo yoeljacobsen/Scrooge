@@ -1,0 +1,171 @@
+{ ---- lex: the source text as a Vec of tokens ---- }
+{ A token is a number, a word (a name), a keyword (print if else while) or a symbol  }
+{ (+ - * / % == != < <= > >= = ( ) { } ;), with the line and column of its  }
+{ first character. Spaces, line ends and `#` comments to the end of the     }
+{ line separate tokens. The Vec always ends with one Tok_eof token, so the  }
+{ parser never reads past the end. A character that starts no token is an   }
+{ error at its place.                                                       }
+use "vec"
+use "strings"
+use "util"
+use "fault"
+
+#enum Tok number word kw_print kw_if kw_else kw_while symbol eof end
+
+#record Token
+  kind Tok 1 Tok_eof
+  text Block 1 nil      { the characters of a name, keyword or symbol }
+  value Int 1 0         { a number's value }
+  line Int 1 1
+  col Int 1 1
+end
+
+#new_token_list ( -- tokens:Vec ) 64 vec_new end
+
+{ a cursor on the text; line and col are those of the character at pos }
+#record Lexer
+  text Block 1 nil
+  pos Int 1 0
+  line Int 1 1
+  col Int 1 1
+  tokens Vec 1 new_token_list
+end
+
+{ the character offset places after the cursor, or 0 past the end }
+#lex_peek ( lexer:Lexer offset:Int -- char:Int )
+  lexer Lexer_text -> [ text ]
+  lexer Lexer_pos offset + -> [ at ]
+  at text block_len < cond [ text at block_get ] else [ 0 ]
+end
+
+#lex_at_end ( lexer:Lexer -- flag:Int ) lexer 0 lex_peek 0 = end
+
+{ one character on, keeping the line and column }
+#lex_advance ( lexer:Lexer -- )
+  lexer 0 lex_peek '\n' = cond [
+    lexer 1 Lexer_line_add
+    lexer 1 Lexer_col_set ] else [ lexer 1 Lexer_col_add ]
+  lexer 1 Lexer_pos_add
+end
+
+{ a new token of kind at the cursor, already in the list }
+#start_token ( lexer:Lexer kind:Tok -- token:Token )
+  Token_new -> [ token ]
+  token kind Token_kind_set
+  token lexer Lexer_line Token_line_set
+  token lexer Lexer_col Token_col_set
+  lexer Lexer_tokens token vec_push
+  token
+end
+
+#at_comment_end ( lexer:Lexer -- flag:Int ) lexer 0 lex_peek -> [ char ] char 0 = char '\n' = or end
+
+#at_space ( lexer:Lexer -- flag:Int ) lexer 0 lex_peek -> [ char ] char is_space char '#' = or end
+
+#skip_comment ( lexer:Lexer -- )
+  lexer Lexer_text block_len [times| i | until [ lexer at_comment_end ] lexer lex_advance ]
+end
+
+{ spaces and comments, up to the next token or the end }
+#skip_space ( lexer:Lexer -- )
+  lexer Lexer_text block_len [times| i | until [ lexer at_space not ]
+    lexer 0 lex_peek '#' = cond [ lexer skip_comment ] else [ lexer lex_advance ] ]
+end
+
+{ ---- one token ---- }
+
+#lex_number ( lexer:Lexer -- )
+  lexer Tok_number start_token -> [ token ]
+  token 0 lexer Lexer_text block_len [times| i total | until [ lexer 0 lex_peek is_digit not ]
+    total 10 * lexer 0 lex_peek '0' - + lexer lex_advance ] Token_value_set
+end
+
+#is_word_start ( char:Int -- flag:Int ) char is_lower char is_upper or char '_' = or end
+#is_word_char ( char:Int -- flag:Int ) char is_word_start char is_digit or end
+
+#keyword_kind ( text:Block -- kind:Tok )
+  text "print" = cond [ Tok_kw_print ] else [
+  text "if" = cond [ Tok_kw_if ] else [
+  text "else" = cond [ Tok_kw_else ] else [
+  text "while" = cond [ Tok_kw_while ] else [ Tok_word ] ] ] ]
+end
+
+{ a word, or a keyword when it is spelled like one }
+#lex_word ( lexer:Lexer -- )
+  lexer Tok_word start_token -> [ token ]
+  lexer Lexer_pos -> [ start ]
+  lexer Lexer_text block_len [times| i | until [ lexer 0 lex_peek is_word_char not ] lexer lex_advance ]
+  lexer Lexer_text start lexer Lexer_pos start - block_slice -> [ text ]
+  token text Token_text_set
+  token text keyword_kind Token_kind_set
+end
+
+#is_one_char_symbol ( char:Int -- flag:Int )
+  "+-*/%<>=(){};" -> [ symbols ]
+  symbols block_len [find| k | symbols k block_get char = ] 0 >=
+end
+
+{ == != <= >=: a comparison character and then = }
+#is_two_char_symbol ( first:Int second:Int -- flag:Int )
+  second '=' = first '=' = first '!' = or first '<' = or first '>' = or and
+end
+
+#at_symbol_start ( lexer:Lexer -- flag:Int )
+  lexer 0 lex_peek lexer 1 lex_peek is_two_char_symbol
+  lexer 0 lex_peek is_one_char_symbol or
+end
+
+#lex_symbol ( lexer:Lexer -- )
+  lexer Tok_symbol start_token -> [ token ]
+  lexer 0 lex_peek lexer 1 lex_peek is_two_char_symbol cond [ 2 ] else [ 1 ] -> [ size ]
+  token lexer Lexer_text lexer Lexer_pos size block_slice Token_text_set
+  size [times| i | lexer lex_advance ]
+end
+
+#unexpected_char ( lexer:Lexer fault:Fault -- )
+  "unexpected character `" lexer Lexer_text lexer Lexer_pos 1 block_slice concat "`" concat -> [ message ]
+  fault message lexer Lexer_line :line lexer Lexer_col :col fault_set
+end
+
+{ the token at the cursor; ok 0 when no token starts here }
+#lex_token ( lexer:Lexer fault:Fault -- ok:Int )
+  lexer 0 lex_peek -> [ char ]
+  char is_digit cond [ lexer lex_number 1 ] else [
+  char is_word_start cond [ lexer lex_word 1 ] else [
+  lexer at_symbol_start cond [ lexer lex_symbol 1 ] else [
+  lexer fault unexpected_char 0 ] ] ]
+end
+
+{ ---- the whole text ---- }
+
+{ ( tokens ok ): every token, then Tok_eof; ok 0 at the first character that
+  starts no token, with the fault set }
+#lex ( text:Block fault:Fault -- tokens:Vec ok:Int )
+  Lexer_new -> [ lexer ]
+  lexer text Lexer_text_set
+  lexer skip_space
+  1 text block_len [times| i ok | until [ ok 0 = lexer lex_at_end or ]
+    lexer fault lex_token lexer skip_space ] -> [ ok ]
+  lexer Tok_eof start_token drop
+  lexer Lexer_tokens ok
+end
+
+{ ---- tests ---- }
+
+#test_tokens ( -- ok:Int )
+  "x = 12; # a comment\nprint x >= 3;" Fault_new lex -> [ tokens ok ]
+  ok 1 "lexed" expect_eq
+  tokens vec_len 10 "nine tokens and the end" expect_eq and
+  tokens 2 vec_get Token_value 12 "a number" expect_eq and
+  tokens 4 vec_get Token_kind Tok_kw_print = 1 "a keyword" expect_eq and
+  tokens 6 vec_get Token_text ">=" "a two-character symbol" expect_eq and
+  tokens 6 vec_get Token_line 2 "on line 2" expect_eq and
+  tokens 6 vec_get Token_col 9 "column 9" expect_eq and
+end
+
+#test_unexpected_character ( -- ok:Int )
+  Fault_new -> [ fault ]
+  "x = 1;\n  y @ 2;" fault lex -> [ _ ok ]
+  ok 0 "refused" expect_eq
+  fault fault_text "2:5: unexpected character `@`" "its place" expect_eq and
+end

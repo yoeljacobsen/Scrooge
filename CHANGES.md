@@ -2,6 +2,15 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.22
+
+The bootstrap material, for an agent that maintains a Scrooge program it did not write.
+
+- **`examples/tiny/`**: an interpreter for a small language of integers (variables, `print`, `if`/`else`, `while`), in six modules: tokens, a tree with kinds (`#enum` and one `#record`), recursive descent with `( node ok )` from every rule, an evaluator with a step limit, errors with line and column, a region per run. Every module has tests that start from source text; `DESIGN.md` ends with the steps of a change (a new operator, statement or error).
+- **`spec/scrooge_core.md`**: the rules a program needs (42 KB), each with an example and the error class the checker gives; no history. The full spec stays as the reference (the library, files, arguments, details); the README, cheat sheet and skill guide send a newcomer to Core first. Its code blocks are checked by the docs gate, the rejected ones too (they must be rejected).
+- **`quiz/`** (dev repository): 20 tasks for a fresh agent that has read only the docs, with no compiler (predict an output, find the bug, write a word, choose a library word), graded by `grade.py`, to run at every release.
+- **Fixed in the docs**: the cheat sheet's `"\0"` (it is the character `0`, code 48) and `hwrite` labels (`:ptr :index :value`); the skill guide's record setters (the record first, the value last), `by_age`'s input types, and three file words that do not exist; the spec's "mixed int/float math promotes to float" (it is a TypeError when both types are known) and `Name_member`.
+
 ## What changed in v2.21
 
 The library, from the SQL benchmark (both Scrooge runs wrote their own case-insensitive comparison and trimming) and the maintenance runs (agents read a lexicon's source to learn its layout).
