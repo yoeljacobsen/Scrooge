@@ -2,6 +2,17 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.21
+
+The library, from the SQL benchmark (both Scrooge runs wrote their own case-insensitive comparison and trimming) and the maintenance runs (agents read a lexicon's source to learn its layout).
+
+- **String words** in `strings`: `str_trim`, `str_starts_with`, `str_ends_with`, `str_to_lower`, `str_to_upper`, `str_eq_nocase`, `str_cmp_nocase` (ASCII; the comparison gives -1, 0 or 1 as `sort_cmp`).
+- **Lexicon headers.** `vec.sg`, `dict.sg` and `strings.sg` begin with their purpose, layout, invariants and costs.
+- **Named codes in dict.** The slot states and key kinds have names (`_slot_live`, `_kind_block`, ...) instead of bare numbers.
+- **Library tests.** `library/tests/vec_test.sg`, `dict_test.sg`, `strings_test.sg`: each lexicon's words in use, run with `--test`.
+- **Fixed**: v2.19's UnusedName warned on a loop's state read only in its `until [ ]` test.
+- **Fixed**: AllocInLoop warned, in a module checked alone, on an entry word that only the module's tests call (a lexer that builds its token list); a test runs once. Nor does it warn, in a file, on a word of a module the file uses but never calls.
+
 ## What changed in v2.20
 
 From the SQL benchmark's runtime friction (a run found half of its real bugs by cutting the program in two) and the maintenance reports.

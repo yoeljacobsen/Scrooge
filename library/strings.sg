@@ -1,7 +1,14 @@
-{ ---- Minimal Strings Lexicon: a string is a Block of ASCII integer codes ---- }
-{ ---- Structural ops (reverse, length, concat, char-at, find-char) are already ---- }
-{ ---- provided by util.sg since a string IS a Block. This lexicon adds only    ---- }
-{ ---- what strings need beyond generic blocks: I/O, char predicates, int<->str. ---- }
+{ ---- strings: text as a Block of character codes, and what text needs ---- }
+{ Purpose: print text, test characters, convert numbers to and from text,     }
+{ find, split and pad, compare without case, and build text in pieces         }
+{ (`strbuf_`). A string is a Block, so the Block words of util and the        }
+{ primitives (block_len, block_get, block_slice, `=`) work on it too.         }
+{ Representation: one Int per character, ASCII (0 .. 127); the case words     }
+{   change A-Z and a-z only. A Block is immutable: every word here returns a  }
+{   new one. A strbuf is a growing buffer (its own type) for building a long  }
+{   string without copying it at every addition.                              }
+{ Costs: each word is O(n) in the length of the text it reads; find_sub is    }
+{   O(n x m); strbuf_add is amortised O(length added).                        }
 
 { ---- Print a whole string to stdout ---- }
 #sp_step ( idx:Int acc:Int val:Int ctx:Int -- acc:Int )
@@ -232,3 +239,41 @@ end
   ]
 end
 #str_split ( str:Block ch:Int -- parts:Block ) str ch str block_len 1 - :index str block_len :stop nil :acc _split_loop end
+
+{ ---- Case and comparison (v2.21; the SQL benchmark's runs wrote these by hand) ---- }
+{ ASCII only: a byte outside A-Z or a-z is left as it is. Each is O(n) in the length. }
+#str_to_lower ( text:Block -- lower:Block )
+  text [map| i ch _ | ch is_upper cond [ ch 32 + ] else [ ch ] ]
+end
+#str_to_upper ( text:Block -- upper:Block )
+  text [map| i ch _ | ch is_lower cond [ ch 32 - ] else [ ch ] ]
+end
+{ 1 when the two have the same letters, A-Z and a-z alike (SQL's COLLATE NOCASE) }
+#str_eq_nocase ( left:Block right:Block -- equal:Int )
+  left str_to_lower right str_to_lower sort_cmp 0 =
+end
+{ -1, 0 or 1 as sort_cmp gives for the lower-case forms: an order for text, case ignored }
+#str_cmp_nocase ( left:Block right:Block -- order:Int )
+  left str_to_lower right str_to_lower sort_cmp
+end
+
+{ ---- Prefix, suffix and trimming (v2.21) ---- }
+{ 1 when text begins with prefix; an empty prefix begins every text }
+#str_starts_with ( text:Block prefix:Block -- flag:Int )
+  prefix block_len text block_len > cond [ 0 ] else [
+    text 0 prefix block_len block_slice prefix sort_cmp 0 = ]
+end
+{ 1 when text ends with suffix }
+#str_ends_with ( text:Block suffix:Block -- flag:Int )
+  suffix block_len -> [ size ]
+  size text block_len > cond [ 0 ] else [
+    text text block_len size - size block_slice suffix sort_cmp 0 = ]
+end
+{ text without the spaces, tabs and line ends at either end (is_space) }
+#str_trim ( text:Block -- trimmed:Block )
+  text block_len -> [ size ]
+  size [find| k | text k block_get is_space not ] -> [ first ]
+  first 0 < cond [ "" ] else [
+    size [find| k | text size 1 - k - block_get is_space not ] -> [ back ]
+    text first size back - first - block_slice ]
+end

@@ -1,13 +1,29 @@
-{ ---- dict: a hash map to any values, from integer, string or other   ---- }
-{ ---- Block keys (a #struct value is one). A Dict is its own type (a    ---- }
-{ ---- handle on the heap); every word takes the Dict                     ---- }
-{ ---- first. Keys compare as `=` does, so the string "ab" and the Block  ---- }
-{ ---- [ 97 98 ] are the same key. Open addressing with linear probing;   ---- }
-{ ---- the table doubles before it is three quarters full.               ---- }
-{ ---- Header cells: 0 live keys, 1 used slots (live and deleted),        ---- }
-{ ---- 2 capacity (a power of 2), 3 keys, 4 values, 5 slot states         ---- }
-{ ---- (0 empty, 1 live, 2 deleted).                                      ---- }
+{ ---- dict: a hash map from integer, string or other Block keys to any value ---- }
+{ Purpose: look a value up by its key in O(1) on average (`dict_get`), count  }
+{ things by name, index rows by a column. Keys compare as `=` does, so the    }
+{ string "ab" and the Block [ 97 98 ] are one key; a float, Ptr or container  }
+{ key is refused (the checker says so where it can, dict_hash aborts else).   }
+{ Layout: a Dict is a handle on 6 heap cells, read by the _dict_ words below: }
+{   live keys, used slots (live and deleted), capacity (a power of 2), and    }
+{   three arrays of `capacity` cells: keys, values, slot states.              }
+{ A slot is empty, live or deleted (_slot_empty, _slot_live, _slot_deleted);  }
+{ a deleted slot keeps a probe chain whole until the table is rebuilt.        }
+{ Invariants: used < 3/4 capacity (the table doubles before that, and the     }
+{   rebuild drops deleted slots); live <= used; a key is in at most one live  }
+{   slot, on the probe path from its hash (open addressing, linear probing).  }
+{ Costs: dict_set, dict_get, dict_has, dict_del are O(1) on average, plus the }
+{   key's length for a string key; growing is O(capacity), amortised O(1).    }
+{   Each Dict holds 3 x capacity cells until the program ends (or its region).}
 #type Dict Ptr end
+
+{ the states of a slot (one name each, so no code here compares a slot }
+{ with a bare number) }
+#_slot_empty ( -- state:Int ) 0 end
+#_slot_live ( -- state:Int ) 1 end
+#_slot_deleted ( -- state:Int ) 2 end
+{ type_of's kinds that a key may have }
+#_kind_int ( -- kind:Int ) 0 end
+#_kind_block ( -- kind:Int ) 2 end
 
 #_dict_pow2 ( p:Int n:Int -- q:Int ) p n < cond [ p 2 * n _dict_pow2 ] else [ p ] end
 
@@ -36,7 +52,7 @@ end
 { string or row field of a #struct) by its own hash, a float by its text }
 #_dict_hash_elem ( c:Unknown -- x:Int )
   c type_of -> [ t ]
-  t 0 = cond [ c ] else [ t 2 = cond [ c _dict_hash_str ] else [ c to_str _dict_hash_str ] ]
+  t _kind_int = cond [ c ] else [ t _kind_block = cond [ c _dict_hash_str ] else [ c to_str _dict_hash_str ] ]
 end
 
 { FNV-1a over a Block's elements: a string's characters, or a struct's fields.
@@ -57,8 +73,8 @@ end
 
 #dict_hash ( key:Unknown -- hash:Int )
   key type_of -> [ t ]
-  t 2 = cond [ key _dict_hash_str ]
-  else [ t 0 = cond [ key _dict_hash_int ] else [ "dict: a key must be an integer, a string or another Block (a #struct)" abort ] ]
+  t _kind_block = cond [ key _dict_hash_str ]
+  else [ t _kind_int = cond [ key _dict_hash_int ] else [ "dict: a key must be an integer, a string or another Block (a #struct)" abort ] ]
 end
 
 { the probe path in the runtime. `dict_probe` walks the states and keys arrays   }
@@ -81,8 +97,8 @@ end
   dict _dict_vals s value hwrite
   found unless [
     dict _dict_keys s key hwrite
-    dict _dict_states s hread 0 = when [ dict Dict_raw 1 dict _dict_used 1 + hwrite ]
-    dict _dict_states s 1 hwrite
+    dict _dict_states s hread _slot_empty = when [ dict Dict_raw 1 dict _dict_used 1 + hwrite ]
+    dict _dict_states s _slot_live hwrite
     dict Dict_raw 0 dict dict_len 1 + hwrite
   ]
 end
@@ -105,7 +121,7 @@ end
   d _dict_vals n _dict_copy -> [ vs ]
   d _dict_states n _dict_copy -> [ st ]
   d c _dict_empty
-  n [times| i | st i hread 1 = when [ d ks i hread vs i hread _dict_put ] ]
+  n [times| i | st i hread _slot_live = when [ d ks i hread vs i hread _dict_put ] ]
 end
 
 { d with c slots, all empty }
@@ -157,7 +173,7 @@ end
 #dict_del ( dict:Dict key:Unknown -- found:Int )
   dict key _dict_slot -> [ s found ]
   found when [
-    dict _dict_states s 2 hwrite
+    dict _dict_states s _slot_deleted hwrite
     dict _dict_keys s 0 hwrite
     dict _dict_vals s 0 hwrite
     dict Dict_raw 0 dict dict_len 1 - hwrite
@@ -169,7 +185,7 @@ end
 { else 0 0 0. To visit every entry: }
 { `d dict_cap [times| i | d i dict_slot -> [ k v live ] live when [ ... ] ]` }
 #dict_slot ( dict:Dict index:Int -- key:Unknown value:Unknown live:Int )
-  dict _dict_states index hread 1 = cond [ dict _dict_keys index hread dict _dict_vals index hread 1 ] else [ 0 0 0 ]
+  dict _dict_states index hread _slot_live = cond [ dict _dict_keys index hread dict _dict_vals index hread 1 ] else [ 0 0 0 ]
 end
 
 { every key, in slot order (no particular order) }

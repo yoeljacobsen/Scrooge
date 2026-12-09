@@ -1,9 +1,16 @@
-{ ---- vec: a growable vector of values, and sorting with your own order. ---- }
-{ ---- A Vec is its own type (a handle on the heap), so a Vec passed where ---- }
-{ ---- a Ptr or a map is expected, or the reverse, is a TypeError. Every  ---- }
-{ ---- word takes the Vec first. Indexes are checked: an index outside    ---- }
-{ ---- 0 <= i < vec_len stops the program with the word's name.          ---- }
-{ ---- Header cells: 0 the length, 1 the capacity, 2 the data Ptr.        ---- }
+{ ---- vec: a growable vector of values, and sorting in your own order ---- }
+{ Purpose: a list that grows at its end (`vec_push`), read and written by     }
+{ index (`vec_get`, `vec_set`), sorted stably by a `less` word you pass       }
+{ (`v 'by_age vec_sort_by`; a less word gives 1 when a comes first, never     }
+{ sort_cmp's -1 0 1). Every word takes the Vec first.                         }
+{ Layout: a Vec is a handle on 3 heap cells: length, capacity, and the Ptr of }
+{   `capacity` cells that hold the values at 0 .. length - 1 (`vec_data`).    }
+{ Invariants: 0 <= length <= capacity; capacity >= 1; the data Ptr stays the  }
+{   same when the Vec grows (hresize), so a Ptr from vec_data stays valid.    }
+{ Checks: an index outside 0 .. vec_len - 1 stops the program with the word's }
+{   name (ABORT, with the running words after it).                            }
+{ Costs: vec_get, vec_set, vec_len O(1); vec_push amortised O(1) (the cells   }
+{   double when full); the sorts O(n log n), stable (a merge sort).           }
 #type Vec Ptr end
 
 { a new, empty Vec with room for cap values before it grows }

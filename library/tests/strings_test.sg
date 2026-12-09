@@ -1,0 +1,18 @@
+{ ---- the strings lexicon's tests: `scroogec_fast --test library/tests/strings_test.sg` ---- }
+use "strings"
+use "util"
+#test_strings ( -- ok:Int )
+  "MiXed 9" str_to_lower "mixed 9" "lower" expect_eq
+  "MiXed 9" str_to_upper "MIXED 9" "upper" expect_eq and
+  "Abc" "aBC" str_eq_nocase 1 "eq nocase" expect_eq and
+  "abc" "abd" str_eq_nocase 0 "neq nocase" expect_eq and
+  "B" "a" str_cmp_nocase 1 "cmp nocase" expect_eq and
+  "select x" "select" str_starts_with 1 "starts" expect_eq and
+  "sel" "select" str_starts_with 0 "short" expect_eq and
+  "abc" "" str_starts_with 1 "empty prefix" expect_eq and
+  "file.sg" ".sg" str_ends_with 1 "ends" expect_eq and
+  "sg" ".sg" str_ends_with 0 "ends short" expect_eq and
+  "  a b \t\n" str_trim "a b" "trim" expect_eq and
+  "   " str_trim "" "trim all" expect_eq and
+  "x" str_trim "x" "trim none" expect_eq and
+end

@@ -1,4 +1,4 @@
-# Skill: Writing Correct Scrooge (v2.20)
+# Skill: Writing Correct Scrooge (v2.21)
 
 Operational guide for writing Scrooge that passes static verification and runs right. The specification defines the language; this guide is the method: how to learn it, how to build a program in it, the patterns that work, and how to debug.
 
@@ -9,7 +9,7 @@ Operational guide for writing Scrooge that passes static verification and runs r
 Learn the language from its documents and from small experiments, in this order:
 
 1. **Start with the cheat sheet** (`spec/scrooge_cheatsheet.md`): the whole language, the library and the tools on one screen, with a program that runs. Keep it open while you write.
-2. **Read the specification** (`spec/scrooge_spec_v2_20.txt`) once, end to end. It is short and normative: when this guide and the spec disagree, the spec wins.
+2. **Read the specification** (`spec/scrooge_spec_v2_21.txt`) once, end to end. It is short and normative: when this guide and the spec disagree, the spec wins.
 3. **Read this guide**, in particular section 0e (the Scrooge shape of what you would write in Go), sections 2 to 2c (frames, how stack effects add up, loops), which cover the rules that cost earlier programmers the most rebuilds, and sections 2e and 2f (the shape of a large program, and what to avoid) before you design one.
 4. **Look every word up before you use it**: `compiler/scroogec_fast -L library --lookup hwrite` prints `hwrite ( p:Ptr i:Int v:Unknown -- )` and what it does. It knows primitives, library words (and the lexicon to `use`), types and constructs (`--lookup fold`), and, given your file as well, your own words. `--apropos sort order` finds words by what they do. The same lines are in `library/manifest.sm` and spec Sec.8, generated from the sources and checked against the compiler. Look before writing a helper: sorting, a growable vector, a hash map, string conversion, argument parsing, bit counts and file reading already exist.
 5. **When a build is rejected**, `--explain ArityMismatch` (any class the message names) gives the rule, a wrong example and the corrected one, and `--stack WORD FILE` prints the stack at the end of each line of a word, with names and types: the line where it stops being what you meant is the bug.
@@ -359,6 +359,10 @@ Import library lexicons at the top of the file via `use "<lexicon>"`.
   - `#nth_or_default ( arr:Block idx:Int default:Unknown -- val:Unknown )`: Returns element at `idx` if within bounds (`0 <= idx < arr block_len`), otherwise returns `default`.
 
 ---
+
+**Comparing and cleaning text (`strings`, since v2.21).** `line str_trim` drops spaces, tabs and line ends at both ends; `text "sel" str_starts_with` and `name ".sg" str_ends_with` give 1 or 0; `s str_to_lower`, `s str_to_upper`; `a b str_eq_nocase` (1 or 0) and `a b str_cmp_nocase` (-1, 0, 1, as `sort_cmp`) compare with case ignored, ASCII only. Use these rather than writing your own.
+
+**Each lexicon's header and tests.** The comment at the top of `vec.sg`, `dict.sg` and `strings.sg` gives its purpose, layout, invariants and costs; `library/tests/vec_test.sg`, `library/tests/dict_test.sg` and `library/tests/strings_test.sg` show the words in use and run with `--test`.
 
 **Building text.** Collect output in a string builder rather than consing a Block or printing piece by piece: `256 strbuf_new -> [ b ]`, then `b "x=" strbuf_add`, `b n strbuf_add_int`, `b x 2 strbuf_add_float`, `b 10 strbuf_add_char`, and `f_stdout b strbuf_write drop` or `b strbuf_to_str` at the end (`use "strings"`). `s 8 str_pad_left` and `str_pad_right` pad with spaces, `n int_to_hex` gives hex, `s 44 str_split` splits at commas, and `s 0 s block_len str_to_float` reads a decimal number. A read from standard input flushes standard output first (so a prompt shows), so a program that reads a line and prints a line in turn makes one write call per line: on large input, collect the output in a StrBuf and write it at the end, or read all of stdin first.
 

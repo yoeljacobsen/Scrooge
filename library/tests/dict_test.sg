@@ -1,0 +1,20 @@
+{ ---- the dict lexicon's tests: `scroogec_fast --test library/tests/dict_test.sg` ---- }
+use "dict"
+use "util"
+#test_set_get ( -- ok:Int )
+  4 dict_new -> [ d ]
+  d "ab" 1 dict_set d 7 2 dict_set
+  d "ab" dict_get 1 "a string key" expect_eq
+  d "ab" dict_has 1 "has it" expect_eq and
+  d [ 97 98 ] dict_get 1 "the Block [ 97 98 ] is the string ab" expect_eq and
+  d "zz" 0 dict_get_or 0 "a missing key gives the default" expect_eq and
+end
+#test_grow_and_delete ( -- ok:Int )
+  2 dict_new -> [ d ]
+  0 100 [for| i | d i i 2 * dict_set ]
+  d dict_len 100 "a hundred keys, grown past the first table" expect_eq
+  d 50 dict_del 1 "deleted" expect_eq and
+  d dict_len 99 "one fewer" expect_eq and
+  d 50 dict_has 0 "the deleted key is gone" expect_eq and
+  d 99 dict_get 198 "a key after the deleted one in its chain" expect_eq and
+end

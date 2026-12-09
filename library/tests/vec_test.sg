@@ -1,0 +1,18 @@
+{ ---- the vec lexicon's tests: `scroogec_fast --test library/tests/vec_test.sg` ---- }
+use "vec"
+use "util"
+#by_value ( a:Unknown b:Unknown -- first:Int ) a b sort_cmp 0 < end
+#test_push_get ( -- ok:Int )
+  2 vec_new -> [ v ]
+  v 10 vec_push v 20 vec_push v 30 vec_push
+  v vec_len 3 "three pushed, past the first capacity" expect_eq
+  v 2 vec_get 30 "the last one" expect_eq and
+  v 1 99 vec_set v 1 vec_get 99 "set" expect_eq and
+end
+#test_sort ( -- ok:Int )
+  4 vec_new -> [ v ]
+  v 3 vec_push v 1 vec_push v 2 vec_push
+  v 'by_value vec_sort_by
+  v 0 vec_get 1 "smallest first" expect_eq
+  v 2 vec_get 3 "largest last" expect_eq and
+end
