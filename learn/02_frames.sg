@@ -1,0 +1,12 @@
+{ 02: inputs and frames name values; each mention pushes the value again.
+  Predict the two lines, then run it. }
+#spread ( low:Int high:Int -- width:Int middle:Int )
+  high low - -> [ width ]
+  width low width 2 / +
+end
+#main ( -- )
+  3 11 spread -> [ width middle ]
+  width print_int 10 print_char
+  middle print_int 10 print_char
+end
+main

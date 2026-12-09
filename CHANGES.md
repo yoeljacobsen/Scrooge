@@ -2,6 +2,15 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.23
+
+How to learn the language: one spec, a reading method, and exercises to check what was read. No compiler change.
+
+- **One spec, `spec/scrooge_spec.md`, with no version in its file name** (the version is in its title). Part I (sections 1 to 10) is the rules, each with an example and its error, read once end to end; Part II is the reference: every primitive (R7), the library (R8), every error class (R9), the reserved words (R10), worked examples, files and arguments. It replaces `scrooge_core.md` and `scrooge_spec_v2_22.txt`, which repeated each other (85 KB against 125 KB). Part I now says how `cons` builds a Block (the value in front, so a Block built in a loop is in reverse order), which the merge had left to a parenthesis in the primitives.
+- **The README's "Start here" is a method**, with the size of each step: Part I of the spec; the skill guide's sections 0 to 2f (the rest when the task reaches it); the library through section 0d, `library/vec.sg` and `--lookup`; the cheat sheet as the recap; a program like yours; the exercises; a crib note of the ten rules you are most likely to get wrong. After a context compaction, read the cheat sheet and the crib note again. The skill guide's section 0 says the same, and gives `hwrite`'s parameters their real names.
+- **`learn/`**: ten small programs. For eight, predict the output and run it; two are rejected and are to be fixed from the message. `learn/ANSWERS.md` gives each answer and the section of the spec it comes from. `doc_check` checks them.
+- **Verified** with the bootstrap quiz (20 tasks, no compiler), on fresh Haiku agents: the v2.22 docs in their order 20 and 20; the v2.23 docs 19 and 19, both losing the `cons` task, and after the `cons` rule was added, 20 and 20.
+
 ## What changed in v2.22
 
 The bootstrap material, for an agent that maintains a Scrooge program it did not write.

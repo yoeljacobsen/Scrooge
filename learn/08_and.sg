@@ -1,0 +1,8 @@
+{ 08: `and` takes two values, so both sides run; `and_then [ ]` runs its
+  body only when the left side is true. Predict the output, all of it. }
+#loud ( flag:Int -- flag:Int ) 42 print_char flag end
+#main ( -- )
+  0 loud 1 loud and print_int 10 print_char
+  0 loud and_then [ 1 loud ] print_int 10 print_char
+end
+main

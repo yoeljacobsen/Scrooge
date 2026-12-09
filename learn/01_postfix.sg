@@ -1,0 +1,5 @@
+{ 01: postfix and operand order. Predict the three lines, then run:
+  compiler/scroogec_fast -L library -o /tmp/l01 learn/01_postfix.sg && /tmp/l01 }
+10 4 - print_int 10 print_char
+2 3 4 * + print_int 10 print_char
+20 2 5 * / print_int 10 print_char

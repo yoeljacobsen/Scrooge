@@ -1,0 +1,9 @@
+{ 05: Int and Float are different types; / rounds down on Ints.
+  Predict the four lines. }
+#main ( -- )
+  -9 4 / print_int 10 print_char
+  -9 4 \ print_int 10 print_char
+  9 to_float 4 to_float / 2 print_float 10 print_char
+  -2.5 floor print_int 10 print_char
+end
+main

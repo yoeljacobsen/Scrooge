@@ -1,4 +1,4 @@
-# Skill: Writing Correct Scrooge (v2.22)
+# Skill: Writing Correct Scrooge (v2.23)
 
 Operational guide for writing Scrooge that passes static verification and runs right. The specification defines the language; this guide is the method: how to learn it, how to build a program in it, the patterns that work, and how to debug.
 
@@ -6,14 +6,15 @@ Operational guide for writing Scrooge that passes static verification and runs r
 
 ## 0. How to Learn Scrooge
 
-Learn the language from its documents and from small experiments, in this order:
+Learn the language from its documents and from small experiments, in this order (the README's "Start here" gives sizes):
 
-1. **Start with the cheat sheet** (`spec/scrooge_cheatsheet.md`): the whole language, the library and the tools on one screen, with a program that runs. Keep it open while you write.
-2. **Read the core rules** (`spec/scrooge_core.md`) once, end to end: each rule with an example and the error it gives. The full specification (`spec/scrooge_spec_v2_22.txt`) is the reference for the library and every detail. Both are normative: when this guide and they disagree, they win.
-3. **Read this guide**, in particular section 0e (the Scrooge shape of what you would write in Go), sections 2 to 2c (frames, how stack effects add up, loops), which cover the rules that cost earlier programmers the most rebuilds, and sections 2e and 2f (the shape of a large program, and what to avoid) before you design one.
-4. **Look every word up before you use it**: `compiler/scroogec_fast -L library --lookup hwrite` prints `hwrite ( p:Ptr i:Int v:Unknown -- )` and what it does. It knows primitives, library words (and the lexicon to `use`), types and constructs (`--lookup fold`), and, given your file as well, your own words. `--apropos sort order` finds words by what they do. The same lines are in `library/manifest.sm` and spec Sec.8, generated from the sources and checked against the compiler. Look before writing a helper: sorting, a growable vector, a hash map, string conversion, argument parsing, bit counts and file reading already exist.
-5. **When a build is rejected**, `--explain ArityMismatch` (any class the message names) gives the rule, a wrong example and the corrected one, and `--stack WORD FILE` prints the stack at the end of each line of a word, with names and types: the line where it stops being what you meant is the bug.
-6. **Then experiment.** When a rule is unclear, write a 3-line program that tests exactly that question, check it (`--check-only`) and run it. A probe answers in seconds and is always right; reasoning about stack effects in your head often is not.
+1. **The rules**: `spec/scrooge_spec.md`, Part I, once, end to end: each rule with an example and the error it gives. Part II is the reference (every primitive, the library in section R8, every error class, files, arguments): look things up there. The spec is normative: when this guide and it disagree, it wins.
+2. **This guide, sections 0 to 2f**: the method, small words, frames, how stack effects add up, loops, a state record, the shape of a large program and what to avoid. Coming from Go, read 0e. The later sections when the task reaches them.
+3. **The library through its index**: section 0d, and `library/vec.sg` as an example of a lexicon. **Look every word up before you use it**: `compiler/scroogec_fast -L library --lookup hwrite` prints `hwrite ( ptr:Ptr index:Int value:Unknown -- )` and what it does. It knows primitives, library words (and the lexicon to `use`), types and constructs (`--lookup fold`), and, given your file as well, your own words. `--apropos sort order` finds words by what they do. Look before writing a helper: sorting, a growable vector, a hash map, string conversion, argument parsing, bit counts and file reading already exist.
+4. **The cheat sheet** (`spec/scrooge_cheatsheet.md`): all of it on one screen. Keep it at hand, and read it again after your context is compacted.
+5. **A program like yours**: `examples/wavstat/` or `examples/tiny/`, with its design notes (`examples/wavstat/DESIGN.md`, `examples/tiny/DESIGN.md`).
+6. **Check yourself**: the ten programs in `learn/`. Predict what each prints, then run it; a wrong prediction is a rule to read again. Then write your crib note: the ten rules you are most likely to get wrong, in your notes file.
+7. **When a build is rejected**, `--explain ArityMismatch` (any class the message names) gives the rule, a wrong example and the corrected one, and `--stack WORD FILE` prints the stack at the end of each line of a word, with names and types: the line where it stops being what you meant is the bug. **When a rule is unclear**, write a 3-line program that tests exactly that question, check it (`--check-only`) and run it. A probe answers in seconds and is always right; reasoning about stack effects in your head often is not.
 
 Learn from the documents and your experiments, not from the compiler's internals: do not read the generated C (`--dump-c`) or the compiler's source to work out what Scrooge means. The documents are meant to be complete; where they are not, a probe program is the right way to find out, and a note in your friction log is the right way to report the gap.
 

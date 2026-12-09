@@ -1,0 +1,10 @@
+{ 06: a Block is immutable; cons puts the value at the front; map and fold
+  walk it. Predict the three lines. }
+use "util"
+use "strings"
+#main ( -- )
+  [ 1 2 ] 3 cons to_str str_print 10 print_char
+  [ 1 2 3 ] [map| i v _ | v i * ] to_str str_print 10 print_char
+  0 [ 4 5 6 ] [fold| i acc v _ | acc v + ] print_int 10 print_char
+end
+main

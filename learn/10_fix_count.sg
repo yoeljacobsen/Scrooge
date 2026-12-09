@@ -1,0 +1,6 @@
+{ 10: this is rejected. Check it, read the per-line stack depths in the
+  message, and fix the word. It should print 12. }
+#area ( width:Int height:Int -- area:Int )
+  width height * width
+end
+3 4 area print_int

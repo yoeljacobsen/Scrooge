@@ -1,6 +1,6 @@
-# Scrooge v2.22 Workspace Rules & Agent Directives
+# Scrooge v2.23 Workspace Rules & Agent Directives
 
-This rule file ensures the Google Antigravity environment enforces Scrooge language standards and guidelines when reading, writing, or generating Scrooge code. The authority is the specification, `spec/scrooge_spec_v2_22.txt`; the method is the skill guide, `spec/scrooge_skill.md`. Read `spec/scrooge_cheatsheet.md` first: the language on one screen. Where this file and the spec disagree, the spec wins; fix this file.
+This rule file ensures the Google Antigravity environment enforces Scrooge language standards and guidelines when reading, writing, or generating Scrooge code. The authority is the specification, `spec/scrooge_spec.md`; the method is the skill guide, `spec/scrooge_skill.md`. Read `spec/scrooge_cheatsheet.md` first: the language on one screen. Where this file and the spec disagree, the spec wins; fix this file.
 
 ---
 
@@ -77,4 +77,4 @@ This rule file ensures the Google Antigravity environment enforces Scrooge langu
 ## 3. Versioning & Tagging Policy
 
 - **Absolute Version Lockstep:** A release tag (e.g., `v1.55`), applied in both the development repository and this published repository, freezes the compiler, checker, standard library, specification and skill guide together.
-- **Spec Changes Trigger Versioning:** A change to the specification (`spec/scrooge_spec_v<major>_<minor>.txt`) or to primitive semantics that results in a new version MUST rename the spec file to the new version and create Git tags matching the version exactly (`v1.55`).
+- **Spec Changes Trigger Versioning:** A change to the specification (`spec/scrooge_spec.md`) or to primitive semantics that results in a new version MUST bump the version in the spec's title and create Git tags matching the version exactly (`v1.55`).

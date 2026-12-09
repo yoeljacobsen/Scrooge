@@ -1,0 +1,7 @@
+{ 03: a loop's carried value is named after its index, and the body leaves
+  the next value; `until [ ]` first in the body stops it. Predict both lines. }
+#main ( -- )
+  0 5 [times| i total | total i + ] print_int 10 print_char
+  1 100 [times| i power | until [ power 50 > ] power 2 * ] print_int 10 print_char
+end
+main

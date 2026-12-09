@@ -1,0 +1,8 @@
+{ 09: this is rejected. Check it (--check-only), read the message, and fix
+  the line it names. It should print 5. }
+#main ( -- )
+  4 hnew -> [ cells ]
+  5 cells 2 hwrite
+  cells 2 hread print_int
+end
+main
