@@ -2,6 +2,17 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.18
+
+From the maintenance benchmark (three engines, Go and two Scrooge SQL engines, each changed by an agent that had not written it) and the SQL benchmark's friction logs.
+
+- **An edit checks the files that load the edited one.** `--edit` of a module checks the files beside it, or one folder up, that `use` it; deleting a word another module calls is refused, with the caller and its error shown. When the program is rejected already, an edit is written only if no more words get errors (before, a later edit wrote its new errors into a program already rejected).
+- **New tools for finding your way in a program you did not write:**
+  - `--map MAIN`: the program's files (lines, words, tests, uses, records), its entry words, and the words that neither the top-level code nor any test reaches.
+  - `--callers NAME MAIN`: every use of a word or type across the modules, with the word each use is in (calls, `'NAME` passed as a word, type tags).
+  - `--words` shows the first line of each word's comment.
+- **Fixed**: `--test --deep` ran a module's tests twice when two files reached it by different spellings of its path (`./src/x.sg` and `src/x.sg`).
+
 ## What changed in v2.17
 
 From the ninth small-task round (18 runs on v2.16, opencode with Qwen3.8-Flash-Next, all correct on the hidden cases).

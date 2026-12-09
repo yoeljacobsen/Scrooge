@@ -1,4 +1,4 @@
-# Skill: Writing Correct Scrooge (v2.17)
+# Skill: Writing Correct Scrooge (v2.18)
 
 Operational guide for writing Scrooge that passes static verification and runs right. The specification defines the language; this guide is the method: how to learn it, how to build a program in it, the patterns that work, and how to debug.
 
@@ -9,7 +9,7 @@ Operational guide for writing Scrooge that passes static verification and runs r
 Learn the language from its documents and from small experiments, in this order:
 
 1. **Start with the cheat sheet** (`spec/scrooge_cheatsheet.md`): the whole language, the library and the tools on one screen, with a program that runs. Keep it open while you write.
-2. **Read the specification** (`spec/scrooge_spec_v2_17.txt`) once, end to end. It is short and normative: when this guide and the spec disagree, the spec wins.
+2. **Read the specification** (`spec/scrooge_spec_v2_18.txt`) once, end to end. It is short and normative: when this guide and the spec disagree, the spec wins.
 3. **Read this guide**, in particular section 0e (the Scrooge shape of what you would write in Go), sections 2 to 2c (frames, how stack effects add up, loops), which cover the rules that cost earlier programmers the most rebuilds, and sections 2e and 2f (the shape of a large program, and what to avoid) before you design one.
 4. **Look every word up before you use it**: `compiler/scroogec_fast -L library --lookup hwrite` prints `hwrite ( p:Ptr i:Int v:Unknown -- )` and what it does. It knows primitives, library words (and the lexicon to `use`), types and constructs (`--lookup fold`), and, given your file as well, your own words. `--apropos sort order` finds words by what they do. The same lines are in `library/manifest.sm` and spec Sec.8, generated from the sources and checked against the compiler. Look before writing a helper: sorting, a growable vector, a hash map, string conversion, argument parsing, bit counts and file reading already exist.
 5. **When a build is rejected**, `--explain ArityMismatch` (any class the message names) gives the rule, a wrong example and the corrected one, and `--stack WORD FILE` prints the stack at the end of each line of a word, with names and types: the line where it stops being what you meant is the bug.
@@ -458,7 +458,9 @@ From the repository root:
 compiler/scroogec_fast -L library --check-only prog.sg   # ACCEPT, or every error found
 compiler/scroogec_fast -L library -o prog prog.sg         # optimised build (-O3)
 compiler/scroogec_fast -L library --test src/stats.sg      # run the file's #test_ words (section 1); each result line shows as its test ends; a test still running after 60 s is stopped and named (--test-timeout N changes it)
-compiler/scroogec_fast --words src/stats.sg                # every word, its lines and size in tokens
+compiler/scroogec_fast --words src/stats.sg                # every word, its lines, size in tokens and comment
+compiler/scroogec_fast -L library --map prog.sg           # the files, the entry words, the words nothing reaches
+compiler/scroogec_fast -L library --callers st_var prog.sg   # every use of a word or type, in every module
 compiler/scroogec_fast -L library --lookup vec_push        # a word's signature and description (add FILE for your own words)
 compiler/scroogec_fast -L library --apropos hash string    # words whose name or description has every term
 compiler/scroogec_fast --explain TypeError                 # an error class: the rule, a wrong and a corrected example
@@ -515,10 +517,10 @@ into rows.sg
 When you take over a program (another agent's, or your own after a reset of your context), find your way in it before changing anything, and change it in small checked steps.
 
 1. **Run its tests first**: `--test --deep MAIN`. What passes now is what you must keep passing; a test that already fails is not yours to explain away later.
-2. **Read the shape, then the words.** `--words FILE` lists every definition with its signature and size, for each module; the top word (`main`, or the word the program's last line calls) reads like the outline. Read the records and enums next: they say what the program keeps. DESIGN.md says what was intended; where it disagrees with the code, the code is what runs, and DESIGN.md is what you fix.
-3. **Find every use before changing a word.** `grep -n -w NAME src/*.sg` finds its calls and its `'NAME` references; a changed signature must fit all of them (the checker will say which do not).
+2. **Read the shape, then the words.** `--map MAIN` lists the program's files with their uses and records, its entry words, and the words nothing reaches (dead code to delete, or to leave alone); `--words FILE` lists every definition with its signature, size and the first line of its comment; the top word (`main`, or the word the program's last line calls) reads like the outline. Read the records and enums next: they say what the program keeps. DESIGN.md says what was intended; where it disagrees with the code, the code is what runs, and DESIGN.md is what you fix.
+3. **Find every use before changing a word.** `--callers NAME MAIN` lists its calls, its `'NAME` references and, for a record or type, every signature that names it, across the modules, with the word each is in; a changed signature must fit all of them (the checker will say which do not).
 4. **Write the test for the change first**, and see it fail: then you know it tests the change.
-5. **Change through `--edit`** (section 8b), one word or a few at a time: the edit is checked, and a file that would no longer compile is restored.
+5. **Change through `--edit`** (section 8b), one word or a few at a time: the edit is checked with the files beside it (or one folder up) that load the file, and nothing is written if one of them would no longer compile: deleting a word another module calls is refused, with the caller named. When the program is rejected already, an edit is written only if no more words get errors; to change a word and its callers, give them all in one edit script.
 6. **Run the tests again,** all of them, then the program on its real input.
 7. **Leave it as you would want to find it:** delete what your change made unused, keep the kinds an enum, and update DESIGN.md if a module, record or enum changed.
 
