@@ -2,6 +2,23 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.19
+
+From the SQL benchmark's friction logs, the maintenance reports and the tenth small-task round: warnings that catch wrong programs, and messages that give the fix.
+
+- **New warnings** (each accepted program here ran and answered wrong, or stopped):
+  - `UnusedName`: a frame none of whose names is read (`] -> [ at ]` at the end of a branch; the value below it became the result).
+  - `EagerGuard`: `v vec_len 0 > v 0 vec_get ... and` runs the read even when the length check fails; `and_then [ ]` runs it only when needed.
+  - `ThreeWayLess`: a sort's `less` word that ends with `sort_cmp` (-1 and 1 are both true).
+- **Warnings ranked.** With more than 20 warnings, the style and speed classes (LargeWord, ShortName, SimilarWords, UnusedWordTemplate, AllocInLoop) are counted on one `WARNING summary` line, and the warnings that catch wrong programs come in full; `--all-warnings` lists every one.
+- **Messages:**
+  - Uneven cond branches name the values each leaves, a cond nested in a branch included (`( (-1 or y) )`), each branch on its own.
+  - ArgumentLabel gives the label to write (`change :left to :a`, `write el :ns`), says a label never moves a value, and that calls of fewer than 4 inputs need none.
+  - A bracket error in an `--edit` script names the definition and the depth of `[ ]` at the end of each of its lines; a line left outside a definition by an early `end` (an `end` input or frame name, `] end`) names that `end`.
+  - Test words: a check with no message (`expect_eq` given two values), a bare comparison after the last check, and the missing `and` on several lines now in the module's own line numbers.
+  - A result named like a frame name (`-> [ start ]` as the last line) says that a frame takes its values off the stack.
+  - `--show "#enum Kw"` works; `--show NAME util.sg` shows a library word; a miss lists similar names.
+
 ## What changed in v2.18
 
 From the maintenance benchmark (three engines, Go and two Scrooge SQL engines, each changed by an agent that had not written it) and the SQL benchmark's friction logs.
