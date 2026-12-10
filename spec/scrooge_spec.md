@@ -1,4 +1,4 @@
-# Scrooge Language Specification (v2.23)
+# Scrooge Language Specification (v2.24)
 
 Scrooge is a postfix, stack-based language written by LLM coding agents and checked statically: a program either passes the checker or is rejected.
 
@@ -215,7 +215,7 @@ end
 
 ### Small words
 
-Build programs from words that each do one job. A word of up to 60 tokens is fine when it does one job; where it does two, make each a word named after what it does. `WARNING LargeWord` marks a word over 60 tokens or with more than 3 nested conds and loops; a data literal or a string counts as one token, a cond ladder (`a cond [ .. ] else [ b cond [ .. ] else [ .. ] ]`) as one level, and a `#test_` word has only the nesting limit. A small word that does not recurse is compiled in place and costs no call.
+Build programs from words that each do one job. A word of up to 60 tokens is fine when it does one job; where it does two, make each a word named after what it does. `WARNING LargeWord` marks a word over 60 tokens or with more than 3 nested conds and loops; a data literal or a string counts as one token, an argument label (`:name`) as none, a cond ladder (`a cond [ .. ] else [ b cond [ .. ] else [ .. ] ]`) as one level, and a `#test_` word has only the nesting limit. A small word that does not recurse is compiled in place and costs no call.
 
 ## 3. Control flow and loops
 
@@ -615,23 +615,188 @@ Warnings, on stderr after ACCEPT, never reject: `UnusedInput`, `UnusedName`, `Ar
 
 User modules: when no library lexicon is called `name`, `use "name"` loads the file "name.sg" from the directory of the file that says it; a module in another directory is used by its path from that file (`use "../src/graph"` in probe/p.sg), and the error for a missing module names that path when the module is in a `src` directory beside it (since v2.09). Two modules may use each other; a file that uses itself is refused (since v2.08), and so is a module that uses the program's own file, the one being built (since v2.14): move the words it needs into the module, or into a module both use. A module is ordinary Scrooge: word definitions and its own `use` lines, and no top-level code (since v2.13 top-level code in a used module is a ParseError; before, it ran ahead of the program's). A file calls its own words and the words of the modules and lexicons in its own `use` lines, not those of a module or lexicon that only another file uses (since v2.13; the joined program let a module call them, though the module alone was refused); modules load transitively and once each, and errors, warnings, runtime word chains and `trace` name the module file and its own line (`geo.sg line 2`). A `use` that names neither a lexicon nor a module file is a ParseError. Module names must differ from the library lexicons' names.
 Import at file top; names resolve only for imported lexicons. A lexicon may declare types (`#type`, `#enum`, §5): a program that uses it can name them in its own signatures and record fields, but cannot declare a type of the same name. `map`'s handle is an `IntMap`, so a map passed for a Ptr (or a Ptr for a map) is a TypeError; write `m:IntMap` in the words that take one. Each public word is listed with its signature; `library/manifest.sm` has the same signatures with a one-line description of each word, and one `prim` line per primitive. Check it before writing a helper: the word may already exist.
-- `util`: reverse ( block:Block -- reversed:Block ); sum ( block:Block -- total:Unknown ); contains ( block:Block target:Scalar -- flag:Int ); filter_eq ( block:Block target:Int -- filtered:Block ); index_of ( block:Block target:Scalar -- idx:Int ); concat ( b1:Block b2:Block -- joined:Block ); block_eq ( b1:Block b2:Block -- equal:Int ); insert_sorted ( val:Unknown blk:Block -- result:Block ); block_sort ( blk:Block -- sorted:Block ); assert ( ok:Int msg:Block -- ); ex_is_text ( block:Block -- text:Int ); expect ( ok:Int msg:Block -- ok:Int ); expect_stop ( msg:Block -- ); expect_eq ( got:Unknown want:Unknown msg:Block -- ok:Int ); expect_near ( got:Scalar want:Scalar tol:Scalar msg:Block -- ok:Int ).
-- `strings`: type StrBuf (a Ptr); StrBuf_of ( base:Ptr -- value:StrBuf ); StrBuf_raw ( value:StrBuf -- base:Ptr ); str_print ( str:Block -- ); is_digit ( ch:Int -- flag:Int ); is_space ( ch:Int -- flag:Int ); is_upper ( ch:Int -- flag:Int ); is_lower ( ch:Int -- flag:Int ); int_to_str ( value:Int -- str:Block ); int_to_str_pad ( value:Int width:Int -- str:Block ); print_fixed ( value:Int decimals:Int -- ); print_line ( value:Int -- ); str_to_int ( chars:Block start:Int count:Int -- value:Int ok:Int ); fs_matches_at ( hay:Block needle:Block index:Int nlen:Int -- match:Int ); find_sub ( hay:Block needle:Block start:Int -- pos:Int found:Int ); strbuf_new ( cap:Int -- buf:StrBuf ); strbuf_len ( buf:StrBuf -- length:Int ); strbuf_add_char ( buf:StrBuf ch:Int -- ); strbuf_add ( buf:StrBuf str:Block -- ); strbuf_add_int ( buf:StrBuf value:Int -- ); strbuf_add_float ( buf:StrBuf number:Scalar decimals:Int -- ); strbuf_to_str ( buf:StrBuf -- str:Block ); strbuf_write ( fh:File buf:StrBuf -- written:Int ); strbuf_clear ( buf:StrBuf -- ); str_pad_left ( str:Block width:Int -- padded:Block ); str_pad_right ( str:Block width:Int -- padded:Block ); int_to_hex ( value:Int -- str:Block ); str_split ( str:Block ch:Int -- parts:Block ); str_to_lower ( text:Block -- lower:Block ); str_to_upper ( text:Block -- upper:Block ); str_eq_nocase ( left:Block right:Block -- equal:Int ); str_cmp_nocase ( left:Block right:Block -- order:Int ); str_starts_with ( text:Block prefix:Block -- flag:Int ); str_ends_with ( text:Block suffix:Block -- flag:Int ); str_trim ( text:Block -- trimmed:Block ).
-- `memory`: hclear ( ptr:Ptr start:Int size:Int -- ); hloop_fill ( ptr:Ptr start:Int count:Int val:Int -- ); hloop_add ( ptr:Ptr start:Int count:Int val:Int -- ); h_find_val ( ptr:Ptr size:Int val:Scalar -- index:Int ).
-- `array`: arr_size ( shape_block:Block -- total_cells:Int ); arr_make ( shape_block:Block -- ptr:Ptr ); arr_offset ( ptr:Ptr coords_block:Block -- flat_offset:Int ); arr_get ( ptr:Ptr coords_block:Block -- val:Unknown ); arr_set ( ptr:Ptr coords_block:Block val:Unknown -- ); nth_or_default ( arr:Block idx:Int default:Unknown -- val:Unknown ).
-- `bitset`: bs_add ( set:Int index:Int -- set:Int ); bs_test ( set:Int index:Int -- present:Int ); bs_union ( left:Int right:Int -- result:Int ); bs_inter ( left:Int right:Int -- result:Int ); bs_minus ( left:Int right:Int -- result:Int ); bs_count ( set:Int -- count:Int ); bs_first ( set:Int -- index:Int found:Int ).
-- `list`: lst_make ( initial_capacity:Int -- ptr:Ptr ); lst_get ( ptr:Ptr idx:Int -- val:Unknown ); lst_set ( ptr:Ptr idx:Int val:Unknown -- ); lst_new_cap ( old_cap:Int -- new_cap:Int ); lst_grow ( ptr:Ptr -- ); lst_push ( ptr:Ptr val:Unknown -- ); lst_try_push ( ptr:Ptr val:Unknown -- ok:Int ).
-- `map`: type IntMap (a Ptr); IntMap_of ( base:Ptr -- value:IntMap ); IntMap_raw ( value:IntMap -- base:Ptr ); map_make ( buckets_size:Int -- table:IntMap ); map_hash ( key:Int buckets_size:Int -- bucket_idx:Int ); map_find ( table:IntMap key:Int -- val:Unknown found:Int ); map_get ( table:IntMap key:Int -- val:Unknown ); map_set ( table:IntMap key:Int val:Unknown -- ok:Int ).
-- `record`: rec_make ( size:Int -- ptr:Ptr ); rec_get ( ptr:Ptr field_offset:Int -- val:Unknown ); rec_set ( ptr:Ptr field_offset:Int val:Unknown -- ).
-- `file`: f_read ( -- mode:Int ); f_write ( -- mode:Int ); f_append ( -- mode:Int ); f_stdin ( -- fh:File ); f_stdout ( -- fh:File ); f_stderr ( -- fh:File ); f_open_read ( path:Block -- fh:File ok:Int ); f_open_write ( path:Block -- fh:File ok:Int ); f_open_append ( path:Block -- fh:File ok:Int ); f_write_line ( fh:File str:Block -- ok:Int ); f_chunk ( -- size:Int ); f_next_chunk ( size:Int -- size:Int ); f_read_all ( fh:File -- str:Block ); f_read_file ( path:Block -- str:Block ok:Int ); f_write_file ( path:Block str:Block -- ok:Int ); f_append_file ( path:Block str:Block -- ok:Int ); f_expand_home ( path:Block -- path:Block ).
-- `args`: arg_prog ( -- name:Block ); arg_or ( index:Int default:Block -- arg:Block ); arg_tail ( -- args:Block ); arg_find ( name:Block -- index:Int found:Int ); arg_flag ( name:Block -- found:Int ); arg_value_or ( name:Block default:Block -- value:Block ); arg_int_or ( name:Block default:Int -- value:Int ); arg_float_or ( name:Block default:Float -- value:Float ).
-- `sys`: sys_line_num ( line:Block start:Int -- n:Int ); sys_status_kb ( key:Block -- kb:Int ok:Int ); sys_peak_kb ( -- kb:Int ); sys_rss_kb ( -- kb:Int ).
-- `vec`: type Vec (a Ptr); Vec_of ( base:Ptr -- value:Vec ); Vec_raw ( value:Vec -- base:Ptr ); vec_new ( cap:Int -- vec:Vec ); vec_len ( vec:Vec -- length:Int ); vec_cap ( vec:Vec -- capacity:Int ); vec_data ( vec:Vec -- ptr:Ptr ); vec_reserve ( vec:Vec count:Int -- ); vec_push ( vec:Vec value:Unknown -- ); vec_get ( vec:Vec index:Int -- value:Unknown ); vec_set ( vec:Vec index:Int value:Unknown -- ); vec_last ( vec:Vec -- value:Unknown ); vec_pop ( vec:Vec -- value:Unknown ); vec_clear ( vec:Vec -- ); vec_from_block ( block:Block -- vec:Vec ); vec_to_block ( vec:Vec -- block:Block ); vec_sort ( vec:Vec -- ); sort_by ( ptr:Ptr start:Int count:Int less:Word(Unknown,Unknown--Int) -- ); vec_sort_by ( v:Vec less:Word(Unknown,Unknown--Int) -- ); sort_by_ctx ( ptr:Ptr start:Int count:Int ctx:c less:Word(c,Unknown,Unknown--Int) -- ); vec_sort_by_ctx ( vec:Vec ctx:c less:Word(c,Unknown,Unknown--Int) -- ).
-- `numeric`: vec_dot ( left:Ptr loff:Int right:Ptr roff:Int count:Int -- sum:Float ); vec_axpy ( dst:Ptr doff:Int src:Ptr soff:Int count:Int scale:Scalar -- ); vec_add ( src:Ptr soff:Int dst:Ptr doff:Int count:Int -- ); vec_scale ( ptr:Ptr start:Int count:Int scale:Scalar -- ); vec_sum ( ptr:Ptr start:Int count:Int -- sum:Unknown ); vec_argmax ( ptr:Ptr start:Int count:Int -- index:Int ); vec_max ( ptr:Ptr start:Int count:Int -- largest:Int ); vec_be32 ( ptr:Ptr index:Int -- value:Int ); vec_le32 ( ptr:Ptr index:Int -- value:Int ).
-- `procinfo`: proc_line_num ( line:Block start:Int -- value:Int ); proc_status_kb ( key:Block -- kb:Int ok:Int ); proc_peak_kb ( -- kb:Int ); proc_rss_kb ( -- kb:Int ).
-- `dict`: type Dict (a Ptr); Dict_of ( base:Ptr -- value:Dict ); Dict_raw ( value:Dict -- base:Ptr ); dict_new ( count:Int -- dict:Dict ); dict_len ( dict:Dict -- length:Int ); dict_cap ( dict:Dict -- capacity:Int ); dict_hash ( key:Unknown -- hash:Int ); dict_set ( dict:Dict key:Unknown value:Unknown -- ); dict_find ( dict:Dict key:Unknown -- value:Unknown found:Int ); dict_get ( dict:Dict key:Unknown -- value:Unknown ); dict_get_or ( dict:Dict key:Unknown default:Unknown -- value:Unknown ); dict_has ( dict:Dict key:Unknown -- flag:Int ); dict_add ( dict:Dict key:Unknown amount:Int -- ); dict_del ( dict:Dict key:Unknown -- found:Int ); dict_slot ( dict:Dict index:Int -- key:Unknown value:Unknown live:Int ); dict_keys ( dict:Dict -- keys:Block ).
-- `bitread`: type BitIn (a Ptr); BitIn_of ( base:Ptr -- value:BitIn ); BitIn_raw ( value:BitIn -- base:Ptr ); br_from_bytes ( array:Bytes start:Int count:Int -- br:BitIn ); br_from_file ( fh:File size:Int -- br:BitIn ); br_peek ( br:BitIn count:Int -- bits:Int ); br_drop ( br:BitIn count:Int -- ); br_get ( br:BitIn count:Int -- bits:Int ); br_align ( br:BitIn -- ); br_over ( br:BitIn -- flag:Int ); br_at_end ( br:BitIn -- flag:Int ); br_pos ( br:BitIn -- position:Int ); br_bytes ( br:BitIn dst:Bytes off:Int count:Int -- got:Int ); br_rev ( bits:Int count:Int -- reversed:Int ).
-- `math`: pi ( -- value:Float ); sin ( angle:Scalar -- sine:Float ); cos ( angle:Scalar -- cosine:Float ); tan ( angle:Scalar -- tangent:Float ); atan ( value:Scalar -- angle:Float ); atan2 ( dy:Scalar dx:Scalar -- angle:Float ).
+- `util`:
+  - `reverse ( block:Block -- reversed:Block )`: Reverses an immutable block.
+  - `sum ( block:Block -- total:Unknown )`: Sums scalar elements.
+  - `contains ( block:Block target:Scalar -- flag:Int )`: 1 if target present, else 0.
+  - `filter_eq ( block:Block target:Int -- filtered:Block )`: Keeps elements equal to target (order preserved).
+  - `index_of ( block:Block target:Scalar -- idx:Int )`: First index equal to target, or -1.
+  - `concat ( b1:Block b2:Block -- joined:Block )`: Concatenates two blocks; empty-safe.
+  - `block_eq ( b1:Block b2:Block -- equal:Int )`: Checks element-by-element equality of two blocks.
+  - `insert_sorted ( val:Unknown blk:Block -- result:Block )`: Inserts a value into an already-sorted block, preserving order.
+  - `block_sort ( blk:Block -- sorted:Block )`: Performs stable sorting on a block.
+  - `assert ( ok:Int msg:Block -- )`: Stop the program with msg (via abort) unless ok is nonzero.
+  - `ex_is_text ( block:Block -- text:Int )`: 1 when every element of block is a printable character, so to_str shows it in quotes, else 0.
+  - `expect ( ok:Int msg:Block -- ok:Int )`: For #test_ words: ok passes through; when it is 0, prints `  expected: msg`.
+  - `expect_stop ( msg:Block -- )`: The first thing in a #test_ word whose code must stop the program: --test runs that test alone and passes it when the program stops with msg in its output or its error output.
+  - `expect_eq ( got:Unknown want:Unknown msg:Block -- ok:Int )`: For #test_ words: got = want (any values, as `=`); when not, prints msg with both values.
+  - `expect_near ( got:Scalar want:Scalar tol:Scalar msg:Block -- ok:Int )`: For #test_ words: |got - want| <= tol; when not, prints msg, both values and tol.
+- `strings`: type StrBuf (a Ptr); StrBuf_of ( base:Ptr -- value:StrBuf ); StrBuf_raw ( value:StrBuf -- base:Ptr ).
+  - `str_print ( str:Block -- )`: Prints a string (block of ASCII codes) to stdout.
+  - `is_digit ( ch:Int -- flag:Int )`: 1 if char code is 0-9, else 0.
+  - `is_space ( ch:Int -- flag:Int )`: 1 if char code is space/tab/newline/CR, else 0.
+  - `is_upper ( ch:Int -- flag:Int )`: 1 if char code is A-Z, else 0.
+  - `is_lower ( ch:Int -- flag:Int )`: 1 if char code is a-z, else 0.
+  - `int_to_str ( value:Int -- str:Block )`: Converts a signed integer to its digit-character block.
+  - `int_to_str_pad ( value:Int width:Int -- str:Block )`: Decimal string zero-padded to width characters, the sign counted: -5 3 is -05.
+  - `print_fixed ( value:Int decimals:Int -- )`: Print an integer as fixed point with decimals digits after the point: 12345 3 is 12.345.
+  - `print_line ( value:Int -- )`: Prints an integer followed by a newline.
+  - `str_to_int ( chars:Block start:Int count:Int -- value:Int ok:Int )`: Signed decimal parse of the count elements from start (a start and a count, as every range is). ok=0 when that range is empty, is a bare '-', or holds anything but digits after an optional leading '-' ("12ab" is ok=0, not 12). Past 19 digits the value wraps silently: check the length first when that matters.
+  - `fs_matches_at ( hay:Block needle:Block index:Int nlen:Int -- match:Int )`: 1 if needle occurs in hay starting exactly at index.
+  - `find_sub ( hay:Block needle:Block start:Int -- pos:Int found:Int )`: First index >= from where needle occurs in hay; found=0 if absent.
+  - `strbuf_new ( cap:Int -- buf:StrBuf )`: A string builder with room for cap characters; it grows by doubling.
+  - `strbuf_len ( buf:StrBuf -- length:Int )`: The number of characters in the builder.
+  - `strbuf_add_char ( buf:StrBuf ch:Int -- )`: Append one character code (0..255).
+  - `strbuf_add ( buf:StrBuf str:Block -- )`: Append a string (a Block of character codes).
+  - `strbuf_add_int ( buf:StrBuf value:Int -- )`: Append an integer in decimal.
+  - `strbuf_add_float ( buf:StrBuf number:Scalar decimals:Int -- )`: Append a number with the given decimals (as float_to_str).
+  - `strbuf_to_str ( buf:StrBuf -- str:Block )`: The builder's text as a Block.
+  - `strbuf_write ( fh:File buf:StrBuf -- written:Int )`: Write the builder's text to fh in one call; returns how many bytes were written.
+  - `strbuf_clear ( buf:StrBuf -- )`: Empty the builder, keeping its storage.
+  - `str_pad_left ( str:Block width:Int -- padded:Block )`: str padded on the left with spaces to width (unchanged if already as wide).
+  - `str_pad_right ( str:Block width:Int -- padded:Block )`: str padded on the right with spaces to width (unchanged if already as wide).
+  - `int_to_hex ( value:Int -- str:Block )`: An integer in lowercase hexadecimal; a negative one as its 64-bit pattern.
+  - `str_split ( str:Block ch:Int -- parts:Block )`: The pieces of str between the separator ch, in order, empty ones included.
+  - `str_to_lower ( text:Block -- lower:Block )`: text with A-Z made a-z; any other byte as it is (ASCII). O(n).
+  - `str_to_upper ( text:Block -- upper:Block )`: text with a-z made A-Z; any other byte as it is (ASCII). O(n).
+  - `str_eq_nocase ( left:Block right:Block -- equal:Int )`: 1 when the two have the same letters, A-Z and a-z alike (SQL's COLLATE NOCASE), else 0.
+  - `str_cmp_nocase ( left:Block right:Block -- order:Int )`: -1, 0 or 1 as sort_cmp gives for the lower-case forms: an order for text, case ignored.
+  - `str_starts_with ( text:Block prefix:Block -- flag:Int )`: 1 when text begins with prefix, else 0; an empty prefix begins every text.
+  - `str_ends_with ( text:Block suffix:Block -- flag:Int )`: 1 when text ends with suffix, else 0; an empty suffix ends every text.
+  - `str_trim ( text:Block -- trimmed:Block )`: text without the spaces, tabs and line ends at either end (is_space).
+- `memory`:
+  - `hclear ( ptr:Ptr start:Int size:Int -- )`: Set size cells from start to 0.
+  - `hloop_fill ( ptr:Ptr start:Int count:Int val:Int -- )`: Set the cells start..stop-1 to val.
+  - `hloop_add ( ptr:Ptr start:Int count:Int val:Int -- )`: Add val to each of the cells start..stop-1.
+  - `h_find_val ( ptr:Ptr size:Int val:Scalar -- index:Int )`: Scans sequential heap cells for a target value; returns 0-indexed offset or -1.
+- `array`:
+  - `arr_size ( shape_block:Block -- total_cells:Int )`: Number of cells an array of the given shape holds (the product of the dimensions).
+  - `arr_make ( shape_block:Block -- ptr:Ptr )`: Allocate a zero-filled multi-dimensional array of the given shape, e.g. [ 9 9 ] arr_make.
+  - `arr_offset ( ptr:Ptr coords_block:Block -- flat_offset:Int )`: The cell index of the element at the given coordinates (row-major).
+  - `arr_get ( ptr:Ptr coords_block:Block -- val:Unknown )`: Read the element at the given coordinates.
+  - `arr_set ( ptr:Ptr coords_block:Block val:Unknown -- )`: Write the element at the given coordinates.
+  - `nth_or_default ( arr:Block idx:Int default:Unknown -- val:Unknown )`: Safely indexes array with default fallback.
+- `bitset`:
+  - `bs_add ( set:Int index:Int -- set:Int )`: Sets bit index.
+  - `bs_test ( set:Int index:Int -- present:Int )`: 1 if bit index is set, else 0.
+  - `bs_union ( left:Int right:Int -- result:Int )`: Bitwise OR.
+  - `bs_inter ( left:Int right:Int -- result:Int )`: Bitwise AND.
+  - `bs_minus ( left:Int right:Int -- result:Int )`: left with right's bits cleared.
+  - `bs_count ( set:Int -- count:Int )`: Number of members (set bits) of the set.
+  - `bs_first ( set:Int -- index:Int found:Int )`: Lowest set bit; found=0 if set is empty.
+- `list`:
+  - `lst_make ( initial_capacity:Int -- ptr:Ptr )`: A new growable list with room for initial_capacity elements before it grows.
+  - `lst_get ( ptr:Ptr idx:Int -- val:Unknown )`: The element at index idx (0-based).
+  - `lst_set ( ptr:Ptr idx:Int val:Unknown -- )`: Replace the element at index idx.
+  - `lst_new_cap ( old_cap:Int -- new_cap:Int )`: Doubles a capacity (or 1 if 0).
+  - `lst_grow ( ptr:Ptr -- )`: Reallocates the list's backing storage at double capacity, copying existing elements.
+  - `lst_push ( ptr:Ptr val:Unknown -- )`: Grows the list (doubling capacity) when full; never silently drops.
+  - `lst_try_push ( ptr:Ptr val:Unknown -- ok:Int )`: Does not grow; returns 0 when full instead of pushing.
+- `map`: type IntMap (a Ptr); IntMap_of ( base:Ptr -- value:IntMap ); IntMap_raw ( value:IntMap -- base:Ptr ).
+  - `map_make ( buckets_size:Int -- table:IntMap )`: A new map from Scalar keys to values with buckets_size buckets (one key per bucket; see map_set).
+  - `map_hash ( key:Int buckets_size:Int -- bucket_idx:Int )`: Computes the bucket index for a key.
+  - `map_find ( table:IntMap key:Int -- val:Unknown found:Int )`: Looks up a key; found=0 (val=0) rather than a sentinel when absent.
+  - `map_get ( table:IntMap key:Int -- val:Unknown )`: Aborts when the key is absent; use map_find if absence is expected.
+  - `map_set ( table:IntMap key:Int val:Unknown -- ok:Int )`: ok=0 if the write would clobber a different existing key at that bucket.
+- `record`:
+  - `rec_make ( size:Int -- ptr:Ptr )`: Allocate a record of size cells (all 0); fields are addressed by offset.
+  - `rec_get ( ptr:Ptr field_offset:Int -- val:Unknown )`: Read the field at field_offset.
+  - `rec_set ( ptr:Ptr field_offset:Int val:Unknown -- )`: Write the field at field_offset.
+- `file`:
+  - `f_read ( -- mode:Int )`: Open mode for reading (fopen's mode argument).
+  - `f_write ( -- mode:Int )`: Open mode for writing, truncating any existing contents.
+  - `f_append ( -- mode:Int )`: Open mode for writing at the end of an existing file.
+  - `f_stdin ( -- fh:File )`: The pre-opened standard input handle.
+  - `f_stdout ( -- fh:File )`: The pre-opened standard output handle.
+  - `f_stderr ( -- fh:File )`: The pre-opened standard error handle.
+  - `f_open_read ( path:Block -- fh:File ok:Int )`: Opens a path for reading; ok=0 if it could not be opened.
+  - `f_open_write ( path:Block -- fh:File ok:Int )`: Opens a path for writing, truncating it; ok=0 if it could not be opened.
+  - `f_open_append ( path:Block -- fh:File ok:Int )`: Opens a path for appending; ok=0 if it could not be opened.
+  - `f_write_line ( fh:File str:Block -- ok:Int )`: Writes a whole string followed by a newline; ok=0 if either write fell short.
+  - `f_chunk ( -- size:Int )`: Default read chunk size in characters, for a caller driving its own fread loop.
+  - `f_next_chunk ( size:Int -- size:Int )`: Chunk growth policy: doubles, capped, so a whole-file read stays linear.
+  - `f_read_all ( fh:File -- str:Block )`: Reads to end of input in geometrically growing chunks; one Block slot per character.
+  - `f_read_file ( path:Block -- str:Block ok:Int )`: Opens, reads to end, closes; ok=0 (with an empty result) if the open or close failed.
+  - `f_write_file ( path:Block str:Block -- ok:Int )`: Opens truncating, writes, closes; ok=0 if any step failed.
+  - `f_append_file ( path:Block str:Block -- ok:Int )`: Opens for append, writes, closes; ok=0 if any step failed.
+  - `f_expand_home ( path:Block -- path:Block )`: A leading ~/ (or a lone ~) replaced by $HOME; any other path, or an unset HOME, unchanged.
+- `args`:
+  - `arg_prog ( -- name:Block )`: The program as invoked, i.e. `0 argv`.
+  - `arg_or ( index:Int default:Block -- arg:Block )`: The command-line argument at a C index, or default when there is none; removes the ok flag from the call site.
+  - `arg_tail ( -- args:Block )`: Every command-line argument except the program name, in order, as a Block of Blocks (flags and their values included).
+  - `arg_find ( name:Block -- index:Int found:Int )`: C index of the first argument equal to name, searching from 1; found=0 when absent.
+  - `arg_flag ( name:Block -- found:Int )`: 1 when the flag appears among the command-line arguments, else 0.
+  - `arg_value_or ( name:Block default:Block -- value:Block )`: The command-line argument after the flag, as text; default when the flag is absent or last.
+  - `arg_int_or ( name:Block default:Int -- value:Int )`: The command-line argument after the flag as an Int (optional -, digits only); default when absent or not an integer.
+  - `arg_float_or ( name:Block default:Float -- value:Float )`: The command-line argument after the flag as a Float ([-]digits[.digits], e.g. -lr 0.02); default when the flag is absent or its value is not a plain decimal.
+- `vec`: type Vec (a Ptr); Vec_of ( base:Ptr -- value:Vec ); Vec_raw ( value:Vec -- base:Ptr ).
+  - `vec_new ( cap:Int -- vec:Vec )`: A new, empty Vec with room for cap values before it grows.
+  - `vec_len ( vec:Vec -- length:Int )`: The number of values.
+  - `vec_cap ( vec:Vec -- capacity:Int )`: How many values fit before the Vec grows.
+  - `vec_data ( vec:Vec -- ptr:Ptr )`: The cells holding the values (0 .. vec_len - 1), for hsort, hmove and the numeric lexicon; a push may move them, so get it again after one.
+  - `vec_reserve ( vec:Vec count:Int -- )`: Room for at least count values; the Vec keeps its cells' slot (hresize), so it may grow inside a region.
+  - `vec_push ( vec:Vec value:Unknown -- )`: Appends value, growing the Vec when full (amortized O(1)) in place, so a Vec made before a region may grow inside it.
+  - `vec_get ( vec:Vec index:Int -- value:Unknown )`: The value at index; stops the program when index is outside 0 .. vec_len - 1.
+  - `vec_set ( vec:Vec index:Int value:Unknown -- )`: Replaces the value at index; stops the program when index is outside 0 .. vec_len - 1.
+  - `vec_last ( vec:Vec -- value:Unknown )`: The last value; stops the program when the Vec is empty.
+  - `vec_pop ( vec:Vec -- value:Unknown )`: Removes and returns the last value; stops the program when the Vec is empty.
+  - `vec_clear ( vec:Vec -- )`: Empties the Vec, keeping its capacity.
+  - `vec_from_block ( block:Block -- vec:Vec )`: A Vec holding the elements of block, in order.
+  - `vec_to_block ( vec:Vec -- block:Block )`: The values as a Block, in order.
+  - `vec_sort ( vec:Vec -- )`: Sorts the values ascending as hsort orders them (numbers by value, strings and rows element by element), stably. A Ptr value (a Vec, a Dict, hnull) stops the program: sort rows as Blocks or #struct values, and turn a NULL into a number first.
+  - `sort_by ( ptr:Ptr start:Int count:Int less:Word(Unknown,Unknown--Int) -- )`: Sorts the n cells of p from off, stably, in the order of the word passed: less ( a b -- f ) is nonzero when a must come before b, and 0 for equal elements (a flag, not a -1/0/1 comparison: `sort_cmp 0 <` is one). `p 0 n 'by_age sort_by`.
+  - `vec_sort_by ( v:Vec less:Word(Unknown,Unknown--Int) -- )`: Sorts the Vec as sort_by does: `v 'by_age vec_sort_by`.
+  - `sort_by_ctx ( ptr:Ptr start:Int count:Int ctx:c less:Word(c,Unknown,Unknown--Int) -- )`: sort_by with a context value the order needs (an ORDER BY's terms): less ( ctx a b -- f ) is nonzero when a must come before b, and 0 for equal elements (a flag, not a -1/0/1 comparison). Stable (v2.01).
+  - `vec_sort_by_ctx ( vec:Vec ctx:c less:Word(c,Unknown,Unknown--Int) -- )`: Sorts the Vec in place, stable (equal elements keep their order): `rows terms 'row_before vec_sort_by_ctx`, with #row_before ( terms left right -- f ), which takes the context first and returns a flag, nonzero when left must come before right (not -1/0/1; for equal elements return 0).
+- `numeric`:
+  - `vec_dot ( left:Ptr loff:Int right:Ptr roff:Int count:Int -- sum:Float )`: The dot product of left[loff..loff+count) and right[roff..roff+count), as a float.
+  - `vec_axpy ( dst:Ptr doff:Int src:Ptr soff:Int count:Int scale:Scalar -- )`: dst[doff+k] += scale * src[soff+k] for k < count.
+  - `vec_add ( src:Ptr soff:Int dst:Ptr doff:Int count:Int -- )`: dst[doff+k] += src[soff+k] for k < count.
+  - `vec_scale ( ptr:Ptr start:Int count:Int scale:Scalar -- )`: ptr[start+k] *= scale for k < count.
+  - `vec_sum ( ptr:Ptr start:Int count:Int -- sum:Unknown )`: The sum of ptr[start..start+count) (0 for an empty range).
+  - `vec_argmax ( ptr:Ptr start:Int count:Int -- index:Int )`: The index (0..count-1) of the first largest value in ptr[start..start+count); an empty range aborts.
+  - `vec_max ( ptr:Ptr start:Int count:Int -- largest:Int )`: The largest value in ptr[start..start+count); an empty range aborts.
+  - `vec_be32 ( ptr:Ptr index:Int -- value:Int )`: The big-endian signed 32-bit integer in the four byte cells ptr[index..index+4) (after fread_into).
+  - `vec_le32 ( ptr:Ptr index:Int -- value:Int )`: The little-endian signed 32-bit integer in the four byte cells ptr[index..index+4).
+- `procinfo`:
+  - `proc_line_num ( line:Block start:Int -- value:Int )`: The number in a /proc status line from index start on: digits only, other characters skipped.
+  - `proc_status_kb ( key:Block -- kb:Int ok:Int )`: The value of a /proc/self/status field such as "VmRSS:" (kB); ok=0 when absent.
+  - `proc_peak_kb ( -- kb:Int )`: Peak resident memory so far (VmHWM) in kB: the figure to report, not VmPeak.
+  - `proc_rss_kb ( -- kb:Int )`: Resident memory now (VmRSS) in kB.
+- `dict`: type Dict (a Ptr); Dict_of ( base:Ptr -- value:Dict ); Dict_raw ( value:Dict -- base:Ptr ).
+  - `dict_new ( count:Int -- dict:Dict )`: A new, empty Dict with room for about count keys before it grows. Keys are integers, strings or other Blocks (a #struct value); they compare as `=` does, so a Block made again with the same elements is the same key.
+  - `dict_len ( dict:Dict -- length:Int )`: The number of keys.
+  - `dict_cap ( dict:Dict -- capacity:Int )`: The number of slots, for visiting them with dict_slot.
+  - `dict_hash ( key:Unknown -- hash:Int )`: The hash of an integer, string or Block key (a Block's elements are hashed in turn); stops the program for a float or a Ptr key.
+  - `dict_set ( dict:Dict key:Unknown value:Unknown -- )`: Stores value at key, replacing any value there. A key is an Int, a string or another Block (a #struct), compared by value; a Bytes, Ints, Floats, Vec, Dict, Float or File key is a TypeError (since v2.17): make Bytes a string with bytes_to_block.
+  - `dict_find ( dict:Dict key:Unknown -- value:Unknown found:Int )`: The value at key and 1, or 0 0 when key is absent.
+  - `dict_get ( dict:Dict key:Unknown -- value:Unknown )`: The value at key; stops the program when key is absent (use dict_find or dict_get_or when it may be).
+  - `dict_get_or ( dict:Dict key:Unknown default:Unknown -- value:Unknown )`: The value at key, or default when key is absent.
+  - `dict_has ( dict:Dict key:Unknown -- flag:Int )`: 1 when key is a key of the Dict.
+  - `dict_add ( dict:Dict key:Unknown amount:Int -- )`: Adds amount to the number stored at key (0 when absent): counting.
+  - `dict_del ( dict:Dict key:Unknown -- found:Int )`: Removes key; 1 if it was there.
+  - `dict_slot ( dict:Dict index:Int -- key:Unknown value:Unknown live:Int )`: Slot index (0 <= index < dict_cap): its key, value and 1 when it holds one, else 0 0 0. `d dict_cap [times| i | d i dict_slot -> [ k v live ] live when [ ... ] ]`.
+  - `dict_keys ( dict:Dict -- keys:Block )`: Every key as a Block, in slot order (no particular order).
+- `bitread`: type BitIn (a Ptr); BitIn_of ( base:Ptr -- value:BitIn ); BitIn_raw ( value:BitIn -- base:Ptr ).
+  - `br_from_bytes ( array:Bytes start:Int count:Int -- br:BitIn )`: A bit reader over the count bytes of a from start (the Bytes is not copied).
+  - `br_from_file ( fh:File size:Int -- br:BitIn )`: A bit reader over the file fh, which reads size bytes at a time as bits are needed.
+  - `br_peek ( br:BitIn count:Int -- bits:Int )`: The next count bits (0 to 32) as an Int, least significant first, without consuming them.
+  - `br_drop ( br:BitIn count:Int -- )`: Consumes count bits; past the end the missing bits read as 0 and br_over becomes 1.
+  - `br_get ( br:BitIn count:Int -- bits:Int )`: The next count bits (0 to 32) as an Int, consumed: the first bit read is bit 0 (DEFLATE order). Past the end: 0 bits and br_over is 1.
+  - `br_align ( br:BitIn -- )`: Skips to the next byte boundary.
+  - `br_over ( br:BitIn -- flag:Int )`: 1 when a read went past the end of the source (check it after a header or a block).
+  - `br_at_end ( br:BitIn -- flag:Int )`: 1 when no bit is left.
+  - `br_pos ( br:BitIn -- position:Int )`: The whole bytes of the source consumed so far.
+  - `br_bytes ( br:BitIn dst:Bytes off:Int count:Int -- got:Int )`: From the next byte boundary, up to count bytes into dst at off (a stored block, a trailer); got is less than count at the end of the source.
+  - `br_rev ( bits:Int count:Int -- reversed:Int )`: The low count bits of bits in reverse order (a Huffman code packed from its top bit).
+- `math`:
+  - `pi ( -- value:Float )`: pi, 3.141592653589793.
+  - `sin ( angle:Scalar -- sine:Float )`: The sine of an angle in radians, within 1 unit in the last place of C's libm; stops the program for |angle| over 1647099 (2^20 pi/2).
+  - `cos ( angle:Scalar -- cosine:Float )`: The cosine of an angle in radians, within 1 unit in the last place of C's libm; stops the program for |angle| over 1647099.
+  - `tan ( angle:Scalar -- tangent:Float )`: The tangent of an angle in radians, within 2 units in the last place of C's libm; stops the program for |angle| over 1647099.
+  - `atan ( value:Scalar -- angle:Float )`: The arctangent of value, in radians, in -pi/2 .. pi/2, within 3 units in the last place of C's libm.
+  - `atan2 ( dy:Scalar dx:Scalar -- angle:Float )`: The angle of the point (dx, dy) from the positive x axis, in radians, in -pi .. pi (dy first, as C's atan2).
+
 
 ## R9. Static checks and error classes, in full
 

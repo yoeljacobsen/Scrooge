@@ -1,4 +1,4 @@
-# Skill: Writing Correct Scrooge (v2.23)
+# Skill: Writing Correct Scrooge (v2.24)
 
 Operational guide for writing Scrooge that passes static verification and runs right. The specification defines the language; this guide is the method: how to learn it, how to build a program in it, the patterns that work, and how to debug.
 
@@ -51,7 +51,7 @@ Learn from the documents and your experiments, not from the compiler's internals
 
 ## 0d. Which Words for Which Job
 
-Look each one up (`--lookup NAME`) before using it; `--apropos TERMS` finds the rest. The labels below are each word's own parameter names, which differ from word to word (`bytes_read` calls its Bytes `array`, `br_bytes` calls it `dst`): take them from `--lookup`.
+Look each one up (`--lookup NAME`) before using it; `--apropos TERMS` finds the rest. Without a compiler at hand, section R8 of the spec gives every library word's signature and what it does (`str_split` keeps empty fields, `dict_add` counts from 0). The labels below are each word's own parameter names, which differ from word to word (`bytes_read` calls its Bytes `array`, `br_bytes` calls it `dst`): take them from `--lookup`.
 
 | job | words (lexicon to `use`) |
 |---|---|
@@ -537,7 +537,7 @@ When you take over a program (another agent's, or your own after a reset of your
 Work from cheapest to most detailed, and stay in Scrooge:
 
 1. **`assert` your invariants** (`use "util"`): `count 81 <= "count past the grid" assert` stops the program with that message the first time the invariant fails, instead of minutes later with a corrupted result.
-2. **Read the word chain.** A runtime `Fatal:` error, and an `ABORT:` from a word (a library word's check included), is followed by the words that were running, innermost first, each with its definition line (`in #report (defined line 2)`); start there. An optimised build leaves out small words; **build with `-O0` and run again** for every word and the line each was called from (`in #third (defined line 2), called from prog.sg line 3 (in #middle)`). `--test` builds that way, and a failed check prints its own place (`t.sg line 4 (in #test_up): a goes up: got 129, want 65`).
+2. **Read the word chain.** A runtime `Fatal:` error, and an `ABORT:` from a word (a library word's check included), is followed by the words that were running, innermost first, each with its definition line (`in #report (defined line 2)`); start there. An optimised build leaves out small words; **build with `-O0` and run again** for every word and the line each was called from (`in #third (defined line 2), called from prog.sg line 3 (in #middle)`), headed by the line that failed (`at prog.sg line 7 (in #peek)`; for a library word's check, its line in the lexicon). `--test` builds that way, and a failed check prints its own place (`t.sg line 4 (in #test_up): a goes up: got 129, want 65`).
 3. **`to_str` any value** for a message or a test: `x to_str str_print` writes numbers, floats (`3.0`), nested Blocks and strings (`[ 104 105 ] { "hi" }`) whole, as Scrooge text.
 4. **`trace` a value**: `x trace` prints `trace line N: <value>` to stderr, for any type: numbers, Blocks (the first 64 elements, and as text when they are all printable characters), and a Ptr as its size. It consumes the value, so trace a frame-bound name (`-> [ x ] x trace ... x ...`) or a `dup`. stdout is flushed first, so traces appear in order with the program's output.
 5. **Make the program observable**: a debugging flag that prints intermediate results (a parsed structure, a row count per step) finds most logic errors faster than any tool.

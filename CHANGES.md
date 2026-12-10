@@ -2,6 +2,17 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.24
+
+From the v2.22 measurement (two SQL builds, nine maintenance runs, small-task round 11) and a SQL build by a larger model (agy).
+
+- **`--edit` no longer refuses the fix of a reserved name or a duplicate word.** Those errors stop the checker, so the edit that fixes one shows the errors they hid, and v2.18's rule counted those as the edit's own. In round 11 one run spent 22 calls on it, and 10 of the SQL runs' 14 refused edits were this case. The edit is now written and the errors that remain are listed.
+- **A fault names the line that failed.** In an `-O0` build (and so under `--test`), the chain after a `Fatal:` or an `ABORT:` begins with the line that failed inside the innermost word (`at prog.sg line 7 (in #peek)`); before, it gave only the line each word was called from.
+- **A reserved name gets a suggestion**: `end` as a result or frame name (11 times in round 11) gets "for example `stop`, `hi` or `last`", and `pair`, `over`, `min`, `max`, `map`, `fold` and `select` get theirs. Messages cite the spec's v2.23 sections (R7 to R10).
+- **Section R8 of the spec describes every library word**: one line per word with its signature and what it does (`str_split` keeps empty fields, `dict_add` counts from 0). The seven string words of v2.21 and `ex_is_text` had no description, so `--lookup` printed none; they have one now. Skill guide section 0d points to R8.
+- **An argument label is not a token**: the LargeWord message and spec Part I say so (it never was one; the larger model's run believed otherwise and split words for it). The 60-token limit stays.
+- **Verified**: every gate, gate R105 for the above, the release check with ASan, and the bootstrap quiz on two fresh Haiku agents (20 and 20).
+
 ## What changed in v2.23
 
 How to learn the language: one spec, a reading method, and exercises to check what was read. No compiler change.

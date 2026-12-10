@@ -1,4 +1,4 @@
-# Scrooge on one screen (v2.23)
+# Scrooge on one screen (v2.24)
 
 Postfix: every word takes its inputs from the stack and leaves its outputs there, so `3 4 + 2 *` is 14. The rules: `spec/scrooge_spec.md` (Part I, each rule with an example and its error; Part II, the library and every detail); the skill guide (`spec/scrooge_skill.md`) is the method.
 
