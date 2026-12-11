@@ -2,6 +2,16 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.25
+
+From maintenance at scale on v2.24: twelve changes (LIKE, UPDATE and DELETE, LIMIT and OFFSET) made by an agent to four SQL engines that it did not write, two in Go and two in Scrooge. All twelve were correct; the Scrooge runs took 1.77 times the Go runs' time.
+
+- **A record field of a record type declared later in the file starts from `hnull`.** `limit Node 1 hnull` in a record above `#record Node` was a TypeError in `#Select_new` ("expects Node but got Ptr") whenever `Node` had a field made by a word, though the rule allows it. Two of the six Scrooge runs hit it; the engine's author had worked around it with words like `mk_none_term`.
+- **`--edit` keeps a section header.** A comment with a blank line between it and the next definition (`{ ---- UPDATE and DELETE ---- }`) was refused; it now goes in above that definition, blank line kept, and a header the file already has is not added twice. A comment after the last definition is still refused.
+- **`--edit` names a missing `#`**: `inc ( x:Int -- y:Int ) ...` gets "lacks the `#` of a definition: write `#inc ( ...`".
+- **`--callers` on a name the program lacks** gives the program's names spelled nearly so (`eval_colum`: `eval_column`), or those with its prefix (`Stmt_source`: `Stmt_cols, Stmt_kind, Stmt_rows, ...`), where it pointed to the library.
+- **Verified**: every gate, gates R106 and R107 for the above, and the release check (no verdict, code or output change in the corpus).
+
 ## What changed in v2.24
 
 From the v2.22 measurement (two SQL builds, nine maintenance runs, small-task round 11) and a SQL build by a larger model (agy).
