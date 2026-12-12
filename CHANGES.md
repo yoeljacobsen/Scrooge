@@ -2,6 +2,27 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.26
+
+From the v2.25 measurement (a regex engine written from scratch and a speed task on the SQL engines, each by Qwen and by agy, in Scrooge and in Go: all fourteen runs correct, the Scrooge regex runs at 2 to 2.8 times the Go time) and the library plan (the words 162 programs wrote for themselves).
+
+- **`--edit` no longer destroys a file through `into`.** `--edit src/run.sg` with `into src/top.sg`, where top.sg exists but run.sg does not load it, took top.sg for a new file and replaced its whole content with the new definitions, saying "added" (a regex run lost its runner this way). Such an `into` is refused, the file untouched, and the message says to edit through the main file.
+- **A program word may have the name of a library word.** A `#word` named like a word of a lexicon the file uses was a `DuplicateWordError`; it is now the program's own, with `WARNING ShadowsLibrary` naming the lexicon's word, and that lexicon's own words still call theirs. So a library word can be added without breaking a program that wrote its own (adding `die` would have broken 29 of the 162). A template (a word with word parameters) and a lexicon type's `T_of`/`T_raw` still cannot be redefined.
+- **Library: the helpers programs kept writing.**
+  - New lexicon **`bytes`**: `bytes_find` (memchr), `bytes_count`, `bytes_line_end`, `bytes_skip_space`, `bytes_scan_int` (an integer where it stands: value, next, ok), `bytes_to_int`, `bytes_cmp`, `bytes_eq_block`.
+  - **`file`**: `f_read_bytes ( path -- data count ok )` and `f_read_all_bytes ( fh -- data count )` read a whole file or standard input into Bytes (an 81 MB file: 0.06 s and 150 MB, where `f_read_file` took 26.5 s and 3.4 GB); `f_fail ( message -- )` writes the line to stderr and exits with status 1.
+  - **`strings`**: `is_alpha`, `is_alnum`, `is_ident_start`, `is_ident_char`, `is_print`, `is_hex_digit`, `hex_value`, `hex_digit`; `is_space` now includes 11 and 12 (vertical tab, form feed); `strbuf_add_int` writes its digits into the buffer instead of building a Block a digit at a time (2.3 times as fast).
+  - **`math`**: `div_trunc` and `mod_trunc`, division toward zero as C and SQL do it (`/` and `\` floor).
+  - Tests for each in `library/tests/` (`bytes_test`, `file_test`, `math_test`, and more in `strings_test`).
+- **Finding them.** `--lookup` and `--apropos` answer the names other languages use (`read_stdin`, `slurp`, `die`, `memchr`, `memcmp`, `atoi`, `trunc_div`, `hex_val`, `is_name_char` ...) with the library word. A program word so named, whose results match the library word's, draws `WARNING LibraryWord` naming it (counted with the style warnings). The skill guide's "Which Words for Which Job" table lists the new words; the wordfreq and wavstat examples stop through `f_fail`.
+- **A loop word's call to itself needs no labels**: the call that steps a recursive word with 4 or more inputs passes its own state in its own order, so `ArgumentLabel` no longer asks for labels there (a regex run had 43 such rejections).
+- **`--edit` replaces `'{'`, `'}'` and `'"'` by their codes** (123, 125, 34) in the files it edits, with a note, instead of refusing every edit of a file that had one.
+- **Messages**: an `#enum` member named `of`, `raw`, `count` or `name` gets a rename suggestion; a record input given a Ptr names `hnull Node_of` for the absent record.
+- **Measured, not changed**: inlining larger words (the limit at 120 and 200 instead of 60) gave no speed on six v2.25 programs and made their C 30 to 50% larger.
+- **Verified**: every gate, gate R108 for the above, and the release check.
+
+- Speed: one perf-set program (qmnist_agy1) runs 10% slower than on v2.25 with the same generated code; adding unused words to strings.sg moves its hot loops. No gcc alignment flag fixed it without slowing another program by 12% or more, so v2.26 keeps `-O3`.
+
 ## What changed in v2.25
 
 From maintenance at scale on v2.24: twelve changes (LIKE, UPDATE and DELETE, LIMIT and OFFSET) made by an agent to four SQL engines that it did not write, two in Go and two in Scrooge. All twelve were correct; the Scrooge runs took 1.77 times the Go runs' time.

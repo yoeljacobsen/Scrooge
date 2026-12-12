@@ -123,3 +123,16 @@ end
     ] else [ fy _atan2_axis ]
   ]
 end
+
+{ ---- Division toward zero (v2.26): `/` and `\` floor (-7 2 / is -4), as   ---- }
+{ ---- a mathematician's; C, SQL and most file formats truncate (-7/2 is   ---- }
+{ ---- -3, remainder -1). 24 of 162 programs wrote these for themselves.   ---- }
+{ ---- A divisor of 0 stops the program, as `/` does.                      ---- }
+#div_trunc ( dividend:Int divisor:Int -- quotient:Int )
+  dividend divisor / -> [ q ]
+  dividend divisor \ 0 != dividend 0 < divisor 0 < != and cond [ q 1 + ] else [ q ]
+end
+{ the remainder with the sign of the dividend: dividend = quotient * divisor + remainder }
+#mod_trunc ( dividend:Int divisor:Int -- remainder:Int )
+  dividend dividend divisor div_trunc divisor * -
+end

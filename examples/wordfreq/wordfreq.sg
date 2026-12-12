@@ -81,13 +81,14 @@ end
   v 1 vec_get row_word "a" "then a" expect_eq and
 end
 
-#die ( reason:Block -- ) f_stderr "wordfreq: " fwrite drop f_stderr reason fwrite drop 1 exit end
+{ the library's f_fail writes the line and exits with status 1; this adds the program's name }
+#stop_with ( reason:Block -- ) "wordfreq: " reason concat f_fail end
 
-#test_die ( -- ok:Int ) "wordfreq: no such file" expect_stop "no such file" die 1 end
+#test_stop_with ( -- ok:Int ) "wordfreq: no such file" expect_stop "no such file" stop_with 1 end
 
 #main ( -- )
   1 "" arg_or f_open_read -> [ fh ok ]
-  ok not when [ "cannot open the file\n" die ]
+  ok not when [ "cannot open the file" stop_with ]
   1024 dict_new -> [ d ]
   d 64 strbuf_new fh _lines
   d table "-n" 10 arg_int_or show

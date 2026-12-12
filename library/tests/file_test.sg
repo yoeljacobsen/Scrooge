@@ -1,0 +1,16 @@
+{ file_test.sg: the whole-file Bytes readers (`scroogec_fast --test library/tests/file_test.sg`) }
+use "file"
+use "util"
+
+#test_read_bytes ( -- ok:Int )
+  "/tmp/scrooge_file_test_bytes.txt" -> [ path ]
+  path "ab\ncd\n" f_write_file 1 "written" expect_eq
+  path f_read_bytes -> [ data count okk ]
+  okk 1 "opened" expect_eq and
+  count 6 "six bytes" expect_eq and
+  data bytes_len 6 "trimmed to the count" expect_eq and
+  data 3 bytes_get 99 "the c" expect_eq and
+  "/nonexistent/scrooge/x" f_read_bytes -> [ d2 c2 ok2 ]
+  ok2 0 "a missing file is ok=0" expect_eq and
+  c2 0 "and empty" expect_eq and
+end

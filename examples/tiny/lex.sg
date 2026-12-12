@@ -80,8 +80,6 @@ end
     total 10 * lexer 0 lex_peek '0' - + lexer lex_advance ] Token_value_set
 end
 
-#is_word_start ( char:Int -- flag:Int ) char is_lower char is_upper or char '_' = or end
-#is_word_char ( char:Int -- flag:Int ) char is_word_start char is_digit or end
 
 #keyword_kind ( text:Block -- kind:Tok )
   text "print" = cond [ Tok_kw_print ] else [
@@ -94,7 +92,7 @@ end
 #lex_word ( lexer:Lexer -- )
   lexer Tok_word start_token -> [ token ]
   lexer Lexer_pos -> [ start ]
-  lexer Lexer_text block_len [times| i | until [ lexer 0 lex_peek is_word_char not ] lexer lex_advance ]
+  lexer Lexer_text block_len [times| i | until [ lexer 0 lex_peek is_ident_char not ] lexer lex_advance ]
   lexer Lexer_text start lexer Lexer_pos start - block_slice -> [ text ]
   token text Token_text_set
   token text keyword_kind Token_kind_set
@@ -131,7 +129,7 @@ end
 #lex_token ( lexer:Lexer fault:Fault -- ok:Int )
   lexer 0 lex_peek -> [ char ]
   char is_digit cond [ lexer lex_number 1 ] else [
-  char is_word_start cond [ lexer lex_word 1 ] else [
+  char is_ident_start cond [ lexer lex_word 1 ] else [
   lexer at_symbol_start cond [ lexer lex_symbol 1 ] else [
   lexer fault unexpected_char 0 ] ] ]
 end

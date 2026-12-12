@@ -24,13 +24,45 @@ end
   ch 47 > ch 58 < and
 end
 #is_space ( ch:Int -- flag:Int )
-  ch 32 = ch 9 = or ch 10 = or ch 13 = or
+  ch 32 = ch 9 >= ch 13 <= and or
 end
 #is_upper ( ch:Int -- flag:Int )
   ch 64 > ch 91 < and
 end
 #is_lower ( ch:Int -- flag:Int )
   ch 96 > ch 123 < and
+end
+{ v2.26: the classes 40 of 162 programs wrote for themselves (ASCII) }
+#is_alpha ( ch:Int -- flag:Int )
+  ch is_upper ch is_lower or
+end
+#is_alnum ( ch:Int -- flag:Int )
+  ch is_alpha ch is_digit or
+end
+{ a character that may start a name: a letter or _ }
+#is_ident_start ( ch:Int -- flag:Int )
+  ch is_alpha ch 95 = or
+end
+{ a character that may continue a name: a letter, a digit or _ }
+#is_ident_char ( ch:Int -- flag:Int )
+  ch is_alnum ch 95 = or
+end
+{ a printable ASCII character, 32 (space) to 126 }
+#is_print ( ch:Int -- flag:Int )
+  ch 31 > ch 127 < and
+end
+#is_hex_digit ( ch:Int -- flag:Int )
+  ch is_digit ch 96 > ch 103 < and or ch 64 > ch 71 < and or
+end
+{ the value 0 .. 15 of a hex digit, either case; ok=0 (value 0) for any other character }
+#hex_value ( ch:Int -- value:Int ok:Int )
+  ch is_digit cond [ ch 48 - 1 ] else [
+  ch 96 > ch 103 < and cond [ ch 87 - 1 ] else [
+  ch 64 > ch 71 < and cond [ ch 55 - 1 ] else [ 0 0 ] ] ]
+end
+{ the lower-case hex digit of a value 0 .. 15 }
+#hex_digit ( value:Int -- ch:Int )
+  value 10 < cond [ value 48 + ] else [ value 87 + ]
 end
 
 { ---- Integer -> string (supports negative integers) ---- }
@@ -193,7 +225,18 @@ end
   str block_len [times| i | a n i + str i block_get bytes_set ]
   buf StrBuf_raw 1 n str block_len + hwrite
 end
-#strbuf_add_int ( buf:StrBuf value:Int -- ) buf value int_to_str strbuf_add end
+{ v2.26: the digits are written into the buffer, with no Block (it went through
+  int_to_str, a cons per digit: 516 MB in a v2.25 speed run) }
+#strbuf_add_int ( buf:StrBuf value:Int -- )
+  value -9223372036854775807 1 - = cond [ buf "-9223372036854775808" strbuf_add ] else [
+    value 0 < when [ buf 45 strbuf_add_char ]
+    value abs -> [ mag ]
+    1 mag 10 / 19 [times| k digits rest | until [ rest 0 = ] digits 1 + rest 10 / ] drop -> [ n ]
+    buf n _sb_room buf _sb_a -> [ a ] buf strbuf_len -> [ base ]
+    mag n [times| k m | a base n + 1 - k - m 10 \ 48 + bytes_set m 10 / ] drop
+    buf StrBuf_raw 1 base n + hwrite
+  ]
+end
 #strbuf_add_float ( buf:StrBuf number:Scalar decimals:Int -- ) buf number decimals float_to_str strbuf_add end
 #strbuf_to_str ( buf:StrBuf -- str:Block ) buf _sb_a 0 buf strbuf_len bytes_to_block end
 #strbuf_write ( fh:File buf:StrBuf -- written:Int ) fh :fh buf _sb_a :array 0 :start buf strbuf_len :count bytes_write end

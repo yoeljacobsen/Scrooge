@@ -1,4 +1,4 @@
-# Scrooge v2.25 Workspace Rules & Agent Directives
+# Scrooge v2.26 Workspace Rules & Agent Directives
 
 This rule file ensures the Google Antigravity environment enforces Scrooge language standards and guidelines when reading, writing, or generating Scrooge code. The authority is the specification, `spec/scrooge_spec.md`; the method is the skill guide, `spec/scrooge_skill.md`. Read `spec/scrooge_cheatsheet.md` first: the language on one screen. Where this file and the spec disagree, the spec wins; fix this file.
 

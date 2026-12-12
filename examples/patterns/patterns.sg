@@ -14,6 +14,7 @@
 { ---- Test: compiler/scroogec_fast -L library --test examples/patterns/patterns.sg }
 { ---- Run:  compiler/scroogec_fast -L library -o calc examples/patterns/patterns.sg && ./calc "2*(3+4)" }
 use "args"
+use "math"
 use "strings"
 use "util"
 
@@ -44,12 +45,8 @@ end
 
 { ---- evaluation: one ladder on the kind, one word per kind -------------- }
 
-{ Integer division as SQL and C do it, toward zero. Scrooge's `/` rounds
-  down: -7 2 / is -4, and this is -3. }
-#trunc_div ( dividend:Int divisor:Int -- quotient:Int )
-  dividend divisor / -> [ rounded_down ]
-  dividend divisor \ 0 != dividend 0 < divisor 0 < != and cond [ rounded_down 1 + ] else [ rounded_down ]
-end
+{ Integer division as SQL and C do it, toward zero, is the library's div_trunc
+  (math). Scrooge's `/` rounds down: -7 2 / is -4, and div_trunc gives -3. }
 
 { ( result ok ): ok is 0 when a division by zero was asked for }
 #eval_node ( node:Node -- result:Int ok:Int )
@@ -64,7 +61,7 @@ end
   kind Kind_add = cond [ left right + 1 ] else [
   kind Kind_sub = cond [ left right - 1 ] else [
   kind Kind_mul = cond [ left right * 1 ] else [
-  right 0 = cond [ 0 0 ] else [ left right trunc_div 1 ] ] ] ]
+  right 0 = cond [ 0 0 ] else [ left right div_trunc 1 ] ] ] ]
 end
 
 { ---- parsing: a cursor record, ( node ok ) from every step -------------- }
@@ -208,8 +205,8 @@ end
 #test_division_truncates ( -- ok:Int )
   "7/2" 3 check_value
   "(0-7)/2" -3 check_value and
-  -7 2 trunc_div -3 "-7 2 trunc_div" expect_eq and
-  7 -2 trunc_div -3 "7 -2 trunc_div" expect_eq and
+  -7 2 div_trunc -3 "-7 2 div_trunc" expect_eq and
+  7 -2 div_trunc -3 "7 -2 div_trunc" expect_eq and
 end
 
 #test_errors ( -- ok:Int )

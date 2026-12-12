@@ -35,7 +35,7 @@ Nothing is allocated inside the loop over the buffers.
 ## Signatures (the promises the checker holds)
 
 ```
-die        ( path:Block reason:Block -- )          never returns
+stop_at    ( path:Block reason:Block -- )          never returns (f_fail)
 wav_open   ( path:Block -- wav:Wav )
 wav_read   ( wav:Wav -- count:Int )                bytes now in the buffer, whole frames; 0 at the end
 wav_sample ( wav:Wav index:Int -- sample:Int )     sample index of the buffer, -32768 .. 32767

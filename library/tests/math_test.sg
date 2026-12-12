@@ -1,0 +1,14 @@
+{ math_test.sg: the integer words of math (`scroogec_fast --test library/tests/math_test.sg`) }
+use "math"
+use "util"
+
+#test_trunc ( -- ok:Int )
+  -7 2 div_trunc -3 "-7/2" expect_eq
+  7 -2 div_trunc -3 "7/-2" expect_eq and
+  -7 -2 div_trunc 3 "-7/-2" expect_eq and
+  7 2 div_trunc 3 "7/2" expect_eq and
+  -8 2 div_trunc -4 "exact" expect_eq and
+  -7 2 mod_trunc -1 "-7%2" expect_eq and
+  7 -2 mod_trunc 1 "7%-2" expect_eq and
+  -8 2 mod_trunc 0 "exact rem" expect_eq and
+end

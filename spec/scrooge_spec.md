@@ -1,4 +1,4 @@
-# Scrooge Language Specification (v2.25)
+# Scrooge Language Specification (v2.26)
 
 Scrooge is a postfix, stack-based language written by LLM coding agents and checked statically: a program either passes the checker or is rejected.
 
@@ -152,7 +152,7 @@ An argument is checked when any of these holds:
 - it is passed by a frame name, an input name or a word's declared result name equal to the parameter's name;
 - its parameter has a type that no other parameter of the call has and that is not Scalar or Unknown (a Ptr among Ints, a Float among Ints, a Bytes, a Dict), so swapping it would be a TypeError.
 
-A call with 4 or more inputs (`--labels-required N` changes 4; 0 makes labels optional everywhere) must have every argument checked, or it is an `ArgumentLabel` error. So is an unlabelled value of the same distinct type as the container it goes into (a Vec pushed into a Vec: write `vs v :value vec_push`).
+A call with 4 or more inputs (`--labels-required N` changes 4; 0 makes labels optional everywhere) must have every argument checked, or it is an `ArgumentLabel` error; not a word's call to itself (a loop step, which passes its state in its own order; since v2.26). So is an unlabelled value of the same distinct type as the container it goes into (a Vec pushed into a Vec: write `vs v :value vec_push`).
 
 ```scrooge
 #clear_row ( cells:Ptr start:Int width:Int -- )
@@ -556,7 +556,7 @@ A REJECT lists every error, in source order, and exits with status 1 (ACCEPT: 0)
 | `UnknownWordError` | a call to a word that does not exist here (or is private to another module) |
 | `ParseError` | unbalanced brackets, a signature without parentheses, code in a data literal, `->` without `[ names ]`, a malformed `cond`, a stray `else`, an `end` outside a definition or inside an open `[`, a definition with no `end`, and the other forms named in sections 2 to 6 |
 | `ReservedWordIdentifierError` | a reserved word (section 10) as a frame name, a result name, an input the body mentions, or a definition's name |
-| `DuplicateWordError` | a definition with the name of a primitive, a used lexicon's word or another program word |
+| `DuplicateWordError` | a definition with the name of a primitive or of another program word (one named like a used lexicon's word shadows it, with `WARNING ShadowsLibrary`, since v2.26) |
 | `AliasRebindsOuter`, `AliasShadowsWord`, `ParamNamedLikeWord` | section 2, scope |
 | `FindCompare`, `RegionEscape`, `TestWordCalled` | sections 3, 5, 2 |
 | `NothingRuns` | a build of a file with words and no top-level code (`--check-only` accepts it, and warns when `#main` is never called) |
@@ -634,9 +634,17 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
 - `strings`: type StrBuf (a Ptr); StrBuf_of ( base:Ptr -- value:StrBuf ); StrBuf_raw ( value:StrBuf -- base:Ptr ).
   - `str_print ( str:Block -- )`: Prints a string (block of ASCII codes) to stdout.
   - `is_digit ( ch:Int -- flag:Int )`: 1 if char code is 0-9, else 0.
-  - `is_space ( ch:Int -- flag:Int )`: 1 if char code is space/tab/newline/CR, else 0.
+  - `is_space ( ch:Int -- flag:Int )`: 1 if char code is space, tab, newline, vertical tab, form feed or CR (32, 9 to 13; v2.26 added 11 and 12, as C isspace), else 0.
   - `is_upper ( ch:Int -- flag:Int )`: 1 if char code is A-Z, else 0.
   - `is_lower ( ch:Int -- flag:Int )`: 1 if char code is a-z, else 0.
+  - `is_alpha ( ch:Int -- flag:Int )`: 1 if char code is an ASCII letter (A-Z, a-z), else 0.
+  - `is_alnum ( ch:Int -- flag:Int )`: 1 if char code is an ASCII letter or digit, else 0.
+  - `is_ident_start ( ch:Int -- flag:Int )`: 1 if char code may start a name: a letter or _ (95), else 0.
+  - `is_ident_char ( ch:Int -- flag:Int )`: 1 if char code may continue a name: a letter, a digit or _, else 0.
+  - `is_print ( ch:Int -- flag:Int )`: 1 if char code is printable ASCII, 32 (space) to 126, else 0.
+  - `is_hex_digit ( ch:Int -- flag:Int )`: 1 if char code is 0-9, a-f or A-F, else 0.
+  - `hex_value ( ch:Int -- value:Int ok:Int )`: The value 0 to 15 of a hex digit, either case; ok=0 (value 0) for any other character.
+  - `hex_digit ( value:Int -- ch:Int )`: The lower-case hex digit (character code) of a value 0 to 15.
   - `int_to_str ( value:Int -- str:Block )`: Converts a signed integer to its digit-character block.
   - `int_to_str_pad ( value:Int width:Int -- str:Block )`: Decimal string zero-padded to width characters, the sign counted: -5 3 is -05.
   - `print_fixed ( value:Int decimals:Int -- )`: Print an integer as fixed point with decimals digits after the point: 12345 3 is 12.345.
@@ -716,6 +724,9 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `f_chunk ( -- size:Int )`: Default read chunk size in characters, for a caller driving its own fread loop.
   - `f_next_chunk ( size:Int -- size:Int )`: Chunk growth policy: doubles, capped, so a whole-file read stays linear.
   - `f_read_all ( fh:File -- str:Block )`: Reads to end of input in geometrically growing chunks; one Block slot per character.
+  - `f_read_all_bytes ( fh:File -- data:Bytes count:Int )`: Reads fh to its end into Bytes, one byte per element (f_read_all's Block takes 8): the array, trimmed to count. `f_stdin f_read_all_bytes` reads standard input.
+  - `f_read_bytes ( path:Block -- data:Bytes count:Int ok:Int )`: The whole file at path as Bytes and its length; ok=0 (an empty array) if it could not be opened.
+  - `f_fail ( message:Block -- )`: Writes the message and a newline to stderr and stops the program with exit status 1.
   - `f_read_file ( path:Block -- str:Block ok:Int )`: Opens, reads to end, closes; ok=0 (with an empty result) if the open or close failed.
   - `f_write_file ( path:Block str:Block -- ok:Int )`: Opens truncating, writes, closes; ok=0 if any step failed.
   - `f_append_file ( path:Block str:Block -- ok:Int )`: Opens for append, writes, closes; ok=0 if any step failed.
@@ -796,6 +807,17 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `tan ( angle:Scalar -- tangent:Float )`: The tangent of an angle in radians, within 2 units in the last place of C's libm; stops the program for |angle| over 1647099.
   - `atan ( value:Scalar -- angle:Float )`: The arctangent of value, in radians, in -pi/2 .. pi/2, within 3 units in the last place of C's libm.
   - `atan2 ( dy:Scalar dx:Scalar -- angle:Float )`: The angle of the point (dx, dy) from the positive x axis, in radians, in -pi .. pi (dy first, as C's atan2).
+  - `div_trunc ( dividend:Int divisor:Int -- quotient:Int )`: The quotient rounded toward zero, as C and SQL divide (-7 2 gives -3; `/` floors, giving -4). A divisor of 0 stops the program.
+  - `mod_trunc ( dividend:Int divisor:Int -- remainder:Int )`: The remainder with the sign of the dividend, as C's % (-7 2 gives -1; `\` floors, giving 1).
+- `bytes`:
+  - `bytes_find ( data:Bytes start:Int stop:Int ch:Int -- at:Int )`: The first index in [start, stop) holding byte ch, or stop when there is none (a C memchr; with ch 10, the end of a line).
+  - `bytes_count ( data:Bytes start:Int stop:Int ch:Int -- total:Int )`: How many bytes in [start, stop) are ch (with 10, the number of newlines).
+  - `bytes_line_end ( data:Bytes start:Int stop:Int -- at:Int )`: The index of the newline ending the line that starts at start, or stop; the next line starts one after it (a CR before it is not removed).
+  - `bytes_skip_space ( data:Bytes start:Int stop:Int -- at:Int )`: The first index from start that is not a space, tab or line end (32, 9 to 13, as is_space), or stop.
+  - `bytes_scan_int ( data:Bytes start:Int stop:Int -- value:Int next:Int ok:Int )`: A signed decimal integer where it stands at start (optional '-', then digits up to stop or a non-digit): its value, the index after it, ok=0 (0, start) when there is no digit. No overflow check.
+  - `bytes_to_int ( data:Bytes start:Int count:Int -- value:Int ok:Int )`: The count bytes from start as a signed decimal integer, as str_to_int reads a string: ok=0 when the range is empty, a bare '-', or holds anything but digits after an optional '-'.
+  - `bytes_cmp ( left:Bytes lstart:Int lcount:Int right:Bytes rstart:Int rcount:Int -- order:Int )`: -1, 0 or 1 as left[lstart, lstart+lcount) sorts before, equal to or after right[rstart, rstart+rcount): byte by byte, a prefix first (a C memcmp with lengths).
+  - `bytes_eq_block ( data:Bytes start:Int count:Int str:Block -- flag:Int )`: 1 when the count bytes from start are the characters of the string str (a field against a keyword), else 0.
 
 
 ## R9. Static checks and error classes, in full
@@ -810,7 +832,7 @@ Static checker enforces:
 - `UnknownWordError`: Invocation of an undeclared word or primitive, in a word body or in top-level code. When a library lexicon defines the word, the message names it and the `use` line to add.
 - `ParseError`: Unterminated brackets, missing signature parentheses, a `[ ... ]` value containing code (§6), a frame with no `[ names ]` after `->`, a malformed `cond`, a `?` (gone since v1.99) or a stray `else` that no `cond` claims, an `end` outside any definition (every one is reported, and one after `] end` says that `end` closes only a definition), an `end` inside an open `[`, or a definition with no `end`. Cond-related ParseErrors report `line L col C` and name the cond they concern.
 - `ReservedWordIdentifierError`: Reserved word used as a parameter name (an input whose name is a primitive or a reserved word and which the body mentions, since that mention is the primitive; a result so named, since v2.11), a frame alias, or the name of a `#word` definition (when it is not a primitive; see `DuplicateWordError`).
-- `DuplicateWordError`: Local `#word` definition shadowing a builtin primitive, a `use`-imported lexicon word (the message names the lexicon), or a duplicate local word definition.
+- `DuplicateWordError`: Local `#word` definition shadowing a builtin primitive, or a duplicate local word definition. (A definition named like a `use`-imported lexicon word is the program's own since v2.26: `WARNING ShadowsLibrary` names the lexicon's word, and that lexicon's own words still call theirs. A lexicon template, a word with word parameters such as `sort_by`, and a lexicon type's `T_of`/`T_raw` cannot be shadowed.)
 
 ## R10. Hard rules and the reserved words
 

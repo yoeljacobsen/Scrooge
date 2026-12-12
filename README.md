@@ -1,6 +1,6 @@
-# Scrooge Programming Language (v2.25)
+# Scrooge Programming Language (v2.26)
 
-Repository status: **Scrooge v2.25**.
+Repository status: **Scrooge v2.26**.
 
 Scrooge is a small concatenative (postfix) language whose compiler checks every word's stack effect, types and argument order before it builds a native program through C. It is designed to be written by language models: one required, explicit, checked form for each thing.
 

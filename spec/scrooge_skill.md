@@ -1,4 +1,4 @@
-# Skill: Writing Correct Scrooge (v2.25)
+# Skill: Writing Correct Scrooge (v2.26)
 
 Operational guide for writing Scrooge that passes static verification and runs right. The specification defines the language; this guide is the method: how to learn it, how to build a program in it, the patterns that work, and how to debug.
 
@@ -51,11 +51,12 @@ Learn from the documents and your experiments, not from the compiler's internals
 
 ## 0d. Which Words for Which Job
 
-Look each one up (`--lookup NAME`) before using it; `--apropos TERMS` finds the rest. Without a compiler at hand, section R8 of the spec gives every library word's signature and what it does (`str_split` keeps empty fields, `dict_add` counts from 0). The labels below are each word's own parameter names, which differ from word to word (`bytes_read` calls its Bytes `array`, `br_bytes` calls it `dst`): take them from `--lookup`.
+Before writing a helper of your own, look here: the library has the ones programs most often wrote for themselves (a whole-input reader, a line end, an integer scan, `die`, character classes, C's division), and a word of yours named like one (`die`, `read_stdin`, `memchr`) draws `WARNING LibraryWord` naming it. Look each one up (`--lookup NAME`) before using it; `--apropos TERMS` finds the rest. Without a compiler at hand, section R8 of the spec gives every library word's signature and what it does (`str_split` keeps empty fields, `dict_add` counts from 0). The labels below are each word's own parameter names, which differ from word to word (`bytes_read` calls its Bytes `array`, `br_bytes` calls it `dst`): take them from `--lookup`.
 
 | job | words (lexicon to `use`) |
 |---|---|
-| read a whole small file | `path f_read_file` (file) |
+| read a whole file or standard input | `path f_read_bytes` (data count ok) or `f_stdin f_read_all_bytes` (data count): Bytes, one byte a character (file); `f_read_file` gives a Block, 8 bytes a character |
+| scan bytes: lines, fields, numbers | `bytes_line_end`, `bytes_find`, `bytes_count`, `bytes_skip_space`, `bytes_scan_int` (value next ok), `bytes_to_int`, `bytes_cmp`, `bytes_eq_block` (bytes) |
 | read a large or binary file as a stream | `path f_open_read`, then `fh :fh buf :array 0 :start n :count bytes_read` into one Bytes made once (`n bytes_new`), until it gives 0; `fclose` |
 | read text a line at a time | `fh freadline`, or `fh a freadline_into` into a Bytes |
 | numbers from bytes | `a i bytes_le16`, `bytes_le32`, `bytes_be32` (unsigned) |
@@ -65,14 +66,16 @@ Look each one up (`--lookup NAME`) before using it; `--apropos TERMS` finds the 
 | a table by key (Int or string) | `dict_new`, `dict_set`, `dict_get_or`, `dict_has` (dict) |
 | numbers in bulk | `ints_new`, `floats_new`, `bytes_new`; `floats_dot`, `floats_axpy`, `floats_from_bytes` (in C) |
 | angles | `sin`, `cos`, `tan`, `atan`, `atan2 ( dy dx )`, `pi` (math); `exp`, `log`, `sqrt`, `pow` are primitives |
-| text | `int_to_str`, `str_to_int`, `float_to_str`, `str_split`, `find_sub`, `str_print` (strings) |
+| text | `int_to_str`, `str_to_int`, `float_to_str`, `str_split`, `find_sub`, `str_print`, `str_trim` (strings) |
+| characters | `is_digit`, `is_space`, `is_alpha`, `is_alnum`, `is_ident_start`, `is_ident_char`, `is_print`, `is_hex_digit`, `hex_value`, `hex_digit` (strings) |
+| division as C and SQL do it (toward zero) | `div_trunc`, `mod_trunc` (math); `/` and `\` floor |
 | command-line arguments | `1 "" arg_or` (the first), `"-v" arg_flag`, `"-n" 10 arg_int_or`, `"-lr" 0.01 arg_float_or`, `"-o" "out" arg_value_or` (args) |
 | state shared by many words | one `#record`, made once, passed first to every word (section 2d) |
-| stop on bad input with your own message | a `die` word: `f_stderr` and `fwrite` the line, then `1 exit` (`abort` prints `ABORT: ` first); test it with a stop test (`"msg" expect_stop`, util) |
+| stop on bad input with your own message | `"msg" f_fail` (file): the line to stderr, exit status 1 (`abort` prints `ABORT: ` first); test it with a stop test (`"msg" expect_stop`, util) |
 | time and memory | `clock_ns`, `proc_peak_kb` (procinfo) |
 | memory per unit of work | `region [ ... ]` frees what the body allocated |
 
-Three small programs show these words at work, each one file with its tests, every word one job: `examples/tokens/tokens.sg` (text into tokens: character literals, `[find|`, an `#enum`, token arrays in one record), `examples/wordfreq/wordfreq.sg` (a file a line at a time, counting with a Dict, a table of rows sorted by `vec_sort`, a `die` word) and `examples/matvec/matvec.sg` (a kernel on Floats, `floats_dot` against a loop, a word passed as a parameter, timing with `clock_ns`). `examples/wavstat/` is a whole program in modules.
+Three small programs show these words at work, each one file with its tests, every word one job: `examples/tokens/tokens.sg` (text into tokens: character literals, `[find|`, an `#enum`, token arrays in one record), `examples/wordfreq/wordfreq.sg` (a file a line at a time, counting with a Dict, a table of rows sorted by `vec_sort`, stopping on bad input through `f_fail`) and `examples/matvec/matvec.sg` (a kernel on Floats, `floats_dot` against a loop, a word passed as a parameter, timing with `clock_ns`). `examples/wavstat/` is a whole program in modules.
 
 ---
 
@@ -88,7 +91,7 @@ You already know how to structure a program; most of it carries over. This table
 | `switch k { case A: ... }` | a cond ladder on the members: `k Kind_a = cond [ ... ] else [ k Kind_b = cond [ ... ] else [ ... ] ]` | no ranges (`k 10 <`) and no reliance on member order |
 | an interface, a tagged union, an AST node | one `#record` with a kind field and fields named for what they hold, used by the kinds that need them (`Node` in the patterns example) | no generic fields (`a b c`) whose meaning depends on the kind |
 | `func f() (T, error)` | `( value ok )`: `ok 0 =` means it failed; keep the message and position in the state record (`fail` in the patterns example) | use or pass on every `ok`; drop one with `_` only where a comment says why |
-| `log.Fatal(msg)` | a `die` word: `f_stderr` and `fwrite` the line, then `1 exit` | test it with a stop test (`"msg" expect_stop`) |
+| `log.Fatal(msg)` | `msg f_fail` (file): the line to stderr, exit status 1 | test it with a stop test (`"msg" expect_stop`) |
 | `panic` on a broken invariant | `cond msg assert` (util) | |
 | `for ... { if c { break } }` | `until [ c ]` first in a counted loop's body, `n [find| i | c ]` for "the first i where", or a word that calls itself | no `done` flag carried through the loop |
 | `return` early from a function | a cond whose branches each finish the word | a deep nest of conds is two words |
@@ -101,7 +104,7 @@ You already know how to structure a program; most of it carries over. This table
 | a function value, a strategy | a word parameter: `#sort_rows ( rows:Vec less:Word(Unknown,Unknown--Int) -- )`, called as `rows 'by_name sort_rows` | resolved when compiling; a word cannot be stored in a variable |
 | a package | a module file, `use "name"` (section 6d) | one layer per module; arrows point down |
 | `x_test.go` | `#test_` words in the module, run with `--test`; `--test --deep MAIN` runs every module's | |
-| `a / b` on ints (toward zero) | `/` rounds down: `-7 2 /` is -4 | write a `trunc_div` word when you need C's or SQL's rule (the patterns example has one) |
+| `a / b` on ints (toward zero) | `/` rounds down: `-7 2 /` is -4 | `div_trunc` and `mod_trunc` (math) for C's or SQL's rule |
 
 ---
 
@@ -444,7 +447,7 @@ A program of more than a few hundred lines belongs in several files. Every file,
 The list below covers the rules that cost fewer rebuilds, but are easy to miss.
 
 1. **Reserved Words**: Never use reserved words as parameter names or frame aliases (`use`, `lexicon`, `and`, `or`, `not`, `cond`, `else`, `map`, `fold`, `select`, `nil`, `cons`, `pair`, `end`, `dup`, `drop`, `swap`, `rot`, `over`, `block_len`, `seed`, `rand`, `exp`, `log`, `pow`, `sqrt`, `floor`, `abs`, `max`, `min`, `to_float`, `bitand`, `bitor`, `bitxor`, `bitshl`, `bitshr`, `bitnot`, `hnew`, `hread`, `hwrite`, `print_char`, `print_int`, `abort`, `hmark`, `hrelease`, `fopen`, `fclose`, `fgetc`, `fputc`, `fread`, `fwrite`, `argc`, `argv`, `clock_ns`, `block_slice`, `bitcount`, `bitctz`, `bitclz`, `hsort`, `print_float`, `getenv`, `freadline`, `fread_into`, `fseek`, `ftell`, `trace`, `hmove`, `hfill`, `exit`, `to_int`, `float_to_str`, `type_of`, `hnull`, `when`, `unless`, `and_then`, `or_else`, `sort_cmp`, `fwrite_from`, `fflush`, `to_str`, `bytes_new`, `bytes_len`, `bytes_get`, `bytes_set`, `bytes_fill`, `bytes_move`, `ints_new`, `ints_len`, `ints_get`, `ints_set`, `ints_fill`, `ints_move`, `floats_new`, `floats_len`, `floats_get`, `floats_set`, `floats_fill`, `floats_move`, `bytes_read`, `bytes_write`, `bytes_to_block`, `bytes_from_block`, `ints_sort`, `floats_sort`, `floats_dot`, `floats_axpy`, `floats_add`, `floats_mul`, `floats_scale`, `floats_sum`, `floats_max`, `floats_argmax`, `floats_from_bytes`, `ints_sum`, `ints_max`, `ints_argmax`, `bytes_be32`, `bytes_le32`, `bytes_be16`, `bytes_le16`, `until`, `while`, `region`, `str_to_float`, `freadline_into`, `hresize`, `bytes_resize`, `ints_resize`, `floats_resize`, `block_fnv`, `dict_probe`, `block_digits`, `block_rfind`, `call_place`). This is the list in spec Sec.10.
-2. **Lexicon Shadowing**: Never define a `#word` that shadows a `use`-imported word or standard primitive; the error names what it collides with.
+2. **Lexicon Shadowing**: A `#word` named like a primitive is rejected. One named like a word of a lexicon the file uses is the program's own from v2.26 (`WARNING ShadowsLibrary` names the lexicon's word; that lexicon's own words still call theirs): delete it when the library's word does the job.
 3. **Unbracketed `cond` Condition**: Ensure `cond` condition is unbracketed expression (`flag cond [ ... ] else [ ... ]`).
 4. **Only Five Stack Shufflers**: `dup`, `drop`, `swap`, `rot`, `over`. There is no `pk`, `roll` or `nip`: each is an `UnknownWordError` (`pk` and `roll` are reserved for a possible future implementation). When a value is needed deeper than `over` reaches, bind it with a frame.
 5. **Bracketed Values Are Data**: a `[ ... ]` used as a value may hold only literals (`[ 1 [ 2 3 ] ]`); build a Block from computed values with `cons` or `pair`. Cond branches, frame bodies and loop bodies are not values and nest freely.

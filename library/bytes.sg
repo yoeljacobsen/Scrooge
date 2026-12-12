@@ -1,0 +1,102 @@
+{ ---- bytes: scanning, numbers and comparison over Bytes (v2.26) ---- }
+{ Purpose: the words programs kept writing for themselves (the v2.25        }
+{   library plan: 73 of 162 programs read their input into Bytes and then    }
+{   wrote their own line end, byte search, integer scan and compare): find   }
+{   a byte, count it, find a line's end, skip blanks, read a decimal integer }
+{   where it stands, compare two byte ranges or a range with a string.       }
+{ Layout: a Bytes array holds one byte (0 .. 255) per element; the words     }
+{   take a range as `data start stop` (from start, up to but not including   }
+{   stop) when they scan forward, and `data start count` when they read a    }
+{   field, as the primitives do (`bytes_to_block ( array start count )`).    }
+{ Invariants: no word changes its data; a position returned is in           }
+{   start .. stop; a scan that finds nothing returns stop.                   }
+{ Costs: each word is O(n) in the bytes it reads, with no allocation.        }
+{ The primitives bytes_from_block (a string to Bytes), bytes_to_block,       }
+{ bytes_move, bytes_le16/le32/be16/be32 and the file words f_read_bytes and  }
+{ f_read_all_bytes (lexicon file) go with these.                             }
+
+{ ---- Find and count ---- }
+{ the first index in [start, stop) holding byte ch, or stop when there is none }
+#bytes_find ( data:Bytes start:Int stop:Int ch:Int -- at:Int )
+  stop start stop [for| i found |
+    until [ found stop != ]
+    data i bytes_get ch = cond [ i ] else [ found ]
+  ]
+end
+{ how many of the bytes in [start, stop) are ch }
+#bytes_count ( data:Bytes start:Int stop:Int ch:Int -- total:Int )
+  0 start stop [for| i seen |
+    data i bytes_get ch = cond [ seen 1 + ] else [ seen ]
+  ]
+end
+{ the index of the newline (10) ending the line that starts at start, or stop;
+  the next line starts one after it. A CR before it is the caller's business. }
+#bytes_line_end ( data:Bytes start:Int stop:Int -- at:Int )
+  data start stop 10 :ch bytes_find
+end
+
+{ ---- Blanks ---- }
+#_bs_blank ( ch:Int -- flag:Int ) ch 32 = ch 9 >= ch 13 <= and or end
+{ the first index from start that is not a space, tab or line end
+  (32, 9 to 13, as is_space), or stop }
+#bytes_skip_space ( data:Bytes start:Int stop:Int -- at:Int )
+  start start stop [for| i pos |
+    until [ pos i != ]
+    data i bytes_get _bs_blank cond [ i 1 + ] else [ pos ]
+  ]
+end
+
+{ ---- Integers ---- }
+{ A signed decimal integer at start: an optional '-', then digits, read up to
+  stop or the first byte that is not a digit. next is the index after the
+  digits; ok=0 (value 0, next = start) when there is no digit. No overflow
+  check: more than 18 digits wrap. }
+{ the value of the digits from start, and the index after them }
+#_bs_digits ( data:Bytes start:Int stop:Int -- magnitude:Int after:Int )
+  0 start start stop [for| i acc pos |
+    until [ pos i != ]
+    data i bytes_get -> [ c ]
+    c 48 >= c 57 <= and cond [ acc 10 * c 48 - + i 1 + ] else [ acc pos ]
+  ]
+end
+#bytes_scan_int ( data:Bytes start:Int stop:Int -- value:Int next:Int ok:Int )
+  start stop < and_then [ data start bytes_get 45 = ] -> [ neg ]
+  neg cond [ start 1 + ] else [ start ] -> [ from ]
+  data from :start stop _bs_digits -> [ magnitude after ]
+  after from > -> [ ok ]
+  ok cond [ neg cond [ 0 magnitude - ] else [ magnitude ] after 1 ] else [ 0 start 0 ]
+end
+{ the count bytes from start as a signed decimal integer, as str_to_int reads
+  a string: ok=0 when the range is empty, a bare '-', or holds anything else }
+#bytes_to_int ( data:Bytes start:Int count:Int -- value:Int ok:Int )
+  start count + -> [ stop ]
+  data start stop bytes_scan_int -> [ value next ok ]
+  value ok next stop = and
+end
+
+{ ---- Comparison ---- }
+{ the order of the first of common byte pairs that differ, or 0 }
+#_bs_first_diff ( left:Bytes lstart:Int right:Bytes rstart:Int common:Int -- order:Int )
+  0 common [times| k diff |
+    until [ diff 0 != ]
+    left lstart k + bytes_get -> [ x ]
+    right rstart k + bytes_get -> [ y ]
+    x y < cond [ -1 ] else [ x y > cond [ 1 ] else [ 0 ] ]
+  ]
+end
+{ -1, 0 or 1 as the bytes of left[lstart, lstart+lcount) sort before, equal or
+  after those of right[rstart, rstart+rcount): byte by byte, a shorter range
+  that is a prefix of the other first (as sort_cmp and str_cmp_nocase answer) }
+#bytes_cmp ( left:Bytes lstart:Int lcount:Int right:Bytes rstart:Int rcount:Int -- order:Int )
+  left lstart right rstart lcount rcount min :common _bs_first_diff -> [ first ]
+  first 0 != cond [ first ] else [ lcount rcount < cond [ -1 ] else [ lcount rcount > cond [ 1 ] else [ 0 ] ] ]
+end
+{ 1 when the count bytes from start are the characters of the string str }
+#bytes_eq_block ( data:Bytes start:Int count:Int str:Block -- flag:Int )
+  count str block_len = cond [
+    1 count [times| k same |
+      until [ same 0 = ]
+      data start k + bytes_get str k block_get =
+    ]
+  ] else [ 0 ]
+end

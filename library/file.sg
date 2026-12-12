@@ -91,6 +91,33 @@ end
   fh nil f_chunk f_read_all_loop
 end
 
+{ ---- Whole input into Bytes (v2.26): one byte per element, where       ---- }
+{ ---- f_read_all's Block takes 8 (a 50 MB file was 420 MB as a Block in   ---- }
+{ ---- a v2.25 speed run). The array grows by doubling in place and is     ---- }
+{ ---- trimmed to count at the end, so bytes_len gives the count too.      ---- }
+#f_read_all_bytes ( fh:File -- data:Bytes count:Int )
+  65536 bytes_new -> [ data ]
+  0 0 0 4611686018427387904 [for| i used done |
+    until [ done 0 != ]
+    used data bytes_len = when [ data used 2 * bytes_resize ]
+    fh :fh data :array used :start data bytes_len used - :count bytes_read -> [ got ]
+    got 0 = cond [ used 1 ] else [ used got + 0 ]
+  ] drop -> [ count ]
+  data count bytes_resize
+  data count
+end
+{ the file at path as Bytes; ok=0 (an empty array) when it cannot be opened }
+#f_read_bytes ( path:Block -- data:Bytes count:Int ok:Int )
+  path f_open_read -> [ fh ok ]
+  ok cond [ fh f_read_all_bytes fh fclose ] else [ 0 bytes_new 0 0 ]
+end
+{ ---- Stop with a message (v2.26: 66 of 162 programs wrote their own     ---- }
+{ ---- `die`): the message and a newline to stderr, then exit status 1.   ---- }
+#f_fail ( message:Block -- )
+  f_stderr message f_write_line drop
+  1 exit
+end
+
 { ---- Line-at-a-time sequential read, one C pass per line (the          ---- }
 { ---- `freadline` primitive). The newline is consumed and not returned.  ---- }
 { ---- got=0 means end of input was reached with nothing left to read,    ---- }

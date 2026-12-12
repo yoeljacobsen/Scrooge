@@ -16,3 +16,35 @@ use "util"
   "   " str_trim "" "trim all" expect_eq and
   "x" str_trim "x" "trim none" expect_eq and
 end
+
+{ v2.26 }
+#test_classes ( -- ok:Int )
+  65 is_alpha 1 "A" expect_eq
+  48 is_alpha 0 "0 is no letter" expect_eq and
+  48 is_alnum 1 "0 alnum" expect_eq and
+  95 is_ident_start 1 "_ starts" expect_eq and
+  48 is_ident_start 0 "0 does not start" expect_eq and
+  57 is_ident_char 1 "9 continues" expect_eq and
+  126 is_print 1 "~ prints" expect_eq and
+  127 is_print 0 "DEL does not" expect_eq and
+  70 is_hex_digit 1 "F" expect_eq and
+  103 is_hex_digit 0 "g" expect_eq and
+  11 is_space 1 "vertical tab" expect_eq and
+  12 is_space 1 "form feed" expect_eq and
+  14 is_space 0 "14 is not" expect_eq and
+end
+#test_hex ( -- ok:Int )
+  102 hex_value -> [ v1 o1 ] v1 15 "f" expect_eq o1 1 "f ok" expect_eq and
+  65 hex_value -> [ v2 o2 ] v2 10 "A" expect_eq and o2 1 "A ok" expect_eq and
+  57 hex_value -> [ v3 o3 ] v3 9 "9" expect_eq and o3 1 "9 ok" expect_eq and
+  71 hex_value -> [ v4 o4 ] o4 0 "G is not hex" expect_eq and v4 0 "value 0" expect_eq and
+  11 hex_digit 98 "b" expect_eq and
+  3 hex_digit 51 "3" expect_eq and
+end
+#test_add_int ( -- ok:Int )
+  4 strbuf_new -> [ b ]
+  b "x=" strbuf_add b -1234567 strbuf_add_int b 32 strbuf_add_char b 0 strbuf_add_int
+  b 32 strbuf_add_char b 9223372036854775807 strbuf_add_int
+  b 32 strbuf_add_char b -9223372036854775807 1 - strbuf_add_int
+  b strbuf_to_str "x=-1234567 0 9223372036854775807 -9223372036854775808" "digits in place" expect_eq
+end

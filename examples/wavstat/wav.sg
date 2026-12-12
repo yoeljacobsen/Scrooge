@@ -25,7 +25,7 @@ use "err"
   left Int 1 0
 end
 
-#_fail ( wav:Wav reason:Block -- ) wav Wav_path reason die end
+#_fail ( wav:Wav reason:Block -- ) wav Wav_path reason stop_at end
 
 { count bytes (at most the buffer) into the buffer, or stop: the file is cut short }
 #_read ( wav:Wav count:Int -- )
@@ -79,7 +79,7 @@ end
 
 #_open ( path:Block -- fh:File )
   path f_open_read -> [ fh ok ]
-  ok not when [ path "cannot open the file" die ]
+  ok not when [ path "cannot open the file" stop_at ]
   fh
 end
 

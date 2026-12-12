@@ -42,13 +42,13 @@ end
 
 #_path ( -- path:Block )
   1 "" arg_or -> [ path ]
-  path block_len 0 = when [ "usage" "wavstat FILE.wav" die ]
+  path block_len 0 = when [ "usage" "wavstat FILE.wav" stop_at ]
   path
 end
 
 #_open ( path:Block -- wav:Wav )
   path wav_open -> [ w ]
-  w Wav_chans ACC_MAX > when [ path "more than 8 channels" die ]
+  w Wav_chans ACC_MAX > when [ path "more than 8 channels" stop_at ]
   w
 end
 
