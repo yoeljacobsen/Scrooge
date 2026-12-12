@@ -50,3 +50,14 @@ end
   d 0 :start 5 :count "apply" bytes_eq_block 0 "differs" expect_eq and
   d 0 :start 3 :count "apple" bytes_eq_block 0 "length differs" expect_eq and
 end
+#test_put_numbers ( -- ok:Int )
+  12 bytes_new -> [ d ]
+  d 0 4660 bytes_put_le16 d 2 4660 bytes_put_be16 d 4 305419896 bytes_put_le32 d 8 305419896 bytes_put_be32
+  d 0 bytes_le16 4660 "le16 reads what put_le16 wrote" expect_eq
+  d 2 bytes_be16 4660 "be16 reads what put_be16 wrote" expect_eq and
+  d 4 bytes_le32 305419896 "le32 round trip" expect_eq and
+  d 8 bytes_be32 305419896 "be32 round trip" expect_eq and
+  d 0 bytes_get 52 "le16 low byte first" expect_eq and
+  d 8 bytes_get 18 "be32 high byte first" expect_eq and
+  d 0 -1 bytes_put_le32 d 0 bytes_le32 4294967295 "a negative value keeps its low 32 bits" expect_eq and
+end

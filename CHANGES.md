@@ -2,6 +2,17 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.27
+
+From the v2.26 retest (three regex runs and a small-task round: every round-12 program used the new library words, and its own versions of them fell from 67 to 17) and the second half of the library plan.
+
+- **New lexicons,** named so that no module in the benchmark corpus has their names (a module named like a lexicon the program uses is refused: 19 programs have a `stats.sg`, 9 a `heap.sg`). `heapq`: a min-heap of Int (`heap_new`, `heap_push`, `heap_pop`, `heap_peek`, `heap_len`) and a priority queue (`pq_push ( pq priority value )`, `pq_pop` gives priority and value; equal priorities come out in push order). `percentiles`: `ints_mean`, `ints_median`, `ints_percentile ( array start count pct )` (nearest rank) and `ints_percentile_sorted` over an Ints range. `digest`: `md5_str_hex`, `md5_hex`, `crc32`, `adler32`, `fnv1a` over a Bytes range, and `crc32_new`/`crc32_add`, `md5_new`/`md5_add` to feed them in pieces; checked against Python's hashlib and zlib. `bits32`: `u32`, `add32`, `mul32`, `not32`, `rotl32`, `rotr32`.
+- **More words in existing lexicons.** `bytes_put_le16`, `bytes_put_be16`, `bytes_put_le32`, `bytes_put_be32` write what the `bytes_le16` .. `bytes_be32` primitives read. `strbuf_add_bytes` and `strbuf_bytes` make StrBuf a growable byte buffer (80 programs wrote their own).
+- **The skill guide's "before you write one" table** lists the new words, and a word of yours named like one (`sift_up`, `md5`, `rotl`, `crc_update`, `percentile`, `put_le32` ...) draws `WARNING LibraryWord` naming it; `--lookup` of those names gives the library word.
+- **Only the library words a program reaches are compiled.** Library words nothing in the program calls used to be compiled too: the C is smaller (30% for a QMNIST program), and adding words to the library no longer moves a program's code. (It does not undo v2.26's 10% on that QMNIST program: its speed depends on where gcc places its loops.)
+- **An input or result named `exp`** (e to a power) is refused with `expected` or `want` suggested; `exit` and `log` get suggestions too (the retest: `exp` meaning "expected" in three runs).
+- The SQL benchmark prompt says the MD5 must be the program's own (not the `digest` lexicon), so new SQL runs stay comparable with the old ones and with Go.
+
 ## What changed in v2.26
 
 From the v2.25 measurement (a regex engine written from scratch and a speed task on the SQL engines, each by Qwen and by agy, in Scrooge and in Go: all fourteen runs correct, the Scrooge regex runs at 2 to 2.8 times the Go time) and the library plan (the words 162 programs wrote for themselves).

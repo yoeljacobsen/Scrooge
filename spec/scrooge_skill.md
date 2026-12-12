@@ -1,4 +1,4 @@
-# Skill: Writing Correct Scrooge (v2.26)
+# Skill: Writing Correct Scrooge (v2.27)
 
 Operational guide for writing Scrooge that passes static verification and runs right. The specification defines the language; this guide is the method: how to learn it, how to build a program in it, the patterns that work, and how to debug.
 
@@ -51,7 +51,7 @@ Learn from the documents and your experiments, not from the compiler's internals
 
 ## 0d. Which Words for Which Job
 
-Before writing a helper of your own, look here: the library has the ones programs most often wrote for themselves (a whole-input reader, a line end, an integer scan, `die`, character classes, C's division), and a word of yours named like one (`die`, `read_stdin`, `memchr`) draws `WARNING LibraryWord` naming it. Look each one up (`--lookup NAME`) before using it; `--apropos TERMS` finds the rest. Without a compiler at hand, section R8 of the spec gives every library word's signature and what it does (`str_split` keeps empty fields, `dict_add` counts from 0). The labels below are each word's own parameter names, which differ from word to word (`bytes_read` calls its Bytes `array`, `br_bytes` calls it `dst`): take them from `--lookup`.
+Before writing a helper of your own, look here: the library has the ones programs most often wrote for themselves (a whole-input reader, a line end, an integer scan, `die`, character classes, C's division, a byte buffer, a heap, percentiles, MD5 and CRC-32), and a word of yours named like one (`die`, `read_stdin`, `memchr`) draws `WARNING LibraryWord` naming it. Look each one up (`--lookup NAME`) before using it; `--apropos TERMS` finds the rest. Without a compiler at hand, section R8 of the spec gives every library word's signature and what it does (`str_split` keeps empty fields, `dict_add` counts from 0). The labels below are each word's own parameter names, which differ from word to word (`bytes_read` calls its Bytes `array`, `br_bytes` calls it `dst`): take them from `--lookup`.
 
 | job | words (lexicon to `use`) |
 |---|---|
@@ -59,12 +59,16 @@ Before writing a helper of your own, look here: the library has the ones program
 | scan bytes: lines, fields, numbers | `bytes_line_end`, `bytes_find`, `bytes_count`, `bytes_skip_space`, `bytes_scan_int` (value next ok), `bytes_to_int`, `bytes_cmp`, `bytes_eq_block` (bytes) |
 | read a large or binary file as a stream | `path f_open_read`, then `fh :fh buf :array 0 :start n :count bytes_read` into one Bytes made once (`n bytes_new`), until it gives 0; `fclose` |
 | read text a line at a time | `fh freadline`, or `fh a freadline_into` into a Bytes |
-| numbers from bytes | `a i bytes_le16`, `bytes_le32`, `bytes_be32` (unsigned) |
+| numbers from and into bytes | `a i bytes_le16`, `bytes_le32`, `bytes_be32` (unsigned); `a i value bytes_put_le32`, `bytes_put_be16` ... (bytes) |
 | bits of a stream, least significant first (DEFLATE, gzip, PNG) | `fh 65536 br_from_file` or `a start n br_from_bytes`, `br n br_get`, `br n br_peek`, `br n br_drop`, `br br_align`, `br br_over` (bitread) |
-| write bytes or text | `bytes_write`, `f_write_file`, `fwrite`; build text with `strbuf_new`, `strbuf_add`, `strbuf_add_int`, `strbuf_write` (strings) |
+| write bytes or text | `bytes_write`, `f_write_file`, `fwrite`; build text or bytes with `strbuf_new`, `strbuf_add`, `strbuf_add_int`, `strbuf_add_bytes`, `strbuf_write`, `strbuf_bytes` (strings): one growable Bytes, no buffer of your own |
 | a growable list, sorting | `vec_new`, `vec_push`, `vec_get`, `vec_sort_by` with a word `'less`, `sort_by` (vec); `vec_sort_by_ctx` when the order needs a value, such as an ORDER BY's terms (`less ( ctx a b -- f )`) |
+| smallest first: a heap, a priority queue | `heap_new`, `heap_push`, `heap_pop`, `heap_len` (Ints); `pq_push ( pq priority value )`, `pq_pop` gives priority and value, ties in push order (heapq) |
 | a table by key (Int or string) | `dict_new`, `dict_set`, `dict_get_or`, `dict_has` (dict) |
 | numbers in bulk | `ints_new`, `floats_new`, `bytes_new`; `floats_dot`, `floats_axpy`, `floats_from_bytes` (in C) |
+| mean, median, p50 / p90 / p99 | `ints_mean`, `ints_median`, `ints_percentile ( array start count pct )` nearest rank, `ints_percentile_sorted` (percentiles) |
+| hashes and checksums | `md5_str_hex` and `md5_hex` (32 hex digits), `crc32`, `adler32`, `fnv1a` over a Bytes range; `crc32_new`/`crc32_add` and `md5_new`/`md5_add` in pieces (digest) |
+| 32-bit unsigned arithmetic | `u32`, `add32`, `mul32`, `not32`, `rotl32`, `rotr32` (bits32); `bitand`, `bitxor`, `bitshl`, `bitshr` (logical) are primitives, and `*` wraps |
 | angles | `sin`, `cos`, `tan`, `atan`, `atan2 ( dy dx )`, `pi` (math); `exp`, `log`, `sqrt`, `pow` are primitives |
 | text | `int_to_str`, `str_to_int`, `float_to_str`, `str_split`, `find_sub`, `str_print`, `str_trim` (strings) |
 | characters | `is_digit`, `is_space`, `is_alpha`, `is_alnum`, `is_ident_start`, `is_ident_char`, `is_print`, `is_hex_digit`, `hex_value`, `hex_digit` (strings) |

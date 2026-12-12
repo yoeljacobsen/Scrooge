@@ -13,7 +13,8 @@
 { Costs: each word is O(n) in the bytes it reads, with no allocation.        }
 { The primitives bytes_from_block (a string to Bytes), bytes_to_block,       }
 { bytes_move, bytes_le16/le32/be16/be32 and the file words f_read_bytes and  }
-{ f_read_all_bytes (lexicon file) go with these.                             }
+{ f_read_all_bytes (lexicon file) go with these; bytes_put_le16 .. be32     }
+{ (v2.27) write what the primitives read.                                    }
 
 { ---- Find and count ---- }
 { the first index in [start, stop) holding byte ch, or stop when there is none }
@@ -99,4 +100,23 @@ end
       data start k + bytes_get str k block_get =
     ]
   ] else [ 0 ]
+end
+
+{ ---- Write 16- and 32-bit numbers (v2.27): the low bits of value, as the  ---- }
+{ ---- primitives bytes_le16 .. bytes_be32 read them                       ---- }
+{ value's low 16 bits at array[index], low byte first }
+#bytes_put_le16 ( array:Bytes index:Int value:Int -- )
+  array index value 255 bitand bytes_set array index 1 + value 8 bitshr 255 bitand bytes_set
+end
+{ value's low 16 bits at array[index], high byte first }
+#bytes_put_be16 ( array:Bytes index:Int value:Int -- )
+  array index value 8 bitshr 255 bitand bytes_set array index 1 + value 255 bitand bytes_set
+end
+{ value's low 32 bits at array[index], low byte first }
+#bytes_put_le32 ( array:Bytes index:Int value:Int -- )
+  array index value bytes_put_le16 array index 2 + value 16 bitshr bytes_put_le16
+end
+{ value's low 32 bits at array[index], high byte first }
+#bytes_put_be32 ( array:Bytes index:Int value:Int -- )
+  array index value 16 bitshr bytes_put_be16 array index 2 + value bytes_put_be16
 end

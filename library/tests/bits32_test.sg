@@ -1,0 +1,20 @@
+{ bits32_test.sg: the bits32 lexicon's words in use (`scroogec_fast --test library/tests/bits32_test.sg`) }
+use "bits32"
+use "util"
+
+#test_u32 ( -- ok:Int )
+  -1 u32 4294967295 "u32 of -1" expect_eq
+  4294967296 5 + u32 5 "u32 drops bit 32" expect_eq and
+  0 not32 4294967295 "not32 0" expect_eq and
+  4294967295 1 add32 0 "add32 wraps" expect_eq and
+  65537 65537 mul32 131073 "mul32 keeps the low 32 bits" expect_eq and
+  4294967295 4294967295 mul32 1 "mul32 of the largest" expect_eq and
+end
+#test_rotate ( -- ok:Int )
+  2147483648 1 rotl32 1 "rotl32 the top bit round" expect_eq
+  1 1 rotr32 2147483648 "rotr32 the low bit round" expect_eq and
+  305419896 8 rotl32 878082066 "rotl32 by 8" expect_eq and
+  305419896 0 rotl32 305419896 "rotl32 by 0" expect_eq and
+  305419896 32 rotl32 305419896 "rotl32 by 32 is by 0" expect_eq and
+  305419896 8 rotl32 8 rotr32 305419896 "rotr32 undoes rotl32" expect_eq and
+end

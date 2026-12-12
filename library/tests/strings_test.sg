@@ -48,3 +48,12 @@ end
   b 32 strbuf_add_char b -9223372036854775807 1 - strbuf_add_int
   b strbuf_to_str "x=-1234567 0 9223372036854775807 -9223372036854775808" "digits in place" expect_eq
 end
+#test_strbuf_bytes ( -- ok:Int )
+  2 strbuf_new -> [ buf ]
+  "xxhello worldxx" bytes_from_block -> [ src ]
+  buf "<" strbuf_add buf src 2 :start 11 :count strbuf_add_bytes buf 62 strbuf_add_char
+  buf strbuf_to_str "<hello world>" "add_bytes grows and appends" expect_eq
+  buf strbuf_bytes -> [ data count ]
+  count 13 "strbuf_bytes count" expect_eq and
+  data 1 bytes_get 104 "strbuf_bytes data" expect_eq and
+end

@@ -241,6 +241,16 @@ end
 #strbuf_to_str ( buf:StrBuf -- str:Block ) buf _sb_a 0 buf strbuf_len bytes_to_block end
 #strbuf_write ( fh:File buf:StrBuf -- written:Int ) fh :fh buf _sb_a :array 0 :start buf strbuf_len :count bytes_write end
 #strbuf_clear ( buf:StrBuf -- ) buf StrBuf_raw 1 0 hwrite end
+{ v2.27: StrBuf as a byte buffer (80 programs wrote their own growable output) }
+{ adds count bytes of data from start }
+#strbuf_add_bytes ( buf:StrBuf data:Bytes start:Int count:Int -- )
+  buf count _sb_room
+  data :src start :soff buf _sb_a :dst buf strbuf_len :doff count bytes_move
+  buf StrBuf_raw 1 buf strbuf_len count + hwrite
+end
+{ the buffer's bytes and how many are in use: the Bytes is the buffer's own,
+  valid until the next add (which may replace it when it grows) }
+#strbuf_bytes ( buf:StrBuf -- data:Bytes count:Int ) buf _sb_a buf strbuf_len end
 
 { ---- Padding to a width with spaces (v1.84); a string at least that    ---- }
 { ---- wide is returned as it is. int_to_str_pad pads a number with 0s.  ---- }

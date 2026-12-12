@@ -1,0 +1,106 @@
+{ ---- heapq: a min-heap of Int and a priority queue (v2.27) ---- }
+{ Purpose: every topological-sort run, and Dijkstra and scheduling code,    }
+{   wrote its own heap (13 programs). Heap: Ints, smallest first.           }
+{   Pq: an Int value with an Int priority, smallest priority first, and     }
+{   among equal priorities the one pushed first (so the order is fixed).    }
+{ Layout: a binary heap in Ints arrays that double when full: priority,     }
+{   push order and value at each index, the children of index i at 2i+1     }
+{   and 2i+2. A Heap is a Pq whose value is its priority.                    }
+{ Invariants: no entry is smaller (priority, then push order) than its      }
+{   parent; heap_pop and pq_pop on an empty one stop the program with a     }
+{   message (test heap_len / pq_len first).                                  }
+{ Costs: push and pop O(log n) comparisons, peek and len O(1); the arrays   }
+{   grow by doubling (amortised O(1) per push), and never shrink.            }
+
+{ ---- the core: cells 0 priorities, 1 push order, 2 values (Ints), 3 length, 4 pushes so far ---- }
+#_pq_make ( cap:Int -- core:Ptr )
+  cap 1 max -> [ room ]
+  5 hnew -> [ core ]
+  core 0 room ints_new hwrite core 1 room ints_new hwrite core 2 room ints_new hwrite
+  core 3 0 hwrite core 4 0 hwrite core
+end
+#_pq_pri ( core:Ptr -- pri:Ints ) core 0 hread end
+#_pq_ord ( core:Ptr -- ord:Ints ) core 1 hread end
+#_pq_val ( core:Ptr -- val:Ints ) core 2 hread end
+#_pq_len ( core:Ptr -- length:Int ) core 3 hread end
+{ whether the entry at here sorts before the one at there }
+#_pq_before ( core:Ptr here:Int there:Int -- flag:Int )
+  core _pq_pri -> [ pri ]
+  pri here ints_get pri there ints_get < pri here ints_get pri there ints_get = and_then [
+    core _pq_ord here ints_get core _pq_ord there ints_get < ] or
+end
+#_pq_swap1 ( arr:Ints here:Int there:Int -- )
+  arr here ints_get -> [ keep ] arr here arr there ints_get ints_set arr there keep ints_set
+end
+#_pq_swap ( core:Ptr here:Int there:Int -- )
+  core _pq_pri here there _pq_swap1 core _pq_ord here there _pq_swap1 core _pq_val here there _pq_swap1
+end
+#_pq_up ( core:Ptr at:Int -- )
+  at 64 [times| k pos | until [ pos 0 = ]
+    pos 1 - 2 / -> [ parent ]
+    core pos parent _pq_before cond [ core pos parent _pq_swap parent ] else [ 0 ]
+  ] drop
+end
+{ the child of pos that sorts first, or pos when neither sorts before it }
+#_pq_pick ( core:Ptr pos:Int -- child:Int )
+  core _pq_len -> [ n ] pos 2 * 1 + -> [ left ]
+  left n < and_then [ core left pos _pq_before ] cond [ left ] else [ pos ] -> [ best ]
+  left 1 + n < and_then [ core left 1 + best _pq_before ] cond [ left 1 + ] else [ best ]
+end
+#_pq_down ( core:Ptr -- )
+  0 64 [times| k pos | until [ pos 0 < ]
+    core pos _pq_pick -> [ child ]
+    child pos = cond [ -1 ] else [ core pos child _pq_swap child ]
+  ] drop
+end
+#_pq_grow ( core:Ptr -- )
+  core _pq_len -> [ n ]
+  n core _pq_pri ints_len = when [
+    core _pq_pri n 2 * ints_resize core _pq_ord n 2 * ints_resize core _pq_val n 2 * ints_resize ]
+end
+#_pq_push ( core:Ptr priority:Int value:Int -- )
+  core _pq_grow core _pq_len -> [ n ]
+  core _pq_pri n priority ints_set core _pq_ord n core 4 hread ints_set core _pq_val n value ints_set
+  core 3 n 1 + hwrite core 4 core 4 hread 1 + hwrite
+  core n _pq_up
+end
+#_pq_top ( core:Ptr empty:Block -- priority:Int value:Int )
+  core _pq_len 0 = when [ empty abort ]
+  core _pq_pri 0 ints_get core _pq_val 0 ints_get
+end
+#_pq_pop ( core:Ptr empty:Block -- priority:Int value:Int )
+  core empty _pq_top -> [ priority value ]
+  core _pq_len 1 - -> [ last ]
+  core 0 last _pq_swap core 3 last hwrite core _pq_down
+  priority value
+end
+
+{ ---- Heap: Ints, smallest first ---- }
+#type Heap Ptr end
+{ an empty heap with room for cap values before it grows }
+#heap_new ( cap:Int -- heap:Heap ) cap _pq_make Heap_of end
+{ how many values heap holds }
+#heap_len ( heap:Heap -- length:Int ) heap Heap_raw _pq_len end
+{ adds value }
+#heap_push ( heap:Heap value:Int -- ) heap Heap_raw value value _pq_push end
+{ the smallest value, left in place }
+#heap_peek ( heap:Heap -- value:Int ) heap Heap_raw "heap_peek: the heap is empty (test heap_len first)" _pq_top -> [ priority value ] value end
+{ removes and gives the smallest value }
+#heap_pop ( heap:Heap -- value:Int ) heap Heap_raw "heap_pop: the heap is empty (test heap_len first)" _pq_pop -> [ priority value ] value end
+{ removes every value }
+#heap_clear ( heap:Heap -- ) heap Heap_raw 3 0 hwrite end
+
+{ ---- Pq: Int values by Int priority, smallest first, ties first pushed first ---- }
+#type Pq Ptr end
+{ an empty queue with room for cap entries before it grows }
+#pq_new ( cap:Int -- pq:Pq ) cap _pq_make Pq_of end
+{ how many entries pq holds }
+#pq_len ( pq:Pq -- length:Int ) pq Pq_raw _pq_len end
+{ adds value with priority }
+#pq_push ( pq:Pq priority:Int value:Int -- ) pq Pq_raw priority value _pq_push end
+{ the entry that comes out next, left in place }
+#pq_peek ( pq:Pq -- priority:Int value:Int ) pq Pq_raw "pq_peek: the queue is empty (test pq_len first)" _pq_top end
+{ removes and gives the entry with the smallest priority (the first pushed among equals) }
+#pq_pop ( pq:Pq -- priority:Int value:Int ) pq Pq_raw "pq_pop: the queue is empty (test pq_len first)" _pq_pop end
+{ removes every entry }
+#pq_clear ( pq:Pq -- ) pq Pq_raw 3 0 hwrite end

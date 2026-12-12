@@ -1,0 +1,30 @@
+{ ---- bits32: 32-bit unsigned arithmetic on Int (v2.27) ---- }
+{ Purpose: the helpers 21 of 162 programs wrote for themselves (hashes,     }
+{   checksums, PRNGs and binary formats work in 32 bits): keep the low 32   }
+{   bits, rotate, add, multiply and complement as unsigned 32-bit values.   }
+{ Layout: a 32-bit value is an Int in 0 .. 4294967295 (2^32 - 1). Every     }
+{   word takes any Int and gives that range: it uses the low 32 bits.       }
+{ Invariants: results are in 0 .. 4294967295; a shift or rotate count is    }
+{   taken modulo 32 (rotl32 by 33 is rotl32 by 1).                           }
+{ Costs: a few machine operations each, no allocation. The primitives       }
+{   bitand bitor bitxor bitnot bitshl bitshr work on all 64 bits (bitshr    }
+{   is logical: it shifts in zeros), and `*` wraps on overflow, so the low  }
+{   32 bits of a product are exact. Bytes reads and writes of 16 and 32     }
+{   bits: bytes_le32 bytes_be32 (primitives) and bytes_put_le32 (lexicon    }
+{   bytes).                                                                  }
+
+{ the low 32 bits of value, as an unsigned number }
+#u32 ( value:Int -- low:Int ) value 4294967295 bitand end
+{ the 32-bit complement of value }
+#not32 ( value:Int -- result:Int ) value bitnot u32 end
+{ left + right, modulo 2^32 }
+#add32 ( left:Int right:Int -- sum:Int ) left right + u32 end
+{ left * right, modulo 2^32 }
+#mul32 ( left:Int right:Int -- product:Int ) left right * u32 end
+{ value's low 32 bits rotated left by shift (modulo 32) }
+#rotl32 ( value:Int shift:Int -- rotated:Int )
+  value u32 -> [ low ] shift 31 bitand -> [ by ]
+  low by bitshl low 32 by - bitshr bitor u32
+end
+{ value's low 32 bits rotated right by shift (modulo 32) }
+#rotr32 ( value:Int shift:Int -- rotated:Int ) value 32 shift 31 bitand - rotl32 end

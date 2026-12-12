@@ -1,0 +1,45 @@
+{ ---- percentiles: mean, median and percentiles of Int values (v2.27) ---- }
+{ Purpose: timing and size reports (p50, p90, p99, mean) that 10 programs   }
+{   computed by hand, two of them asking for a stats lexicon.                }
+{ Layout: the values are a range `array start count` of an Ints, as the     }
+{   primitives ints_sum, ints_max and ints_sort take them. A Vec of Ints is }
+{   copied into an Ints first (`ints_new`, then ints_set per value).         }
+{ Invariants: percentiles are nearest-rank: the pct-th percentile of n      }
+{   values is the value at rank ceil(pct * n / 100) in ascending order      }
+{   (rank 1 for pct 0), so it is always one of the values; the median is    }
+{   the 50th percentile (the lower middle value when n is even). pct is an  }
+{   Int 0 .. 100. The words do not change the array; an empty range stops   }
+{   the program with a message.                                              }
+{ Costs: ints_mean O(n); ints_percentile and ints_median copy the range and }
+{   sort the copy, O(n log n). For several percentiles of one range, sort a }
+{   copy once and use ints_percentile_sorted, O(1) each.                     }
+
+#_st_nonempty ( count:Int what:Block -- ) count 1 < when [ what abort ] end
+{ the mean of array[start, start+count), as a Float }
+#ints_mean ( array:Ints start:Int count:Int -- mean:Float )
+  count "ints_mean: no values (count is 0)" _st_nonempty
+  array start count ints_sum to_float count to_float /
+end
+{ the pct-th percentile (nearest rank) of array[start, start+count) that is already in ascending order }
+#ints_percentile_sorted ( array:Ints start:Int count:Int pct:Int -- value:Int )
+  count "ints_percentile_sorted: no values (count is 0)" _st_nonempty
+  pct 0 < pct 100 > or when [ "ints_percentile_sorted: pct must be 0 .. 100" abort ]
+  pct count * 99 + 100 / 1 max -> [ rank ]
+  array start rank + 1 - ints_get
+end
+{ a sorted copy of array[start, start+count) }
+#_st_sorted ( array:Ints start:Int count:Int -- copy:Ints )
+  count 1 max ints_new -> [ copy ]
+  array :src start :soff copy :dst 0 :doff count ints_move
+  copy 0 count ints_sort copy
+end
+{ the pct-th percentile (nearest rank) of array[start, start+count), in any order }
+#ints_percentile ( array:Ints start:Int count:Int pct:Int -- value:Int )
+  count "ints_percentile: no values (count is 0)" _st_nonempty
+  array start count _st_sorted 0 :start count pct ints_percentile_sorted
+end
+{ the median (the lower middle value when count is even) of array[start, start+count) }
+#ints_median ( array:Ints start:Int count:Int -- value:Int )
+  count "ints_median: no values (count is 0)" _st_nonempty
+  array start count _st_sorted 0 :start count 50 :pct ints_percentile_sorted
+end

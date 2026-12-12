@@ -1,0 +1,180 @@
+{ ---- digest: FNV-1a, Adler-32, CRC-32 and MD5 over Bytes (v2.27) ---- }
+{ Purpose: the hashes and checksums programs kept writing (every gzip run   }
+{   wrote CRC-32, every SQL run MD5: 26 programs, about 180 lines each):    }
+{   a 64-bit FNV-1a for tables, Adler-32 and CRC-32 as zlib and gzip use    }
+{   them, MD5 (RFC 1321) as lowercase hex.                                   }
+{ Layout: the input is a byte range `data start count` of a Bytes (one byte }
+{   per element); a Block string goes through md5_str_hex, or bytes_from_    }
+{   block first. CRC-32 and MD5 can be fed in pieces: crc32_new / crc32_add }
+{   / crc32_value, md5_new / md5_add / md5_finish.                           }
+{ Invariants: the 32-bit results are in 0 .. 4294967295; fnv1a is the full  }
+{   64-bit value as an Int (negative when its top bit is set). No word      }
+{   changes its input.                                                       }
+{ Costs: O(n) in the bytes read. crc32 builds its 256-entry table on each   }
+{   call (about 2,000 steps); for many small pieces keep one Crc32 from     }
+{   crc32_new. md5_new allocates about 1 KB; md5_finish gives a new Block.  }
+
+{ ---- 32-bit helpers (the bits32 lexicon has them as u32, rotl32 ...) ---- }
+#_h_u32 ( value:Int -- low:Int ) value 4294967295 bitand end
+#_h_rotl ( value:Int shift:Int -- rotated:Int )
+  value _h_u32 -> [ low ] low shift bitshl low 32 shift - bitshr bitor _h_u32
+end
+
+{ ---- FNV-1a, 64-bit ---- }
+{ the 64-bit FNV-1a hash of data[start, start+count) }
+#fnv1a ( data:Bytes start:Int count:Int -- hash:Int )
+  -3750763034362895579 start start count + [for| i acc |
+    acc data i bytes_get bitxor 1099511628211 *
+  ]
+end
+
+{ ---- Adler-32 (zlib) ---- }
+{ sum continued over data[start, start+count): start from 1 }
+#adler32_update ( sum:Int data:Bytes start:Int count:Int -- next:Int )
+  sum 65535 bitand sum 16 bitshr 65535 bitand start start count + [for| i low high |
+    low data i bytes_get + 65521 \ -> [ nl ]
+    nl high nl + 65521 \
+  ] -> [ low high ]
+  high 16 bitshl low bitor
+end
+{ the Adler-32 checksum of data[start, start+count) }
+#adler32 ( data:Bytes start:Int count:Int -- sum:Int ) 1 :sum data start count adler32_update end
+
+{ ---- CRC-32 (IEEE, as gzip, zip and PNG use it) ---- }
+#type Crc32 Ptr end
+#_crc_entry ( index:Int -- entry:Int )
+  index 8 [times| k acc | acc 1 bitand cond [ acc 1 bitshr 3988292384 bitxor ] else [ acc 1 bitshr ] ]
+end
+{ a CRC-32 at its start; crc32_add feeds it bytes, crc32_value reads it }
+#crc32_new ( -- crc:Crc32 )
+  256 ints_new -> [ table ]
+  256 [times| i | table i i _crc_entry ints_set ]
+  2 hnew -> [ p ] p 0 table hwrite p 1 4294967295 hwrite p Crc32_of
+end
+#_crc_table ( crc:Crc32 -- table:Ints ) crc Crc32_raw 0 hread end
+#_crc_state ( crc:Crc32 -- state:Int ) crc Crc32_raw 1 hread end
+{ feeds data[start, start+count) to crc }
+#crc32_add ( crc:Crc32 data:Bytes start:Int count:Int -- )
+  crc _crc_table -> [ table ]
+  crc _crc_state start start count + [for| i acc |
+    table acc data i bytes_get bitxor 255 bitand ints_get acc 8 bitshr bitxor
+  ] -> [ state ]
+  crc Crc32_raw 1 state hwrite
+end
+{ the CRC-32 of every byte fed so far }
+#crc32_value ( crc:Crc32 -- value:Int ) crc _crc_state 4294967295 bitxor end
+{ starts crc again, as if new }
+#crc32_reset ( crc:Crc32 -- ) crc Crc32_raw 1 4294967295 hwrite end
+{ the CRC-32 of data[start, start+count) }
+#crc32 ( data:Bytes start:Int count:Int -- value:Int )
+  crc32_new -> [ crc ] crc data start count crc32_add crc crc32_value
+end
+
+{ ---- MD5 (RFC 1321) ---- }
+#type Md5 Ptr end
+#_md5_k ( -- table:Block )
+  [ 0xd76aa478 0xe8c7b756 0x242070db 0xc1bdceee 0xf57c0faf 0x4787c62a 0xa8304613 0xfd469501
+    0x698098d8 0x8b44f7af 0xffff5bb1 0x895cd7be 0x6b901122 0xfd987193 0xa679438e 0x49b40821
+    0xf61e2562 0xc040b340 0x265e5a51 0xe9b6c7aa 0xd62f105d 0x02441453 0xd8a1e681 0xe7d3fbc8
+    0x21e1cde6 0xc33707d6 0xf4d50d87 0x455a14ed 0xa9e3e905 0xfcefa3f8 0x676f02d9 0x8d2a4c8a
+    0xfffa3942 0x8771f681 0x6d9d6122 0xfde5380c 0xa4beea44 0x4bdecfa9 0xf6bb4b60 0xbebfbc70
+    0x289b7ec6 0xeaa127fa 0xd4ef3085 0x04881d05 0xd9d4d039 0xe6db99e5 0x1fa27cf8 0xc4ac5665
+    0xf4292244 0x432aff97 0xab9423a7 0xfc93a039 0x655b59c3 0x8f0ccc92 0xffeff47d 0x85845dd1
+    0x6fa87e4f 0xfe2ce6e0 0xa3014314 0x4e0811a1 0xf7537e82 0xbd3af235 0x2ad7d2bb 0xeb86d391 ]
+end
+#_md5_s ( -- table:Block )
+  [ 7 12 17 22 7 12 17 22 7 12 17 22 7 12 17 22 5 9 14 20 5 9 14 20 5 9 14 20 5 9 14 20
+    4 11 16 23 4 11 16 23 4 11 16 23 4 11 16 23 6 10 15 21 6 10 15 21 6 10 15 21 6 10 15 21 ]
+end
+#_md5_ints ( table:Block -- arr:Ints )
+  table block_len ints_new -> [ arr ]
+  table block_len [times| i | arr i table i block_get ints_set ]
+  arr
+end
+{ cells: 0 state (4 Ints), 1 block buffer (64 Bytes), 2 bytes buffered, 3 bytes fed, 4 the block as 16 Ints, 5 K, 6 shifts }
+#_md5_cell ( md5:Md5 index:Int -- value:Unknown ) md5 Md5_raw index hread end
+#_md5_put ( md5:Md5 index:Int value:Unknown -- ) md5 Md5_raw index value hwrite end
+{ md5 at its start again }
+#md5_reset ( md5:Md5 -- )
+  md5 0 _md5_cell -> [ st ]
+  st 0 1732584193 ints_set st 1 4023233417 ints_set st 2 2562383102 ints_set st 3 271733878 ints_set
+  md5 2 0 _md5_put md5 3 0 _md5_put
+end
+{ an MD5 at its start; md5_add feeds it bytes, md5_finish gives the digest }
+#md5_new ( -- md5:Md5 )
+  7 hnew Md5_of -> [ md5 ]
+  md5 0 4 ints_new _md5_put md5 1 64 bytes_new _md5_put md5 4 16 ints_new _md5_put
+  md5 5 _md5_k _md5_ints _md5_put md5 6 _md5_s _md5_ints _md5_put
+  md5 md5_reset md5
+end
+#_md5_f ( step:Int sb:Int sc:Int sd:Int -- fval:Int )
+  step 16 < cond [ sb sc bitand sb bitnot sd bitand bitor ] else [
+  step 32 < cond [ sd sb bitand sd bitnot sc bitand bitor ] else [
+  step 48 < cond [ sb sc bitxor sd bitxor ] else [
+    sc sb sd bitnot _h_u32 bitor bitxor ] ] ]
+  _h_u32
+end
+#_md5_g ( step:Int -- index:Int )
+  step 16 < cond [ step ] else [
+  step 32 < cond [ step 5 * 1 + 15 bitand ] else [
+  step 48 < cond [ step 3 * 5 + 15 bitand ] else [ step 7 * 15 bitand ] ] ]
+end
+#_md5_step ( md5:Md5 step:Int sa:Int sb:Int sc:Int sd:Int -- na:Int nb:Int nc:Int nd:Int )
+  sa step sb sc sd _md5_f + md5 5 _md5_cell step ints_get + md5 4 _md5_cell step _md5_g ints_get + _h_u32
+  md5 6 _md5_cell step ints_get _h_rotl sb + _h_u32 -> [ next ]
+  sd next sb sc
+end
+#_md5_add_state ( st:Ints index:Int delta:Int -- ) st index st index ints_get delta + _h_u32 ints_set end
+{ the 64 buffered bytes as 16 little-endian words }
+#_md5_load_words ( md5:Md5 -- )
+  md5 1 _md5_cell -> [ buf ] md5 4 _md5_cell -> [ words ]
+  16 [times| i | words i buf i 4 * bytes_le32 ints_set ]
+end
+#_md5_block ( md5:Md5 -- )
+  md5 _md5_load_words md5 0 _md5_cell -> [ st ]
+  st 0 ints_get st 1 ints_get st 2 ints_get st 3 ints_get 64 [times| step sa sb sc sd |
+    md5 step sa :sa sb :sb sc :sc sd :sd _md5_step
+  ] -> [ fa fb fc fd ]
+  st 0 fa _md5_add_state st 1 fb _md5_add_state st 2 fc _md5_add_state st 3 fd _md5_add_state
+end
+#_md5_byte ( md5:Md5 byte:Int -- )
+  md5 2 _md5_cell -> [ pos ]
+  md5 1 _md5_cell pos byte bytes_set
+  md5 3 md5 3 _md5_cell 1 + _md5_put
+  pos 63 = cond [ md5 2 0 _md5_put md5 _md5_block ] else [ md5 2 pos 1 + _md5_put ]
+end
+{ feeds data[start, start+count) to md5 }
+#md5_add ( md5:Md5 data:Bytes start:Int count:Int -- )
+  count [times| i | md5 data start i + bytes_get _md5_byte ]
+end
+{ feeds the characters of str (each 0 .. 255) to md5 }
+#md5_add_str ( md5:Md5 str:Block -- )
+  str block_len [times| i | md5 str i block_get _md5_byte ]
+end
+#_md5_hex_digit ( nibble:Int -- ch:Int ) nibble 10 < cond [ 48 nibble + ] else [ 87 nibble + ] end
+{ the four state words, low byte first, as 32 hex digits }
+#_md5_state_hex ( st:Ints -- digest:Block )
+  32 bytes_new -> [ out ]
+  16 [times| k |
+    st k 4 / ints_get k 4 \ 8 * bitshr 255 bitand -> [ byte ]
+    out k 2 * byte 4 bitshr _md5_hex_digit bytes_set
+    out k 2 * 1 + byte 15 bitand _md5_hex_digit bytes_set
+  ]
+  out 0 32 bytes_to_block
+end
+{ the digest of every byte fed so far, as 32 lowercase hex digits; md5 is used up (md5_reset starts it again) }
+#md5_finish ( md5:Md5 -- digest:Block )
+  md5 3 _md5_cell 8 * -> [ bits ]
+  md5 128 _md5_byte
+  64 [times| k | until [ md5 2 _md5_cell 56 = ] md5 0 _md5_byte ]
+  8 [times| k | md5 bits k 8 * bitshr 255 bitand _md5_byte ]
+  md5 0 _md5_cell _md5_state_hex
+end
+{ the MD5 of data[start, start+count), as 32 lowercase hex digits }
+#md5_hex ( data:Bytes start:Int count:Int -- digest:Block )
+  md5_new -> [ md5 ] md5 data start count md5_add md5 md5_finish
+end
+{ the MD5 of a string's characters (each 0 .. 255), as 32 lowercase hex digits }
+#md5_str_hex ( str:Block -- digest:Block )
+  md5_new -> [ md5 ] md5 str md5_add_str md5 md5_finish
+end

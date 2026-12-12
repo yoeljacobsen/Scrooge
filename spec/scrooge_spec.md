@@ -1,4 +1,4 @@
-# Scrooge Language Specification (v2.26)
+# Scrooge Language Specification (v2.27)
 
 Scrooge is a postfix, stack-based language written by LLM coding agents and checked statically: a program either passes the checker or is rejected.
 
@@ -661,6 +661,8 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `strbuf_to_str ( buf:StrBuf -- str:Block )`: The builder's text as a Block.
   - `strbuf_write ( fh:File buf:StrBuf -- written:Int )`: Write the builder's text to fh in one call; returns how many bytes were written.
   - `strbuf_clear ( buf:StrBuf -- )`: Empty the builder, keeping its storage.
+  - `strbuf_add_bytes ( buf:StrBuf data:Bytes start:Int count:Int -- )`: Appends count bytes of data from start to buf (StrBuf as a growable byte buffer).
+  - `strbuf_bytes ( buf:StrBuf -- data:Bytes count:Int )`: buf's own Bytes and how many of them are in use: valid until the next add, which may replace it when it grows.
   - `str_pad_left ( str:Block width:Int -- padded:Block )`: str padded on the left with spaces to width (unchanged if already as wide).
   - `str_pad_right ( str:Block width:Int -- padded:Block )`: str padded on the right with spaces to width (unchanged if already as wide).
   - `int_to_hex ( value:Int -- str:Block )`: An integer in lowercase hexadecimal; a negative one as its 64-bit pattern.
@@ -818,6 +820,51 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `bytes_to_int ( data:Bytes start:Int count:Int -- value:Int ok:Int )`: The count bytes from start as a signed decimal integer, as str_to_int reads a string: ok=0 when the range is empty, a bare '-', or holds anything but digits after an optional '-'.
   - `bytes_cmp ( left:Bytes lstart:Int lcount:Int right:Bytes rstart:Int rcount:Int -- order:Int )`: -1, 0 or 1 as left[lstart, lstart+lcount) sorts before, equal to or after right[rstart, rstart+rcount): byte by byte, a prefix first (a C memcmp with lengths).
   - `bytes_eq_block ( data:Bytes start:Int count:Int str:Block -- flag:Int )`: 1 when the count bytes from start are the characters of the string str (a field against a keyword), else 0.
+  - `bytes_put_le16 ( array:Bytes index:Int value:Int -- )`: Writes value's low 16 bits at array[index..index+2), low byte first (what bytes_le16 reads).
+  - `bytes_put_be16 ( array:Bytes index:Int value:Int -- )`: Writes value's low 16 bits at array[index..index+2), high byte first (what bytes_be16 reads).
+  - `bytes_put_le32 ( array:Bytes index:Int value:Int -- )`: Writes value's low 32 bits at array[index..index+4), low byte first (what bytes_le32 reads).
+  - `bytes_put_be32 ( array:Bytes index:Int value:Int -- )`: Writes value's low 32 bits at array[index..index+4), high byte first (what bytes_be32 reads).
+- `bits32`:
+  - `u32 ( value:Int -- low:Int )`: The low 32 bits of value, as an unsigned number 0 .. 4294967295.
+  - `not32 ( value:Int -- result:Int )`: The 32-bit complement of value (0 .. 4294967295).
+  - `add32 ( left:Int right:Int -- sum:Int )`: left + right modulo 2^32, as hashes and checksums add.
+  - `mul32 ( left:Int right:Int -- product:Int )`: left * right modulo 2^32 (the low 32 bits of the product are exact: `*` wraps).
+  - `rotl32 ( value:Int shift:Int -- rotated:Int )`: value's low 32 bits rotated left by shift (taken modulo 32).
+  - `rotr32 ( value:Int shift:Int -- rotated:Int )`: value's low 32 bits rotated right by shift (taken modulo 32).
+- `digest`: type Crc32 (a Ptr); type Md5 (a Ptr); Crc32_of ( base:Ptr -- value:Crc32 ); Crc32_raw ( value:Crc32 -- base:Ptr ); Md5_of ( base:Ptr -- value:Md5 ); Md5_raw ( value:Md5 -- base:Ptr ).
+  - `fnv1a ( data:Bytes start:Int count:Int -- hash:Int )`: The 64-bit FNV-1a hash of data[start, start+count) (negative when its top bit is set): a hash for tables.
+  - `adler32_update ( sum:Int data:Bytes start:Int count:Int -- next:Int )`: The Adler-32 sum continued over data[start, start+count); start from 1, or use adler32 for one range.
+  - `adler32 ( data:Bytes start:Int count:Int -- sum:Int )`: The Adler-32 checksum of data[start, start+count), as zlib computes it.
+  - `crc32_new ( -- crc:Crc32 )`: A CRC-32 (IEEE: gzip, zip, PNG) at its start, with its table built; crc32_add feeds it bytes, crc32_value reads it.
+  - `crc32_add ( crc:Crc32 data:Bytes start:Int count:Int -- )`: Feeds data[start, start+count) to crc.
+  - `crc32_value ( crc:Crc32 -- value:Int )`: The CRC-32 of every byte fed to crc so far (crc is not changed).
+  - `crc32_reset ( crc:Crc32 -- )`: Starts crc again, as if new (keeps its table).
+  - `crc32 ( data:Bytes start:Int count:Int -- value:Int )`: The CRC-32 (IEEE: gzip, zip, PNG) of data[start, start+count); builds its table each call, so for many pieces use crc32_new.
+  - `md5_reset ( md5:Md5 -- )`: Starts md5 again, as if new.
+  - `md5_new ( -- md5:Md5 )`: An MD5 (RFC 1321) at its start; md5_add and md5_add_str feed it, md5_finish gives the digest.
+  - `md5_add ( md5:Md5 data:Bytes start:Int count:Int -- )`: Feeds data[start, start+count) to md5.
+  - `md5_add_str ( md5:Md5 str:Block -- )`: Feeds the characters of str (each 0 .. 255) to md5.
+  - `md5_finish ( md5:Md5 -- digest:Block )`: The MD5 digest of everything fed, as 32 lowercase hex digits; md5 is then used up until md5_reset.
+  - `md5_hex ( data:Bytes start:Int count:Int -- digest:Block )`: The MD5 of data[start, start+count), as 32 lowercase hex digits.
+  - `md5_str_hex ( str:Block -- digest:Block )`: The MD5 of a string's characters (each 0 .. 255), as 32 lowercase hex digits: "abc" gives 900150983cd24fb0d6963f7d28e17f72.
+- `heapq`: type Heap (a Ptr); type Pq (a Ptr); Heap_of ( base:Ptr -- value:Heap ); Heap_raw ( value:Heap -- base:Ptr ); Pq_of ( base:Ptr -- value:Pq ); Pq_raw ( value:Pq -- base:Ptr ).
+  - `heap_new ( cap:Int -- heap:Heap )`: An empty min-heap of Int with room for cap values; it grows by doubling.
+  - `heap_len ( heap:Heap -- length:Int )`: How many values heap holds.
+  - `heap_push ( heap:Heap value:Int -- )`: Adds value to heap, O(log n).
+  - `heap_peek ( heap:Heap -- value:Int )`: The smallest value, left in place; stops the program when heap is empty.
+  - `heap_pop ( heap:Heap -- value:Int )`: Removes and gives the smallest value, O(log n); stops the program when heap is empty.
+  - `heap_clear ( heap:Heap -- )`: Removes every value (the room stays).
+  - `pq_new ( cap:Int -- pq:Pq )`: An empty priority queue of Int values with room for cap entries: smallest priority first, equal priorities in push order.
+  - `pq_len ( pq:Pq -- length:Int )`: How many entries pq holds.
+  - `pq_push ( pq:Pq priority:Int value:Int -- )`: Adds value with priority, O(log n).
+  - `pq_peek ( pq:Pq -- priority:Int value:Int )`: The priority and value that pq_pop would give, left in place; stops the program when pq is empty.
+  - `pq_pop ( pq:Pq -- priority:Int value:Int )`: Removes and gives the entry with the smallest priority (the first pushed among equals), O(log n); stops the program when pq is empty.
+  - `pq_clear ( pq:Pq -- )`: Removes every entry (the room stays).
+- `percentiles`:
+  - `ints_mean ( array:Ints start:Int count:Int -- mean:Float )`: The mean of array[start, start+count) as a Float; stops the program when count is 0.
+  - `ints_percentile_sorted ( array:Ints start:Int count:Int pct:Int -- value:Int )`: The pct-th percentile (nearest rank, pct 0 .. 100) of array[start, start+count) already in ascending order, O(1).
+  - `ints_percentile ( array:Ints start:Int count:Int pct:Int -- value:Int )`: The pct-th percentile (nearest rank, pct 0 .. 100: the value at rank ceil(pct n / 100)) of array[start, start+count) in any order; sorts a copy.
+  - `ints_median ( array:Ints start:Int count:Int -- value:Int )`: The median of array[start, start+count) (the lower middle value when count is even); sorts a copy.
 
 
 ## R9. Static checks and error classes, in full
