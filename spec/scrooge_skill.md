@@ -1,4 +1,4 @@
-# Skill: Writing Correct Scrooge (v2.27)
+# Skill: Writing Correct Scrooge (v2.28)
 
 Operational guide for writing Scrooge that passes static verification and runs right. The specification defines the language; this guide is the method: how to learn it, how to build a program in it, the patterns that work, and how to debug.
 
@@ -13,7 +13,7 @@ Learn the language from its documents and from small experiments, in this order 
 3. **The library through its index**: section 0d, and `library/vec.sg` as an example of a lexicon. **Look every word up before you use it**: `compiler/scroogec_fast -L library --lookup hwrite` prints `hwrite ( ptr:Ptr index:Int value:Unknown -- )` and what it does. It knows primitives, library words (and the lexicon to `use`), types and constructs (`--lookup fold`), and, given your file as well, your own words. `--apropos sort order` finds words by what they do. Look before writing a helper: sorting, a growable vector, a hash map, string conversion, argument parsing, bit counts and file reading already exist.
 4. **The cheat sheet** (`spec/scrooge_cheatsheet.md`): all of it on one screen. Keep it at hand, and read it again after your context is compacted.
 5. **A program like yours**: `examples/wavstat/` or `examples/tiny/`, with its design notes (`examples/wavstat/DESIGN.md`, `examples/tiny/DESIGN.md`).
-6. **Check yourself**: the ten programs in `learn/`. Predict what each prints, then run it; a wrong prediction is a rule to read again. Then write your crib note: the ten rules you are most likely to get wrong, in your notes file.
+6. **Check yourself**: the ten programs in `learn/`. Predict what each prints, then run it; a wrong prediction is a rule to read again. Then write your crib note: the rules you are most likely to get wrong, under `My notes` in the `AGENTS.md` that `scroogec_fast --init` writes in your project directory (run it first: your coding agent reads that file at every request and after its context is compacted).
 7. **When a build is rejected**, `--explain ArityMismatch` (any class the message names) gives the rule, a wrong example and the corrected one, and `--stack WORD FILE` prints the stack at the end of each line of a word, with names and types: the line where it stops being what you meant is the bug. **When a rule is unclear**, write a 3-line program that tests exactly that question, check it (`--check-only`) and run it. A probe answers in seconds and is always right; reasoning about stack effects in your head often is not.
 
 Learn from the documents and your experiments, not from the compiler's internals: do not read the generated C (`--dump-c`) or the compiler's source to work out what Scrooge means. The documents are meant to be complete; where they are not, a probe program is the right way to find out, and a note in your friction log is the right way to report the gap.
@@ -45,7 +45,7 @@ Learn from the documents and your experiments, not from the compiler's internals
 ## 0c. Standard Library Rules
 
 1. **Do not reinvent library words**: check `library/manifest.sm` before writing a helper. Import lexicons with `use "<lexicon>"` (e.g., `use "util"`).
-2. **Your own modules**: `use "name"` loads the file "name.sg" from the directory of the file that says it, when no library lexicon has that name (section 6d); a probe in `probe/` says `use "../src/name"`.
+2. **Your own modules**: `use "name"` loads the file "name.sg" from the directory of the file that says it (section 6d); a module named like a library lexicon takes its place, with `WARNING ModuleShadowsLexicon`, so give a module beside a lexicon you use another name; a probe in `probe/` says `use "../src/name"`.
 
 ---
 
@@ -478,8 +478,10 @@ compiler/scroogec_fast -L library --apropos hash string    # words whose name or
 compiler/scroogec_fast --explain TypeError                 # an error class: the rule, a wrong and a corrected example
 compiler/scroogec_fast -L library --stack st_var src/stats.sg   # the stack at the end of each line of one word
 compiler/scroogec_fast --log build_log.tsv -L library -o prog prog.sg   # any command, plus one line in the log
+compiler/scroogec_fast --init                               # AGENTS.md (the rules digest) and CLAUDE.md in the current directory
 ```
 
+- A rejection states the rule of its class (`Rule (ArityMismatch): ...`); the third rejection of the same class in a row in the `--log` file also shows a wrong and a corrected example. `--brief` leaves both out, for a model that keeps the rules in its context. Until `--init` has written `AGENTS.md` here or above, a check or build ends with a note saying so.
 - The compiler exits 0 on ACCEPT and 1 on REJECT, and a rejected build removes any older binary at the `-o` path, so `build && ./prog` never runs a stale program.
 - Warnings go to stderr after `ACCEPT`; `--explain CLASS` gives each one's rule and a corrected example. `LargeWord` (a word doing more than one job, section 1), `SimilarWords` (words the same but for a call or two: one word with a word parameter), `ShortName` (a one-letter input of a word of three or more), `ArgumentOrder` (named arguments in another parameter's place), `AllocInLoop` (heap memory allocated on every trip of a loop and never freed: allocate once, or `region [ ]` per trip), `MutualRecursion` (words calling each other in tail position where one takes no inputs, so the cycle cannot run as a loop and stops at 65,536 trips), `UnusedWordTemplate` (a word with word parameters that nothing calls), `NotATest` (a `_test_...` word, which `--test` does not run: only `test_...` words are tests), `LikelySwapped` (a container and a value of unknown kind passed in each other's place), `UnusedName` (a frame none of whose names is read: a value left below it becomes the result; bind to `_` to drop on purpose), `EagerGuard` (`v vec_len 0 > v 0 vec_get ... and`: both sides run, so the read runs when the check fails; use `and_then [ ]`) and `ThreeWayLess` (a sort's `less` word ending in sort_cmp). Take them seriously. With more than 20 warnings, the style and speed classes (LargeWord, ShortName, SimilarWords, UnusedWordTemplate, AllocInLoop) are counted on one `WARNING summary` line and the others come in full; `--all-warnings` lists every one. A build of a file with no top-level code is refused (`NothingRuns`, an error since v2.04).
 - `exit ( code -- )` ends a program with a status of your choosing.

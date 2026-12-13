@@ -2,6 +2,14 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.28
+
+From the v2.27 retest's session logs: the two Qwen regex runs read the documentation once, in their first 4 minutes, then had their context compacted every 2 hours or so and never read it again; across about 1,900 rejections they ran `--explain` 4 times.
+
+- **`scroogec_fast --init`** writes `AGENTS.md` in the project directory: the ten rules most often broken, with examples, and a `My notes` section for the agent's own. Coding agents (opencode, Codex and others) send that file with every request and keep it after a compaction. It also writes `CLAUDE.md` with `@AGENTS.md`, since Claude Code reads only `CLAUDE.md` when there is one. An existing file is never replaced: the digest or the import line is added to it. Until it has run, a check or build ends with a one-line note saying so. The README's first step is now `--init`.
+- **A rejection states its rule**: `Rule (ArityMismatch): ...`, the rule `--explain` gives, after the message. The third rejection of the same class in a row in the `--log` file (the benchmarks' `sgc` writes one) also shows a wrong and a corrected example and says to read the cheat sheet again. `--brief` gives the old form, for a model that keeps the rules in its context.
+- **A module named like a library lexicon takes the lexicon's place**, with `WARNING ModuleShadowsLexicon`, instead of being refused: `use "stats"` beside a `stats.sg` loads the module. The program then sees none of that lexicon's words; a call to one says the module took its place. `--test --deep` and `--edit` with `move` treat the file as a module.
+
 ## What changed in v2.27
 
 From the v2.26 retest (three regex runs and a small-task round: every round-12 program used the new library words, and its own versions of them fell from 67 to 17) and the second half of the library plan.

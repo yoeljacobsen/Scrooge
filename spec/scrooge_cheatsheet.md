@@ -1,4 +1,4 @@
-# Scrooge on one screen (v2.27)
+# Scrooge on one screen (v2.28)
 
 Postfix: every word takes its inputs from the stack and leaves its outputs there, so `3 4 + 2 *` is 14. The rules: `spec/scrooge_spec.md` (Part I, each rule with an example and its error; Part II, the library and every detail); the skill guide (`spec/scrooge_skill.md`) is the method.
 
@@ -34,7 +34,7 @@ Other loops are words that call themselves in tail position.
 **Tests.** A file's `#test_name ( -- ok:Int )` words run with `--test FILE` (the file needs `use "util"`); `expect_eq ( got want label -- ok )` says what differed, and several checks end in one flag, one `and` after each check but the first, none after the first: `#test_parse ( -- ok:Int ) "12" parse 12 "two" expect_eq "-3" parse -3 "neg" expect_eq and "0" parse 0 "zero" expect_eq and end`. A test whose code must stop the program begins `"msg" expect_stop` and passes when it stops with msg on stdout or stderr. `--test` stops a test that runs over 60 s and names it (`--test-timeout N` to change). A runtime fault exits with status 70, `abort` and `1 exit` with 1; both print the running words, and an `-O0` build adds the line of each call.
 
 **Tools.**
-- `scroogec_fast -L library --lookup NAME... [FILE]` (signatures, several names in one call), `--apropos TERMS`, `--explain ErrorClass`, `--stack WORD FILE` (the stack after each line), `--words FILE...`; `--profile` builds a program that prints the time per word.
+- `scroogec_fast --init` first, in your project directory (`AGENTS.md`: the rules most often broken, which your coding agent keeps after its context is compacted). `scroogec_fast -L library --lookup NAME... [FILE]` (signatures, several names in one call), `--apropos TERMS`, `--explain ErrorClass`, `--stack WORD FILE` (the stack after each line), `--words FILE...`; `--profile` builds a program that prints the time per word.
 - Before calling into another module, read its signatures with `--words MODULE`. Read with `--words FILE` and `--show NAME FILE`; change a word with `--edit FILE` and its new definition on stdin (FILE: the module you are working on), checked and undone if it breaks FILE; one edit may also `delete NAME`, `rename OLD NEW`, `move NAME MODULE`. `--test --deep MAIN` runs every module's tests.
 - `--check-only FILE...` checks each file; `-o prog FILE` builds; `--unchecked-calls FILE` lists calls with unlabelled arguments; `--labels-required N` (default 4, 0 for never).
 
