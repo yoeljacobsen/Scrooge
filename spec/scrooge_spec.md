@@ -1,4 +1,4 @@
-# Scrooge Language Specification (v2.28)
+# Scrooge Language Specification (v2.29)
 
 Scrooge is a postfix, stack-based language written by LLM coding agents and checked statically: a program either passes the checker or is rejected.
 
@@ -570,7 +570,7 @@ Warnings, on stderr after ACCEPT, never reject: `UnusedInput`, `UnusedName`, `Ar
 
 ## 10. Hard rules
 
-- Reserved words, never a parameter name or frame alias: `use lexicon and or not cond else map fold select nil end when unless and_then or_else until while region`, and every primitive whose name is a word (`dup`, `hnew`, `print_int`, `bytes_get`, `call_place`, ...) except `block_get` and `block_set`. The full list is in section R 10.
+- Reserved words, never a parameter name or frame alias: `use lexicon and or not cond else map fold select nil end when unless and_then or_else until while region`, and every primitive whose name is a word (`dup`, `hnew`, `print_int`, `bytes_get`, `call_place`, ...) except `block_get` and `block_set`. The full list is in section R 10. Since v2.29 fourteen of them, names that read as nouns, may name an input, a result, a frame name or a loop's names: `min` `max` `pair` `over` `exp` `log` `seed` `exit` `trace` `pow` `abs` `sqrt` `floor` `rand`. In that scope the name is the value, so the primitive cannot be called there (`#clamp ( value:Int min:Int max:Int -- v:Int )` reads its bounds; a body that meant the primitive `min` gets an ArityMismatch that says so). No word may be named like any of them.
 - Never shadow your own words or imported lexicon words with a definition or a frame name.
 - A `cond` condition is never in brackets.
 - `cond` branches match in count and type, except a branch whose terminal call is `abort`, `exit` or a word that always ends in one; an omitted else counts as `[ ]`.
@@ -884,6 +884,7 @@ Static checker enforces:
 ## R10. Hard rules and the reserved words
 
 - Reserved words (never use one as a parameter name or frame alias): use lexicon and or not cond else map fold select nil cons pair end dup drop swap rot over block_len seed rand exp log pow sqrt floor abs max min to_float bitand bitor bitxor bitshl bitshr bitnot hnew hread hwrite print_char print_int abort hmark hrelease fopen fclose fgetc fputc fread fwrite argc argv clock_ns block_slice bitcount bitctz bitclz hsort print_float getenv freadline fread_into fseek ftell trace hmove hfill exit to_int float_to_str type_of hnull when unless and_then or_else sort_cmp fwrite_from fflush to_str bytes_new bytes_len bytes_get bytes_set bytes_fill bytes_move block_fnv dict_probe block_digits block_rfind ints_new ints_len ints_get ints_set ints_fill ints_move floats_new floats_len floats_get floats_set floats_fill floats_move bytes_read bytes_write bytes_to_block bytes_from_block ints_sort floats_sort floats_dot floats_axpy floats_add floats_mul floats_scale floats_sum floats_max floats_argmax floats_from_bytes ints_sum ints_max ints_argmax bytes_be32 bytes_le32 bytes_be16 bytes_le16 until while region str_to_float freadline_into hresize bytes_resize ints_resize floats_resize call_place.
+- Since v2.29 fourteen of them may name a value (an input, a result, a frame name, a loop's names), the primitive then being out of reach in that scope: `min` `max` `pair` `over` `exp` `log` `seed` `exit` `trace` `pow` `abs` `sqrt` `floor` `rand`.
 - The old Block-access spellings (`at`, `array_at`, `arr_at`, `list_at`, `block_at`, `array_get`, `list_get`, `record_get`, `array_set`, `list_set`, `record_set`; §4) are not reserved: they may name an input, a frame value or a loop's index or carried value, but not a word (a DuplicateWordError).
 - Never shadow your own word names or imported lexicon words with a local definition or alias.
 - `cond` condition expression MUST NOT be enclosed in brackets `[ ... ]`.

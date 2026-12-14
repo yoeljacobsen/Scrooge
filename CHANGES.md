@@ -2,6 +2,13 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.29
+
+From the v2.28 retest: agents wrote their own rules into `AGENTS.md` (17 of 18 small runs), and some of those rules were wrong; and names like `min`, `pair` and `over` kept being refused as parameter names.
+
+- **Fourteen reserved names may name a value:** `min` `max` `pair` `over` `exp` `log` `seed` `exit` `trace` `pow` `abs` `sqrt` `floor` `rand` can be an input, a result, a frame name or a loop's names (`#clamp ( value:Int min:Int max:Int -- v:Int )`). In that scope the name is the value and the primitive is out of reach; a body that meant the primitive gets an ArityMismatch that says so. No word may be named like one, and the other reserved words (`end`, `map`, `cond` ...) stay reserved.
+- **`My notes` in the digest asks for a probe:** add a rule only after a small program you ran shows it, and write it with the probe's code and output. A rule guessed from a rejection may be wrong, and the file is read at every request.
+
 ## What changed in v2.28
 
 From the v2.27 retest's session logs: the two Qwen regex runs read the documentation once, in their first 4 minutes, then had their context compacted every 2 hours or so and never read it again; across about 1,900 rejections they ran `--explain` 4 times.

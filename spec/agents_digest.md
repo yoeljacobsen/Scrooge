@@ -1,6 +1,6 @@
 # Scrooge: the rules to keep in mind (from `scroogec_fast --init`)
 
-<!-- scrooge-digest v2.28 -->
+<!-- scrooge-digest v2.29 -->
 This file is read by your coding agent at every request and again after its context is compacted. It holds the rules most often broken; everything else is in the repository's documentation, in this order: `spec/scrooge_cheatsheet.md` (one screen), `spec/scrooge_spec.md` Part I (the rules), `spec/scrooge_skill.md` (the method).
 
 **After your context is compacted, read `spec/scrooge_cheatsheet.md` again before the next edit.** What you read at the start is gone by then.
@@ -18,4 +18,4 @@ This file is read by your coding agent at every request and again after its cont
 
 ## My notes
 
-Add here, one line each with an example, the rules you got wrong in this task.
+Add a rule here only after a probe shows it: a program of 3 lines or so that you built and ran (`scroogec_fast -o probe probe.sg && ./probe`). Write the rule with the probe's code and what it printed. A rule you only inferred from a rejection may be wrong, and this file is read at every request: a wrong rule here costs more than a missing one. Correct or delete a rule a later probe contradicts.

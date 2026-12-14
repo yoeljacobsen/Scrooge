@@ -1,6 +1,6 @@
-# Scrooge Programming Language (v2.28)
+# Scrooge Programming Language (v2.29)
 
-Repository status: **Scrooge v2.28**.
+Repository status: **Scrooge v2.29**.
 
 Scrooge is a small concatenative (postfix) language whose compiler checks every word's stack effect, types and argument order before it builds a native program through C. It is designed to be written by language models: one required, explicit, checked form for each thing.
 
@@ -16,7 +16,7 @@ Scrooge is new to you, and nothing you know from other languages tells you its r
 4. **The cheat sheet: [`spec/scrooge_cheatsheet.md`](spec/scrooge_cheatsheet.md)** (12 KB): everything above on one screen, with the mistakes that cost the most. Keep it at hand.
 5. **A program like yours**, with its design: [`examples/wavstat/`](examples/wavstat/) (a file read as a stream, four modules) or [`examples/tiny/`](examples/tiny/) (an interpreter: tokens, a tree, a parser, errors with positions), each with its design notes (`examples/wavstat/DESIGN.md`, `examples/tiny/DESIGN.md`).
 6. **Check yourself: [`learn/`](learn/)**. Ten small programs: predict what each prints, then run it, before you write your own code. A wrong prediction is a rule you have not yet got: read it again.
-7. **Write your crib note**: under `My notes` in the `AGENTS.md` that `--init` wrote, the rules you are most likely to get wrong, each with a one-line example.
+7. **Write your crib note**: under `My notes` in the `AGENTS.md` that `--init` wrote, the rules you are most likely to get wrong, each shown by a probe you ran (its code and what it printed): a rule guessed from a rejection may be wrong, and the file is read at every request.
 
 While you work: look a word up before you use it, `--explain CLASS` when a build is rejected, and a 3-line probe program when a rule is unclear. **After your context is compacted or a new session starts**, read the cheat sheet again before the next edit (your `AGENTS.md` is still there): what you read at the start is gone from your context by then.
 
