@@ -2,6 +2,15 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.30
+
+From the v2.29 retest: the rules agents wrote into `AGENTS.md` were now right, but did not lower their rejection rate (runs with and without notes were rejected at the same rate), and the same facts were rediscovered run after run (loops in 33 of 39 runs' notes, frames in 30, tests in 28), each costing rejections first.
+
+- **The digest carries the rules agents kept writing down:** loops leave their carried values, `[find|`, a frame takes its values off the stack, a field word consumes its record, labels (which arguments need one; a label never moves a value), `and`/`or` take both sides, `\` is the remainder, fixed-length zeroed arrays, which names a value may take, and how `#test_` checks combine. Each example in it is built and run by the compiler's tests and prints what the digest says. Rule 6 no longer says every argument needs a label: only one whose type another parameter shares.
+- **`This project` replaces `My notes`:** the agent's section is for the project's own state, which a compaction loses too: build and run commands, the command line the program must accept and how it will be called, the files, what is done and what is next. A language rule goes there only when a probe shows the digest or the documentation wrong.
+- **`--init` updates an older digest:** in an `AGENTS.md` with an earlier version's rules, they are replaced by this version's; the agent's own section and anything around the digest are kept.
+- The cheat sheet lists `\r` among the string escapes.
+
 ## What changed in v2.29
 
 From the v2.28 retest: agents wrote their own rules into `AGENTS.md` (17 of 18 small runs), and some of those rules were wrong; and names like `min`, `pair` and `over` kept being refused as parameter names.

@@ -1,4 +1,4 @@
-# Scrooge Language Specification (v2.29)
+# Scrooge Language Specification (v2.30)
 
 Scrooge is a postfix, stack-based language written by LLM coding agents and checked statically: a program either passes the checker or is rejected.
 
