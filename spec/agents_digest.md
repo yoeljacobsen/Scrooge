@@ -1,6 +1,6 @@
 # Scrooge: the rules to keep in mind (from `scroogec_fast --init`)
 
-<!-- scrooge-digest v2.30 -->
+<!-- scrooge-digest v2.31 -->
 This file is read by your coding agent at every request and again after its context is compacted. It holds the rules most often broken, gathered from the notes of many coding runs; every `scrooge` example below is built and run by the compiler's tests and prints what follows it. Everything else is in the repository's documentation, in this order: `spec/scrooge_cheatsheet.md` (one screen), `spec/scrooge_spec.md` Part I (the rules), `spec/scrooge_skill.md` (the method).
 
 **After your context is compacted, read `spec/scrooge_cheatsheet.md` again before the next edit.** What you read at the start is gone by then.
@@ -27,13 +27,14 @@ Prints `30 4`
 P_new -> [ p ] p bump p bump p P_a print_int 10 print_char
 ```
 Prints `2`
-6. **Labels.** In a call with 4 or more inputs, label each argument whose type another parameter shares, with that parameter's name (`--lookup NAME` gives them), or pass a name equal to it. A label checks the value just before it and never moves it: write the values in the parameter order. A word reference (`'w`) takes no label.
+6. **Labels.** In a call with 4 or more inputs, label each argument whose type another parameter shares, with that parameter's name (`--lookup NAME` gives them), or pass a name equal to it. A label checks the value just before it and never moves it: write the values in the parameter order. A word reference (`'w`) takes no label. A computed argument takes its label after the computation (`0 1 + :start`).
 ```scrooge
 use "bytes"
 "a,b" bytes_from_block -> [ data ]
 data 0 :start 3 :stop 44 :ch bytes_find print_int 10 print_char
+data 0 1 - 1 + :start 1 2 + :stop 44 :ch bytes_find print_int 10 print_char
 ```
-Prints `1`
+Prints `1 1`
 ```scrooge
 use "bytes"
 "a,b" bytes_from_block -> [ data ]
@@ -57,7 +58,7 @@ test_a print_int 10 print_char
 Prints `1`
 11. **Look words up before using them:** `scroogec_fast --lookup NAME...`, `--apropos TERMS` (the library has vec, dict, strings, file, sorting, heaps, hashes: do not write your own). `--explain CLASS` gives a rejection's rule with a corrected example.
 12. **Change a word with `--edit FILE`** and its whole new definition on stdin; it is checked and undone if it breaks the file. Several words that must change together go in one edit script.
-13. **Small words.** One job each, up to about 60 tokens, each with a `#test_` word (`--test FILE`, `--test --deep MAIN`).
+13. **Small words.** One job each, up to about 60 tokens, each with a `#test_` word (`--test FILE`, `--test --deep MAIN`). A helper of 4 or more inputs needs every argument labelled at each call (rule 6) unless the caller's names equal its parameters': give it fewer inputs, or name the values alike.
 
 ## This project
 

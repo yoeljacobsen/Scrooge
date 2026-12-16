@@ -132,7 +132,8 @@ end
 end
 { ---- expect_stop: the first thing in a #test_ word whose code must stop ---- }
 { ---- the program; --test runs it alone and passes it when the program   ---- }
-{ ---- stops with msg in its output or error output (v1.88; v2.13 both).  ---- }
+{ ---- stops with msg in its output or error output (v1.88; v2.13 both); ---- }
+{ ---- comments may come before it (v2.31).                              ---- }
 #ex_err_step (  -- fh:File )
   2
 end

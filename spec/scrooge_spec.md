@@ -1,4 +1,4 @@
-# Scrooge Language Specification (v2.30)
+# Scrooge Language Specification (v2.31)
 
 Scrooge is a postfix, stack-based language written by LLM coding agents and checked statically: a program either passes the checker or is rejected.
 
@@ -202,7 +202,7 @@ p 2 hread print_int
 
 - In a module, a word whose name is `_` followed by a letter or digit (`#_step`) is visible only in that module's file; calling another module's one is an `UnknownWordError` that says it is private. In the program's own file `_` names are ordinary.
 - A word `#test_name ( -- ok:Int )` is a test. `scroogec_fast --test FILE` runs every test word FILE defines, prints `PASS` or `FAIL` for each, and exits 1 if any failed. No word may call a test (`TestWordCalled`); top-level code may. A word named `test_...` with another shape is a `ParseError`. A program's check and build leave out the tests of the modules it uses; check those with `--check-only MODULE`, `--test MODULE` or `--test --deep MAIN`.
-- In tests, use the util lexicon's `expect ( ok msg -- ok )`, `expect_eq ( got want msg -- ok )` and `expect_near ( got want tol msg -- ok )`, which return their flag and print what failed. Combine several checks with `and`, one `and` per check after the first, so the test leaves one flag. A test whose code must stop the program begins with `"msg" expect_stop` (and only there); the run's time limit and the rest are in section R 2.
+- In tests, use the util lexicon's `expect ( ok msg -- ok )`, `expect_eq ( got want msg -- ok )` and `expect_near ( got want tol msg -- ok )`, which return their flag and print what failed. Combine several checks with `and`, one `and` per check after the first, so the test leaves one flag. A test whose code must stop the program begins with `"msg" expect_stop` (and only there; comments before it are fine); the run's time limit and the rest are in section R 2.
 
 ```scrooge
 use "util"
@@ -628,7 +628,7 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `assert ( ok:Int msg:Block -- )`: Stop the program with msg (via abort) unless ok is nonzero.
   - `ex_is_text ( block:Block -- text:Int )`: 1 when every element of block is a printable character, so to_str shows it in quotes, else 0.
   - `expect ( ok:Int msg:Block -- ok:Int )`: For #test_ words: ok passes through; when it is 0, prints `  expected: msg`.
-  - `expect_stop ( msg:Block -- )`: The first thing in a #test_ word whose code must stop the program: --test runs that test alone and passes it when the program stops with msg in its output or its error output.
+  - `expect_stop ( msg:Block -- )`: The first thing in a #test_ word whose code must stop the program (comments may come before it): --test runs that test alone and passes it when the program stops with msg in its output or its error output.
   - `expect_eq ( got:Unknown want:Unknown msg:Block -- ok:Int )`: For #test_ words: got = want (any values, as `=`); when not, prints msg with both values.
   - `expect_near ( got:Scalar want:Scalar tol:Scalar msg:Block -- ok:Int )`: For #test_ words: |got - want| <= tol; when not, prints msg, both values and tol.
 - `strings`: type StrBuf (a Ptr); StrBuf_of ( base:Ptr -- value:StrBuf ); StrBuf_raw ( value:StrBuf -- base:Ptr ).

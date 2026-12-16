@@ -2,6 +2,13 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.31
+
+From the v2.30 retest and an A/B round on v2.30 with and without `AGENTS.md`: the digest did not change the rejection rate, but runs with it wrote more helpers of four or more inputs and were rejected more often for unlabelled arguments in their calls; and a test that began with a comment could not be a stop test.
+
+- **Comments may come before `"msg" expect_stop`:** a test word that starts with a `{ comment }` and then `"msg" expect_stop` now runs alone as a stop test (it was refused as misplaced). `expect_stop` after code is still refused.
+- **The digest on labels:** a computed argument takes its label after the computation (`0 1 + :start`), with a checked example; and a helper of four or more inputs needs every argument labelled at each call unless the caller's names equal its parameters', so give it fewer inputs or name the values alike.
+
 ## What changed in v2.30
 
 From the v2.29 retest: the rules agents wrote into `AGENTS.md` were now right, but did not lower their rejection rate (runs with and without notes were rejected at the same rate), and the same facts were rediscovered run after run (loops in 33 of 39 runs' notes, frames in 30, tests in 28), each costing rejections first.
