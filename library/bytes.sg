@@ -92,7 +92,7 @@ end
   left lstart right rstart lcount rcount min :common _bs_first_diff -> [ first ]
   first 0 != cond [ first ] else [ lcount rcount < cond [ -1 ] else [ lcount rcount > cond [ 1 ] else [ 0 ] ] ]
 end
-{ 1 when the count bytes from start are the characters of the string str }
+{ true when the count bytes from start are the characters of the string str }
 #bytes_eq_block ( data:Bytes start:Int count:Int str:Block -- flag:Bool )
   count str block_len = cond [
     1 count [times| k same |

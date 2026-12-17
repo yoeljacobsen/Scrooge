@@ -1,7 +1,7 @@
 { ---- vec: a growable vector of values, and sorting in your own order ---- }
 { Purpose: a list that grows at its end (`vec_push`), read and written by     }
 { index (`vec_get`, `vec_set`), sorted stably by a `less` word you pass       }
-{ (`v 'by_age vec_sort_by`; a less word gives 1 when a comes first, never     }
+{ (`v 'by_age vec_sort_by`; a less word gives true when a comes first, never  }
 { sort_cmp's -1 0 1). Every word takes the Vec first.                         }
 { Layout: a Vec is a handle on 3 heap cells: length, capacity, and the Ptr of }
 {   `capacity` cells that hold the values at 0 .. length - 1 (`vec_data`).    }
@@ -86,9 +86,9 @@ end
 #vec_sort ( vec:Vec -- ) vec vec_data 0 vec vec_len hsort end
 
 { ---- sort_by: sorts the n cells of p from off, stably, in the order a    ---- }
-{ ---- word you pass gives: `less ( a b -- f )` is nonzero when a must come ---- }
+{ ---- word you pass gives: `less ( a b -- f:Bool )` is true when a must come -- }
 { ---- before b. `p 0 n 'by_age sort_by`, with                             ---- }
-{ ---- `#by_age ( a:Ptr b:Ptr -- f:Int ) a Person_age b Person_age < end` ---- }
+{ ---- `#by_age ( a:Ptr b:Ptr -- f:Bool ) a Person_age b Person_age < end` -- }
 { ---- A bottom-up merge sort: n log n calls of less, n cells of scratch.  ---- }
 
 { whether the next value comes from the left run p[off+i ..): it has one,  }
@@ -132,9 +132,9 @@ end
 
 { ---- sort_by_ctx: sort_by with a context value the order needs (v2.01;  ---- }
 { ---- an ORDER BY's terms, a table's column): `less ( ctx a b -- f )` is   ---- }
-{ ---- nonzero when a must come before b: `rows terms 'row_before          ---- }
+{ ---- true when a must come before b: `rows terms 'row_before             ---- }
 { ---- vec_sort_by_ctx`, with `#row_before ( terms:Block left:Block       ---- }
-{ ---- right:Block -- f:Int )`. Stable; the same merge sort as sort_by.    ---- }
+{ ---- right:Block -- f:Bool )`. Stable; the same merge sort as sort_by.    ---- }
 #_sortc_left ( ptr:Ptr start:Int mid:Int hi:Int lpos:Int rpos:Int ctx:c less:Word(c,Unknown,Unknown--Bool) -- flag:Bool )
   lpos mid < and_then [ rpos hi < not or_else [ ctx ptr start rpos + hread ptr start lpos + hread less -> [ f ] f bool_to_int -> [ k ] k 0 = k 1 = or not when [ "sort_by: the order word must leave true when a comes before b and false otherwise; it left another value (a -1/0/1 comparison? `a b sort_cmp 0 <` makes it a Bool)" abort ] f not ] ]
 end

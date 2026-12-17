@@ -169,7 +169,7 @@ end
 { adds n to the number stored at k (0 when absent): counting }
 #dict_add ( dict:Dict key:Unknown amount:Int -- ) dict key dict key 0 dict_get_or amount + dict_set end
 
-{ removes k; 1 if it was there }
+{ removes k; true if it was there }
 #dict_del ( dict:Dict key:Unknown -- found:Bool )
   dict key _dict_slot -> [ s found ]
   found when [
@@ -181,8 +181,8 @@ end
   found
 end
 
-{ slot i, 0 <= i < dict_cap: its key and value and 1 when it holds one, }
-{ else 0 0 0. To visit every entry: }
+{ slot i, 0 <= i < dict_cap: its key and value and true when it holds one, }
+{ else 0 0 false. To visit every entry: }
 { `d dict_cap [times| i | d i dict_slot -> [ k v live ] live when [ ... ] ]` }
 #dict_slot ( dict:Dict index:Int -- key:Unknown value:Unknown live:Bool )
   dict _dict_states index hread _slot_live = cond [ dict _dict_keys index hread dict _dict_vals index hread true ] else [ 0 0 false ]

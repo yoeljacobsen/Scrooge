@@ -56,11 +56,11 @@ Each module has `#test_` words that start from source text (`parse_text`, `run_t
 ## Signatures (the promises the checker holds)
 
 ```
-lex            ( text:Block fault:Fault -- tokens:Vec ok:Int )
-parse_program  ( tokens:Vec fault:Fault -- program:Node ok:Int )
-exec           ( machine:Machine node:Node -- ok:Int )
-eval           ( machine:Machine node:Node -- value:Int ok:Int )
-run_source     ( source:Block fault:Fault -- output:Block ok:Int )
+lex            ( text:Block fault:Fault -- tokens:Vec ok:Bool )
+parse_program  ( tokens:Vec fault:Fault -- program:Node ok:Bool )
+exec           ( machine:Machine node:Node -- ok:Bool )
+eval           ( machine:Machine node:Node -- value:Int ok:Bool )
+run_source     ( source:Block fault:Fault -- output:Block ok:Bool )
 fault_text     ( fault:Fault -- text:Block )                 LINE:COL: message
 node_text      ( node:Node -- text:Block )                   the tree, for tests
 ```

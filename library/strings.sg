@@ -301,7 +301,7 @@ end
 #str_to_upper ( text:Block -- upper:Block )
   text [map| i ch _ | ch is_lower cond [ ch 32 - ] else [ ch ] ]
 end
-{ 1 when the two have the same letters, A-Z and a-z alike (SQL's COLLATE NOCASE) }
+{ true when the two have the same letters, A-Z and a-z alike (SQL's COLLATE NOCASE) }
 #str_eq_nocase ( left:Block right:Block -- equal:Bool )
   left str_to_lower right str_to_lower sort_cmp 0 =
 end

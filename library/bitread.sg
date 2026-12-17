@@ -81,10 +81,10 @@ end
 { skip to the next byte boundary }
 #br_align ( br:BitIn -- ) br br BitIn_raw 4 hread 8 mod br_drop end
 
-{ 1 when a read went past the end of the source }
+{ true when a read went past the end of the source }
 #br_over ( br:BitIn -- flag:Bool ) br BitIn_raw 6 hread end
 
-{ 1 when no bit is left }
+{ true when no bit is left }
 #br_at_end ( br:BitIn -- flag:Bool ) br BitIn_raw 4 hread 0 = br _br_more not and end
 
 { the bytes of the source consumed so far (whole bytes; the bits read }
