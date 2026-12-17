@@ -1,7 +1,7 @@
 { ---- the dict lexicon's tests: `scroogec_fast --test library/tests/dict_test.sg` ---- }
 use "dict"
 use "util"
-#test_set_get ( -- ok:Int )
+#test_set_get ( -- ok:Bool )
   4 dict_new -> [ d ]
   d "ab" 1 dict_set d 7 2 dict_set
   d "ab" dict_get 1 "a string key" expect_eq
@@ -9,7 +9,7 @@ use "util"
   d [ 97 98 ] dict_get 1 "the Block [ 97 98 ] is the string ab" expect_eq and
   d "zz" 0 dict_get_or 0 "a missing key gives the default" expect_eq and
 end
-#test_grow_and_delete ( -- ok:Int )
+#test_grow_and_delete ( -- ok:Bool )
   2 dict_new -> [ d ]
   0 100 [for| i | d i i 2 * dict_set ]
   d dict_len 100 "a hundred keys, grown past the first table" expect_eq

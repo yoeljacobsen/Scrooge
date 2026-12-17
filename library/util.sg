@@ -7,8 +7,8 @@ end
 #sum ( block:Block -- total:Unknown )
   0 block [fold| idx acc val _ | acc val + ]
 end
-#contains ( block:Block target:Scalar -- flag:Int )
-  0 target block [fold| idx acc val ctx | acc val ctx = or ]
+#contains ( block:Block target:Scalar -- flag:Bool )
+  false target block [fold| idx acc val ctx | acc val ctx = or ]
 end
 #feq_step ( idx:Int acc:Block val:Scalar ctx:Scalar -- acc:Block )
   -> [ _ acc val ctx ]
@@ -39,7 +39,7 @@ end
   and the old word's `len` stopped a program that passed a non-Block
   ("Fatal: len operand must be a block/list"); `=` alone would compare it
   and carry on. They keep that behaviour, in the same order, for O(1). }
-#block_eq ( b1:Block b2:Block -- equal:Int )
+#block_eq ( b1:Block b2:Block -- equal:Bool )
   b1 block_len drop b2 block_len drop b1 b2 =
 end
 
@@ -90,7 +90,7 @@ end
 { ---- assert: stop with a message when an invariant fails. `abort` ---- }
 { ---- prints msg to stderr and exits nonzero; a true flag costs one ---- }
 { ---- test. For looking at a value while debugging, see `trace`.   ---- }
-#assert ( ok:Int msg:Block --  )
+#assert ( ok:Bool msg:Block --  )
   ok cond [ ] else [ msg abort ]
 end
 { ---- Test helpers, for #test_ words run by `scroogec_fast --test`: each     ---- }
@@ -106,8 +106,8 @@ end
 end
 { ---- v1.99: a Block whose elements are all printable characters is text ---- }
 { ---- and shows in quotes; any other Block shows its elements (argon-1).  ---- }
-#ex_is_text ( block:Block -- text:Int )
-  1 block [fold| i acc c _ | acc c type_of 0 = and_then [ c 32 >= c 126 <= and ] and ]
+#ex_is_text ( block:Block -- text:Bool )
+  true block [fold| i acc c _ | acc c type_of 0 = and_then [ c 32 >= c 126 <= and ] and ]
 end
 { v2.13: a Block inside a Block is printed with its elements, not as [..] }
 #ex_inner_step ( block:Block --  )
@@ -126,7 +126,7 @@ end
 #ex_num_step ( x:Unknown --  )
   x type_of 2 = cond [ x ex_block_step ] else [ x ex_scalar_step ]
 end
-#expect ( ok:Int msg:Block -- ok:Int )
+#expect ( ok:Bool msg:Block -- ok:Bool )
   call_place -> [ place ]
   ok cond [ ] else [ "  " ex_say_step place ex_place_step "expected: " ex_say_step msg ex_say_step 10 print_char ] ok
 end
@@ -145,7 +145,7 @@ end
 #ex_place_step ( place:Block -- )
   place block_len 0 > cond [ place ex_say_step ": " ex_say_step ] else [ ]
 end
-#expect_eq ( got:Unknown want:Unknown msg:Block -- ok:Int )
+#expect_eq ( got:Unknown want:Unknown msg:Block -- ok:Bool )
   call_place -> [ place ]
   got want = -> [ ok ]
     ok cond [ ] else [
@@ -153,7 +153,7 @@ end
       ", want " ex_say_step want ex_num_step 10 print_char
     ] ok
 end
-#expect_near ( got:Scalar want:Scalar tol:Scalar msg:Block -- ok:Int )
+#expect_near ( got:Scalar want:Scalar tol:Scalar msg:Block -- ok:Bool )
   call_place -> [ place ]
   got want - abs tol > not -> [ ok ]
     ok cond [ ] else [

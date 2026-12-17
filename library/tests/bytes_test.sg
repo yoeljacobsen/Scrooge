@@ -2,7 +2,7 @@
 use "bytes"
 use "util"
 
-#test_find_count ( -- ok:Int )
+#test_find_count ( -- ok:Bool )
   "ab,cd,,e" bytes_from_block -> [ d ]
   d 0 :start 8 :stop 44 :ch bytes_find 2 "first comma" expect_eq
   d 3 :start 8 :stop 44 :ch bytes_find 5 "next comma" expect_eq and
@@ -10,7 +10,7 @@ use "util"
   d 0 :start 8 :stop 44 :ch bytes_count 3 "three commas" expect_eq and
   d 4 :start 4 :stop 44 :ch bytes_count 0 "empty range" expect_eq and
 end
-#test_lines ( -- ok:Int )
+#test_lines ( -- ok:Bool )
   "one\ntwo\n\nlast" bytes_from_block -> [ d ]
   d bytes_len -> [ n ]
   d 0 n bytes_line_end 3 "first line" expect_eq
@@ -19,13 +19,13 @@ end
   d 9 n bytes_line_end n "last line has no newline" expect_eq and
   d 0 :start n :stop 10 :ch bytes_count 3 "three newlines" expect_eq and
 end
-#test_space ( -- ok:Int )
+#test_space ( -- ok:Bool )
   " \t\n x" bytes_from_block -> [ d ]
   d 0 5 bytes_skip_space 4 "skips blanks" expect_eq
   d 4 5 bytes_skip_space 4 "stays on x" expect_eq and
   d 0 3 bytes_skip_space 3 "all blank gives stop" expect_eq and
 end
-#test_ints ( -- ok:Int )
+#test_ints ( -- ok:Bool )
   "x=-42,17 9" bytes_from_block -> [ d ]
   d 2 10 bytes_scan_int -> [ v n okk ]
   v -42 "negative" expect_eq n 5 "next after digits" expect_eq and okk 1 "ok" expect_eq and
@@ -40,7 +40,7 @@ end
   d 2 1 bytes_to_int -> [ v6 ok6 ]
   ok6 0 "bare minus" expect_eq and
 end
-#test_cmp ( -- ok:Int )
+#test_cmp ( -- ok:Bool )
   "apple,apply,app" bytes_from_block -> [ d ]
   d :left 0 :lstart 5 :lcount d :right 6 :rstart 5 :rcount bytes_cmp -1 "apple before apply" expect_eq
   d :left 6 :lstart 5 :lcount d :right 0 :rstart 5 :rcount bytes_cmp 1 "apply after apple" expect_eq and
@@ -50,7 +50,7 @@ end
   d 0 :start 5 :count "apply" bytes_eq_block 0 "differs" expect_eq and
   d 0 :start 3 :count "apple" bytes_eq_block 0 "length differs" expect_eq and
 end
-#test_put_numbers ( -- ok:Int )
+#test_put_numbers ( -- ok:Bool )
   12 bytes_new -> [ d ]
   d 0 4660 bytes_put_le16 d 2 4660 bytes_put_be16 d 4 305419896 bytes_put_le32 d 8 305419896 bytes_put_be32
   d 0 bytes_le16 4660 "le16 reads what put_le16 wrote" expect_eq

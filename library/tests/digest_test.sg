@@ -4,7 +4,7 @@ use "util"
 
 #bytes_of ( str:Block -- data:Bytes ) str bytes_from_block end
 
-#test_md5_vectors ( -- ok:Int )
+#test_md5_vectors ( -- ok:Bool )
   "" md5_str_hex "d41d8cd98f00b204e9800998ecf8427e" "md5 of 0 characters" expect_eq
   "a" md5_str_hex "0cc175b9c0f1b6a831c399e269772661" "md5 of 1 characters" expect_eq and
   "abc" md5_str_hex "900150983cd24fb0d6963f7d28e17f72" "md5 of 3 characters" expect_eq and
@@ -12,35 +12,35 @@ use "util"
   "abcdefghijklmnopqrstuvwxyz" md5_str_hex "c3fcd3d76192e4007dfb496cca67e13b" "md5 of 26 characters" expect_eq and
   "12345678901234567890123456789012345678901234567890123456789012345678901234567890" md5_str_hex "57edf4a22be3c955ac49da2e2107b67a" "md5 of 80 characters" expect_eq and
 end
-#test_md5_boundaries ( -- ok:Int )
-  1 1 70 [for| n ok |
+#test_md5_boundaries ( -- ok:Bool )
+  true 1 70 [for| n ok |
     n bytes_new -> [ d ] n [times| i | d i 97 bytes_set ]
     ok d 0 n md5_hex d 0 n bytes_to_block md5_str_hex = and
-  ] 1 "md5_hex and md5_str_hex agree for 1..69 bytes" expect_eq
+  ] true "md5_hex and md5_str_hex agree for 1..69 bytes" expect_eq
   55 bytes_new -> [ d55 ] 55 [times| i | d55 i 97 bytes_set ] d55 0 55 md5_hex "ef1772b6dff9a122358552954ad0df65" "md5 of 55 a" expect_eq and
   56 bytes_new -> [ d56 ] 56 [times| i | d56 i 97 bytes_set ] d56 0 56 md5_hex "3b0c8ac703f828b04c6c197006d17218" "md5 of 56 a" expect_eq and
   63 bytes_new -> [ d63 ] 63 [times| i | d63 i 97 bytes_set ] d63 0 63 md5_hex "b06521f39153d618550606be297466d5" "md5 of 63 a" expect_eq and
   64 bytes_new -> [ d64 ] 64 [times| i | d64 i 97 bytes_set ] d64 0 64 md5_hex "014842d480b571495a4a0363793f7367" "md5 of 64 a" expect_eq and
   65 bytes_new -> [ d65 ] 65 [times| i | d65 i 97 bytes_set ] d65 0 65 md5_hex "c743a45e0d2e6a95cb859adae0248435" "md5 of 65 a" expect_eq and
 end
-#test_md5_pieces ( -- ok:Int )
+#test_md5_pieces ( -- ok:Bool )
   md5_new -> [ md5 ] md5 "ab" md5_add_str md5 "c" bytes_of 0 :start 1 :count md5_add
   md5 md5_finish "900150983cd24fb0d6963f7d28e17f72" "abc in two pieces" expect_eq
   md5 md5_reset md5 "" md5_add_str md5 md5_finish "d41d8cd98f00b204e9800998ecf8427e" "reset gives the empty digest" expect_eq and
 end
-#test_crc32 ( -- ok:Int )
+#test_crc32 ( -- ok:Bool )
   "123456789" bytes_of 0 9 crc32 3421780262 "crc32 check value" expect_eq
   "The quick brown fox jumps over the lazy dog" bytes_of -> [ d ] d 0 43 crc32 1095738169 "crc32 fox" expect_eq and
   crc32_new -> [ crc ] crc d 0 :start 10 :count crc32_add crc d 10 :start 33 :count crc32_add crc crc32_value 1095738169 "crc32 in pieces" expect_eq and
   "" bytes_of 0 0 crc32 0 "crc32 of nothing" expect_eq and
 end
-#test_adler32 ( -- ok:Int )
+#test_adler32 ( -- ok:Bool )
   "Wikipedia" bytes_of 0 9 adler32 300286872 "adler32 Wikipedia" expect_eq
   "The quick brown fox jumps over the lazy dog" bytes_of -> [ d ] 1 :sum d 0 :start 10 :count adler32_update :sum d 10 :start 33 :count adler32_update 1541148634 "adler32 in pieces" expect_eq and
   100000 bytes_new -> [ big ] 100000 [times| i | big i i 251 \ bytes_set ] big 0 100000 adler32 2227939732 "adler32 of 100000 bytes" expect_eq and
   big 0 100000 crc32 3008608506 "crc32 of 100000 bytes" expect_eq and
 end
-#test_fnv1a ( -- ok:Int )
+#test_fnv1a ( -- ok:Bool )
   "" bytes_of 0 0 fnv1a -3750763034362895579 "fnv1a offset basis" expect_eq
   "a" bytes_of 0 1 fnv1a -5808556873153909620 "fnv1a a" expect_eq and
   "foobar" bytes_of 0 6 fnv1a -8821353812377114648 "fnv1a foobar" expect_eq and

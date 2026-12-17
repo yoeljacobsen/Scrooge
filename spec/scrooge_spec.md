@@ -618,40 +618,40 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
 - `util`:
   - `reverse ( block:Block -- reversed:Block )`: Reverses an immutable block.
   - `sum ( block:Block -- total:Unknown )`: Sums scalar elements.
-  - `contains ( block:Block target:Scalar -- flag:Int )`: 1 if target present, else 0.
+  - `contains ( block:Block target:Scalar -- flag:Bool )`: 1 if target present, else 0.
   - `filter_eq ( block:Block target:Int -- filtered:Block )`: Keeps elements equal to target (order preserved).
   - `index_of ( block:Block target:Scalar -- idx:Int )`: First index equal to target, or -1.
   - `concat ( b1:Block b2:Block -- joined:Block )`: Concatenates two blocks; empty-safe.
-  - `block_eq ( b1:Block b2:Block -- equal:Int )`: Checks element-by-element equality of two blocks.
+  - `block_eq ( b1:Block b2:Block -- equal:Bool )`: Checks element-by-element equality of two blocks.
   - `insert_sorted ( val:Unknown blk:Block -- result:Block )`: Inserts a value into an already-sorted block, preserving order.
   - `block_sort ( blk:Block -- sorted:Block )`: Performs stable sorting on a block.
-  - `assert ( ok:Int msg:Block -- )`: Stop the program with msg (via abort) unless ok is nonzero.
-  - `ex_is_text ( block:Block -- text:Int )`: 1 when every element of block is a printable character, so to_str shows it in quotes, else 0.
-  - `expect ( ok:Int msg:Block -- ok:Int )`: For #test_ words: ok passes through; when it is 0, prints `  expected: msg`.
+  - `assert ( ok:Bool msg:Block -- )`: Stop the program with msg (via abort) unless ok is nonzero.
+  - `ex_is_text ( block:Block -- text:Bool )`: 1 when every element of block is a printable character, so to_str shows it in quotes, else 0.
+  - `expect ( ok:Bool msg:Block -- ok:Bool )`: For #test_ words: ok passes through; when it is 0, prints `  expected: msg`.
   - `expect_stop ( msg:Block -- )`: The first thing in a #test_ word whose code must stop the program (comments may come before it): --test runs that test alone and passes it when the program stops with msg in its output or its error output.
-  - `expect_eq ( got:Unknown want:Unknown msg:Block -- ok:Int )`: For #test_ words: got = want (any values, as `=`); when not, prints msg with both values.
-  - `expect_near ( got:Scalar want:Scalar tol:Scalar msg:Block -- ok:Int )`: For #test_ words: |got - want| <= tol; when not, prints msg, both values and tol.
+  - `expect_eq ( got:Unknown want:Unknown msg:Block -- ok:Bool )`: For #test_ words: got = want (any values, as `=`); when not, prints msg with both values.
+  - `expect_near ( got:Scalar want:Scalar tol:Scalar msg:Block -- ok:Bool )`: For #test_ words: |got - want| <= tol; when not, prints msg, both values and tol.
 - `strings`: type StrBuf (a Ptr); StrBuf_of ( base:Ptr -- value:StrBuf ); StrBuf_raw ( value:StrBuf -- base:Ptr ).
   - `str_print ( str:Block -- )`: Prints a string (block of ASCII codes) to stdout.
-  - `is_digit ( ch:Int -- flag:Int )`: 1 if char code is 0-9, else 0.
-  - `is_space ( ch:Int -- flag:Int )`: 1 if char code is space, tab, newline, vertical tab, form feed or CR (32, 9 to 13; v2.26 added 11 and 12, as C isspace), else 0.
-  - `is_upper ( ch:Int -- flag:Int )`: 1 if char code is A-Z, else 0.
-  - `is_lower ( ch:Int -- flag:Int )`: 1 if char code is a-z, else 0.
-  - `is_alpha ( ch:Int -- flag:Int )`: 1 if char code is an ASCII letter (A-Z, a-z), else 0.
-  - `is_alnum ( ch:Int -- flag:Int )`: 1 if char code is an ASCII letter or digit, else 0.
-  - `is_ident_start ( ch:Int -- flag:Int )`: 1 if char code may start a name: a letter or _ (95), else 0.
-  - `is_ident_char ( ch:Int -- flag:Int )`: 1 if char code may continue a name: a letter, a digit or _, else 0.
-  - `is_print ( ch:Int -- flag:Int )`: 1 if char code is printable ASCII, 32 (space) to 126, else 0.
-  - `is_hex_digit ( ch:Int -- flag:Int )`: 1 if char code is 0-9, a-f or A-F, else 0.
-  - `hex_value ( ch:Int -- value:Int ok:Int )`: The value 0 to 15 of a hex digit, either case; ok=0 (value 0) for any other character.
+  - `is_digit ( ch:Int -- flag:Bool )`: 1 if char code is 0-9, else 0.
+  - `is_space ( ch:Int -- flag:Bool )`: 1 if char code is space, tab, newline, vertical tab, form feed or CR (32, 9 to 13; v2.26 added 11 and 12, as C isspace), else 0.
+  - `is_upper ( ch:Int -- flag:Bool )`: 1 if char code is A-Z, else 0.
+  - `is_lower ( ch:Int -- flag:Bool )`: 1 if char code is a-z, else 0.
+  - `is_alpha ( ch:Int -- flag:Bool )`: 1 if char code is an ASCII letter (A-Z, a-z), else 0.
+  - `is_alnum ( ch:Int -- flag:Bool )`: 1 if char code is an ASCII letter or digit, else 0.
+  - `is_ident_start ( ch:Int -- flag:Bool )`: 1 if char code may start a name: a letter or _ (95), else 0.
+  - `is_ident_char ( ch:Int -- flag:Bool )`: 1 if char code may continue a name: a letter, a digit or _, else 0.
+  - `is_print ( ch:Int -- flag:Bool )`: 1 if char code is printable ASCII, 32 (space) to 126, else 0.
+  - `is_hex_digit ( ch:Int -- flag:Bool )`: 1 if char code is 0-9, a-f or A-F, else 0.
+  - `hex_value ( ch:Int -- value:Int ok:Bool )`: The value 0 to 15 of a hex digit, either case; ok=0 (value 0) for any other character.
   - `hex_digit ( value:Int -- ch:Int )`: The lower-case hex digit (character code) of a value 0 to 15.
   - `int_to_str ( value:Int -- str:Block )`: Converts a signed integer to its digit-character block.
   - `int_to_str_pad ( value:Int width:Int -- str:Block )`: Decimal string zero-padded to width characters, the sign counted: -5 3 is -05.
   - `print_fixed ( value:Int decimals:Int -- )`: Print an integer as fixed point with decimals digits after the point: 12345 3 is 12.345.
   - `print_line ( value:Int -- )`: Prints an integer followed by a newline.
-  - `str_to_int ( chars:Block start:Int count:Int -- value:Int ok:Int )`: Signed decimal parse of the count elements from start (a start and a count, as every range is). ok=0 when that range is empty, is a bare '-', or holds anything but digits after an optional leading '-' ("12ab" is ok=0, not 12). Past 19 digits the value wraps silently: check the length first when that matters.
-  - `fs_matches_at ( hay:Block needle:Block index:Int nlen:Int -- match:Int )`: 1 if needle occurs in hay starting exactly at index.
-  - `find_sub ( hay:Block needle:Block start:Int -- pos:Int found:Int )`: First index >= from where needle occurs in hay; found=0 if absent.
+  - `str_to_int ( chars:Block start:Int count:Int -- value:Int ok:Bool )`: Signed decimal parse of the count elements from start (a start and a count, as every range is). ok=0 when that range is empty, is a bare '-', or holds anything but digits after an optional leading '-' ("12ab" is ok=0, not 12). Past 19 digits the value wraps silently: check the length first when that matters.
+  - `fs_matches_at ( hay:Block needle:Block index:Int nlen:Int -- match:Bool )`: 1 if needle occurs in hay starting exactly at index.
+  - `find_sub ( hay:Block needle:Block start:Int -- pos:Int found:Bool )`: First index >= from where needle occurs in hay; found=0 if absent.
   - `strbuf_new ( cap:Int -- buf:StrBuf )`: A string builder with room for cap characters; it grows by doubling.
   - `strbuf_len ( buf:StrBuf -- length:Int )`: The number of characters in the builder.
   - `strbuf_add_char ( buf:StrBuf ch:Int -- )`: Append one character code (0..255).
@@ -669,10 +669,10 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `str_split ( str:Block ch:Int -- parts:Block )`: The pieces of str between the separator ch, in order, empty ones included.
   - `str_to_lower ( text:Block -- lower:Block )`: text with A-Z made a-z; any other byte as it is (ASCII). O(n).
   - `str_to_upper ( text:Block -- upper:Block )`: text with a-z made A-Z; any other byte as it is (ASCII). O(n).
-  - `str_eq_nocase ( left:Block right:Block -- equal:Int )`: 1 when the two have the same letters, A-Z and a-z alike (SQL's COLLATE NOCASE), else 0.
+  - `str_eq_nocase ( left:Block right:Block -- equal:Bool )`: 1 when the two have the same letters, A-Z and a-z alike (SQL's COLLATE NOCASE), else 0.
   - `str_cmp_nocase ( left:Block right:Block -- order:Int )`: -1, 0 or 1 as sort_cmp gives for the lower-case forms: an order for text, case ignored.
-  - `str_starts_with ( text:Block prefix:Block -- flag:Int )`: 1 when text begins with prefix, else 0; an empty prefix begins every text.
-  - `str_ends_with ( text:Block suffix:Block -- flag:Int )`: 1 when text ends with suffix, else 0; an empty suffix ends every text.
+  - `str_starts_with ( text:Block prefix:Block -- flag:Bool )`: 1 when text begins with prefix, else 0; an empty prefix begins every text.
+  - `str_ends_with ( text:Block suffix:Block -- flag:Bool )`: 1 when text ends with suffix, else 0; an empty suffix ends every text.
   - `str_trim ( text:Block -- trimmed:Block )`: text without the spaces, tabs and line ends at either end (is_space).
 - `memory`:
   - `hclear ( ptr:Ptr start:Int size:Int -- )`: Set size cells from start to 0.
@@ -688,12 +688,12 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `nth_or_default ( arr:Block idx:Int default:Unknown -- val:Unknown )`: Safely indexes array with default fallback.
 - `bitset`:
   - `bs_add ( set:Int index:Int -- set:Int )`: Sets bit index.
-  - `bs_test ( set:Int index:Int -- present:Int )`: 1 if bit index is set, else 0.
+  - `bs_test ( set:Int index:Int -- present:Bool )`: 1 if bit index is set, else 0.
   - `bs_union ( left:Int right:Int -- result:Int )`: Bitwise OR.
   - `bs_inter ( left:Int right:Int -- result:Int )`: Bitwise AND.
   - `bs_minus ( left:Int right:Int -- result:Int )`: left with right's bits cleared.
   - `bs_count ( set:Int -- count:Int )`: Number of members (set bits) of the set.
-  - `bs_first ( set:Int -- index:Int found:Int )`: Lowest set bit; found=0 if set is empty.
+  - `bs_first ( set:Int -- index:Int found:Bool )`: Lowest set bit; found=0 if set is empty.
 - `list`:
   - `lst_make ( initial_capacity:Int -- ptr:Ptr )`: A new growable list with room for initial_capacity elements before it grows.
   - `lst_get ( ptr:Ptr idx:Int -- val:Unknown )`: The element at index idx (0-based).
@@ -701,13 +701,13 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `lst_new_cap ( old_cap:Int -- new_cap:Int )`: Doubles a capacity (or 1 if 0).
   - `lst_grow ( ptr:Ptr -- )`: Reallocates the list's backing storage at double capacity, copying existing elements.
   - `lst_push ( ptr:Ptr val:Unknown -- )`: Grows the list (doubling capacity) when full; never silently drops.
-  - `lst_try_push ( ptr:Ptr val:Unknown -- ok:Int )`: Does not grow; returns 0 when full instead of pushing.
+  - `lst_try_push ( ptr:Ptr val:Unknown -- ok:Bool )`: Does not grow; returns 0 when full instead of pushing.
 - `map`: type IntMap (a Ptr); IntMap_of ( base:Ptr -- value:IntMap ); IntMap_raw ( value:IntMap -- base:Ptr ).
   - `map_make ( buckets_size:Int -- table:IntMap )`: A new map from Scalar keys to values with buckets_size buckets (one key per bucket; see map_set).
   - `map_hash ( key:Int buckets_size:Int -- bucket_idx:Int )`: Computes the bucket index for a key.
-  - `map_find ( table:IntMap key:Int -- val:Unknown found:Int )`: Looks up a key; found=0 (val=0) rather than a sentinel when absent.
+  - `map_find ( table:IntMap key:Int -- val:Unknown found:Bool )`: Looks up a key; found=0 (val=0) rather than a sentinel when absent.
   - `map_get ( table:IntMap key:Int -- val:Unknown )`: Aborts when the key is absent; use map_find if absence is expected.
-  - `map_set ( table:IntMap key:Int val:Unknown -- ok:Int )`: ok=0 if the write would clobber a different existing key at that bucket.
+  - `map_set ( table:IntMap key:Int val:Unknown -- ok:Bool )`: ok=0 if the write would clobber a different existing key at that bucket.
 - `record`:
   - `rec_make ( size:Int -- ptr:Ptr )`: Allocate a record of size cells (all 0); fields are addressed by offset.
   - `rec_get ( ptr:Ptr field_offset:Int -- val:Unknown )`: Read the field at field_offset.
@@ -719,26 +719,26 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `f_stdin ( -- fh:File )`: The pre-opened standard input handle.
   - `f_stdout ( -- fh:File )`: The pre-opened standard output handle.
   - `f_stderr ( -- fh:File )`: The pre-opened standard error handle.
-  - `f_open_read ( path:Block -- fh:File ok:Int )`: Opens a path for reading; ok=0 if it could not be opened.
-  - `f_open_write ( path:Block -- fh:File ok:Int )`: Opens a path for writing, truncating it; ok=0 if it could not be opened.
-  - `f_open_append ( path:Block -- fh:File ok:Int )`: Opens a path for appending; ok=0 if it could not be opened.
-  - `f_write_line ( fh:File str:Block -- ok:Int )`: Writes a whole string followed by a newline; ok=0 if either write fell short.
+  - `f_open_read ( path:Block -- fh:File ok:Bool )`: Opens a path for reading; ok=0 if it could not be opened.
+  - `f_open_write ( path:Block -- fh:File ok:Bool )`: Opens a path for writing, truncating it; ok=0 if it could not be opened.
+  - `f_open_append ( path:Block -- fh:File ok:Bool )`: Opens a path for appending; ok=0 if it could not be opened.
+  - `f_write_line ( fh:File str:Block -- ok:Bool )`: Writes a whole string followed by a newline; ok=0 if either write fell short.
   - `f_chunk ( -- size:Int )`: Default read chunk size in characters, for a caller driving its own fread loop.
   - `f_next_chunk ( size:Int -- size:Int )`: Chunk growth policy: doubles, capped, so a whole-file read stays linear.
   - `f_read_all ( fh:File -- str:Block )`: Reads to end of input in geometrically growing chunks; one Block slot per character.
   - `f_read_all_bytes ( fh:File -- data:Bytes count:Int )`: Reads fh to its end into Bytes, one byte per element (f_read_all's Block takes 8): the array, trimmed to count. `f_stdin f_read_all_bytes` reads standard input.
-  - `f_read_bytes ( path:Block -- data:Bytes count:Int ok:Int )`: The whole file at path as Bytes and its length; ok=0 (an empty array) if it could not be opened.
+  - `f_read_bytes ( path:Block -- data:Bytes count:Int ok:Bool )`: The whole file at path as Bytes and its length; ok=0 (an empty array) if it could not be opened.
   - `f_fail ( message:Block -- )`: Writes the message and a newline to stderr and stops the program with exit status 1.
-  - `f_read_file ( path:Block -- str:Block ok:Int )`: Opens, reads to end, closes; ok=0 (with an empty result) if the open or close failed.
-  - `f_write_file ( path:Block str:Block -- ok:Int )`: Opens truncating, writes, closes; ok=0 if any step failed.
-  - `f_append_file ( path:Block str:Block -- ok:Int )`: Opens for append, writes, closes; ok=0 if any step failed.
+  - `f_read_file ( path:Block -- str:Block ok:Bool )`: Opens, reads to end, closes; ok=0 (with an empty result) if the open or close failed.
+  - `f_write_file ( path:Block str:Block -- ok:Bool )`: Opens truncating, writes, closes; ok=0 if any step failed.
+  - `f_append_file ( path:Block str:Block -- ok:Bool )`: Opens for append, writes, closes; ok=0 if any step failed.
   - `f_expand_home ( path:Block -- path:Block )`: A leading ~/ (or a lone ~) replaced by $HOME; any other path, or an unset HOME, unchanged.
 - `args`:
   - `arg_prog ( -- name:Block )`: The program as invoked, i.e. `0 argv`.
   - `arg_or ( index:Int default:Block -- arg:Block )`: The command-line argument at a C index, or default when there is none; removes the ok flag from the call site.
   - `arg_tail ( -- args:Block )`: Every command-line argument except the program name, in order, as a Block of Blocks (flags and their values included).
-  - `arg_find ( name:Block -- index:Int found:Int )`: C index of the first argument equal to name, searching from 1; found=0 when absent.
-  - `arg_flag ( name:Block -- found:Int )`: 1 when the flag appears among the command-line arguments, else 0.
+  - `arg_find ( name:Block -- index:Int found:Bool )`: C index of the first argument equal to name, searching from 1; found=0 when absent.
+  - `arg_flag ( name:Block -- found:Bool )`: 1 when the flag appears among the command-line arguments, else 0.
   - `arg_value_or ( name:Block default:Block -- value:Block )`: The command-line argument after the flag, as text; default when the flag is absent or last.
   - `arg_int_or ( name:Block default:Int -- value:Int )`: The command-line argument after the flag as an Int (optional -, digits only); default when absent or not an integer.
   - `arg_float_or ( name:Block default:Float -- value:Float )`: The command-line argument after the flag as a Float ([-]digits[.digits], e.g. -lr 0.02); default when the flag is absent or its value is not a plain decimal.
@@ -757,10 +757,10 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `vec_from_block ( block:Block -- vec:Vec )`: A Vec holding the elements of block, in order.
   - `vec_to_block ( vec:Vec -- block:Block )`: The values as a Block, in order.
   - `vec_sort ( vec:Vec -- )`: Sorts the values ascending as hsort orders them (numbers by value, strings and rows element by element), stably. A Ptr value (a Vec, a Dict, hnull) stops the program: sort rows as Blocks or #struct values, and turn a NULL into a number first.
-  - `sort_by ( ptr:Ptr start:Int count:Int less:Word(Unknown,Unknown--Int) -- )`: Sorts the n cells of p from off, stably, in the order of the word passed: less ( a b -- f ) is 1 when a must come before b and 0 otherwise, equal elements included (a flag, not a -1/0/1 comparison: `sort_cmp 0 <` is one; any other value stops the program, since v2.32). `p 0 n 'by_age sort_by`.
-  - `vec_sort_by ( v:Vec less:Word(Unknown,Unknown--Int) -- )`: Sorts the Vec as sort_by does: `v 'by_age vec_sort_by`.
-  - `sort_by_ctx ( ptr:Ptr start:Int count:Int ctx:c less:Word(c,Unknown,Unknown--Int) -- )`: sort_by with a context value the order needs (an ORDER BY's terms): less ( ctx a b -- f ) is 1 when a must come before b and 0 otherwise (a flag, not a -1/0/1 comparison; any other value stops the program, since v2.32). Stable (v2.01).
-  - `vec_sort_by_ctx ( vec:Vec ctx:c less:Word(c,Unknown,Unknown--Int) -- )`: Sorts the Vec in place, stable (equal elements keep their order): `rows terms 'row_before vec_sort_by_ctx`, with #row_before ( terms left right -- f ), which takes the context first and returns a flag, nonzero when left must come before right (not -1/0/1; for equal elements return 0).
+  - `sort_by ( ptr:Ptr start:Int count:Int less:Word(Unknown,Unknown--Bool) -- )`: Sorts the n cells of p from off, stably, in the order of the word passed: less ( a b -- f ) is 1 when a must come before b and 0 otherwise, equal elements included (a flag, not a -1/0/1 comparison: `sort_cmp 0 <` is one; any other value stops the program, since v2.32). `p 0 n 'by_age sort_by`.
+  - `vec_sort_by ( v:Vec less:Word(Unknown,Unknown--Bool) -- )`: Sorts the Vec as sort_by does: `v 'by_age vec_sort_by`.
+  - `sort_by_ctx ( ptr:Ptr start:Int count:Int ctx:c less:Word(c,Unknown,Unknown--Bool) -- )`: sort_by with a context value the order needs (an ORDER BY's terms): less ( ctx a b -- f ) is 1 when a must come before b and 0 otherwise (a flag, not a -1/0/1 comparison; any other value stops the program, since v2.32). Stable (v2.01).
+  - `vec_sort_by_ctx ( vec:Vec ctx:c less:Word(c,Unknown,Unknown--Bool) -- )`: Sorts the Vec in place, stable (equal elements keep their order): `rows terms 'row_before vec_sort_by_ctx`, with #row_before ( terms left right -- f ), which takes the context first and returns a flag, nonzero when left must come before right (not -1/0/1; for equal elements return 0).
 - `numeric`:
   - `vec_dot ( left:Ptr loff:Int right:Ptr roff:Int count:Int -- sum:Float )`: The dot product of left[loff..loff+count) and right[roff..roff+count), as a float.
   - `vec_axpy ( dst:Ptr doff:Int src:Ptr soff:Int count:Int scale:Scalar -- )`: dst[doff+k] += scale * src[soff+k] for k < count.
@@ -773,7 +773,7 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `vec_le32 ( ptr:Ptr index:Int -- value:Int )`: The little-endian signed 32-bit integer in the four byte cells ptr[index..index+4).
 - `procinfo`:
   - `proc_line_num ( line:Block start:Int -- value:Int )`: The number in a /proc status line from index start on: digits only, other characters skipped.
-  - `proc_status_kb ( key:Block -- kb:Int ok:Int )`: The value of a /proc/self/status field such as "VmRSS:" (kB); ok=0 when absent.
+  - `proc_status_kb ( key:Block -- kb:Int ok:Bool )`: The value of a /proc/self/status field such as "VmRSS:" (kB); ok=0 when absent.
   - `proc_peak_kb ( -- kb:Int )`: Peak resident memory so far (VmHWM) in kB: the figure to report, not VmPeak.
   - `proc_rss_kb ( -- kb:Int )`: Resident memory now (VmRSS) in kB.
 - `dict`: type Dict (a Ptr); Dict_of ( base:Ptr -- value:Dict ); Dict_raw ( value:Dict -- base:Ptr ).
@@ -782,13 +782,13 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `dict_cap ( dict:Dict -- capacity:Int )`: The number of slots, for visiting them with dict_slot.
   - `dict_hash ( key:Unknown -- hash:Int )`: The hash of an integer, string or Block key (a Block's elements are hashed in turn); stops the program for a float or a Ptr key.
   - `dict_set ( dict:Dict key:Unknown value:Unknown -- )`: Stores value at key, replacing any value there. A key is an Int, a string or another Block (a #struct), compared by value; a Bytes, Ints, Floats, Vec, Dict, Float or File key is a TypeError (since v2.17): make Bytes a string with bytes_to_block.
-  - `dict_find ( dict:Dict key:Unknown -- value:Unknown found:Int )`: The value at key and 1, or 0 0 when key is absent.
+  - `dict_find ( dict:Dict key:Unknown -- value:Unknown found:Bool )`: The value at key and 1, or 0 0 when key is absent.
   - `dict_get ( dict:Dict key:Unknown -- value:Unknown )`: The value at key; stops the program when key is absent (use dict_find or dict_get_or when it may be).
   - `dict_get_or ( dict:Dict key:Unknown default:Unknown -- value:Unknown )`: The value at key, or default when key is absent.
-  - `dict_has ( dict:Dict key:Unknown -- flag:Int )`: 1 when key is a key of the Dict.
+  - `dict_has ( dict:Dict key:Unknown -- flag:Bool )`: 1 when key is a key of the Dict.
   - `dict_add ( dict:Dict key:Unknown amount:Int -- )`: Adds amount to the number stored at key (0 when absent): counting.
-  - `dict_del ( dict:Dict key:Unknown -- found:Int )`: Removes key; 1 if it was there.
-  - `dict_slot ( dict:Dict index:Int -- key:Unknown value:Unknown live:Int )`: Slot index (0 <= index < dict_cap): its key, value and 1 when it holds one, else 0 0 0. `d dict_cap [times| i | d i dict_slot -> [ k v live ] live when [ ... ] ]`.
+  - `dict_del ( dict:Dict key:Unknown -- found:Bool )`: Removes key; 1 if it was there.
+  - `dict_slot ( dict:Dict index:Int -- key:Unknown value:Unknown live:Bool )`: Slot index (0 <= index < dict_cap): its key, value and 1 when it holds one, else 0 0 0. `d dict_cap [times| i | d i dict_slot -> [ k v live ] live when [ ... ] ]`.
   - `dict_keys ( dict:Dict -- keys:Block )`: Every key as a Block, in slot order (no particular order).
 - `bitread`: type BitIn (a Ptr); BitIn_of ( base:Ptr -- value:BitIn ); BitIn_raw ( value:BitIn -- base:Ptr ).
   - `br_from_bytes ( array:Bytes start:Int count:Int -- br:BitIn )`: A bit reader over the count bytes of a from start (the Bytes is not copied).
@@ -797,8 +797,8 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `br_drop ( br:BitIn count:Int -- )`: Consumes count bits; past the end the missing bits read as 0 and br_over becomes 1.
   - `br_get ( br:BitIn count:Int -- bits:Int )`: The next count bits (0 to 32) as an Int, consumed: the first bit read is bit 0 (DEFLATE order). Past the end: 0 bits and br_over is 1.
   - `br_align ( br:BitIn -- )`: Skips to the next byte boundary.
-  - `br_over ( br:BitIn -- flag:Int )`: 1 when a read went past the end of the source (check it after a header or a block).
-  - `br_at_end ( br:BitIn -- flag:Int )`: 1 when no bit is left.
+  - `br_over ( br:BitIn -- flag:Bool )`: 1 when a read went past the end of the source (check it after a header or a block).
+  - `br_at_end ( br:BitIn -- flag:Bool )`: 1 when no bit is left.
   - `br_pos ( br:BitIn -- position:Int )`: The whole bytes of the source consumed so far.
   - `br_bytes ( br:BitIn dst:Bytes off:Int count:Int -- got:Int )`: From the next byte boundary, up to count bytes into dst at off (a stored block, a trailer); got is less than count at the end of the source.
   - `br_rev ( bits:Int count:Int -- reversed:Int )`: The low count bits of bits in reverse order (a Huffman code packed from its top bit).
@@ -816,10 +816,10 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `bytes_count ( data:Bytes start:Int stop:Int ch:Int -- total:Int )`: How many bytes in [start, stop) are ch (with 10, the number of newlines).
   - `bytes_line_end ( data:Bytes start:Int stop:Int -- at:Int )`: The index of the newline ending the line that starts at start, or stop; the next line starts one after it (a CR before it is not removed).
   - `bytes_skip_space ( data:Bytes start:Int stop:Int -- at:Int )`: The first index from start that is not a space, tab or line end (32, 9 to 13, as is_space), or stop.
-  - `bytes_scan_int ( data:Bytes start:Int stop:Int -- value:Int next:Int ok:Int )`: A signed decimal integer where it stands at start (optional '-', then digits up to stop or a non-digit): its value, the index after it, ok=0 (0, start) when there is no digit. No overflow check.
-  - `bytes_to_int ( data:Bytes start:Int count:Int -- value:Int ok:Int )`: The count bytes from start as a signed decimal integer, as str_to_int reads a string: ok=0 when the range is empty, a bare '-', or holds anything but digits after an optional '-'.
+  - `bytes_scan_int ( data:Bytes start:Int stop:Int -- value:Int next:Int ok:Bool )`: A signed decimal integer where it stands at start (optional '-', then digits up to stop or a non-digit): its value, the index after it, ok=0 (0, start) when there is no digit. No overflow check.
+  - `bytes_to_int ( data:Bytes start:Int count:Int -- value:Int ok:Bool )`: The count bytes from start as a signed decimal integer, as str_to_int reads a string: ok=0 when the range is empty, a bare '-', or holds anything but digits after an optional '-'.
   - `bytes_cmp ( left:Bytes lstart:Int lcount:Int right:Bytes rstart:Int rcount:Int -- order:Int )`: -1, 0 or 1 as left[lstart, lstart+lcount) sorts before, equal to or after right[rstart, rstart+rcount): byte by byte, a prefix first (a C memcmp with lengths).
-  - `bytes_eq_block ( data:Bytes start:Int count:Int str:Block -- flag:Int )`: 1 when the count bytes from start are the characters of the string str (a field against a keyword), else 0.
+  - `bytes_eq_block ( data:Bytes start:Int count:Int str:Block -- flag:Bool )`: 1 when the count bytes from start are the characters of the string str (a field against a keyword), else 0.
   - `bytes_put_le16 ( array:Bytes index:Int value:Int -- )`: Writes value's low 16 bits at array[index..index+2), low byte first (what bytes_le16 reads).
   - `bytes_put_be16 ( array:Bytes index:Int value:Int -- )`: Writes value's low 16 bits at array[index..index+2), high byte first (what bytes_be16 reads).
   - `bytes_put_le32 ( array:Bytes index:Int value:Int -- )`: Writes value's low 32 bits at array[index..index+4), low byte first (what bytes_le32 reads).

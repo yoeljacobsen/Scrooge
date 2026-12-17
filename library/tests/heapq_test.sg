@@ -2,7 +2,7 @@
 use "heapq"
 use "util"
 
-#test_heap_order ( -- ok:Int )
+#test_heap_order ( -- ok:Bool )
   2 heap_new -> [ heap ]
   heap 5 heap_push heap 3 heap_push heap 8 heap_push heap 1 heap_push heap 3 heap_push heap -2 heap_push
   heap heap_len 6 "six values (grew past 2)" expect_eq
@@ -13,13 +13,13 @@ use "util"
   heap heap_len 0 "empty" expect_eq and
   heap 7 heap_push heap heap_clear heap heap_len 0 "clear empties it" expect_eq and
 end
-#test_heap_sorts ( -- ok:Int )
+#test_heap_sorts ( -- ok:Bool )
   16 heap_new -> [ heap ]
   1000 [times| i | heap i 7919 * 1009 \ heap_push ]
-  -1 1 1000 [times| i last ok | heap heap_pop -> [ v ] v ok v last >= and ] -> [ last ok ]
-  ok 1 "1000 values come out in order" expect_eq
+  -1 true 1000 [times| i last ok | heap heap_pop -> [ v ] v ok v last >= and ] -> [ last ok ]
+  ok true "1000 values come out in order" expect_eq
 end
-#test_pq_ties ( -- ok:Int )
+#test_pq_ties ( -- ok:Bool )
   pq_new_small -> [ pq ]
   pq 5 50 pq_push pq 1 10 pq_push pq 5 51 pq_push pq 1 11 pq_push pq 5 52 pq_push
   pq pq_peek -> [ p0 v0 ]
@@ -32,4 +32,4 @@ end
   pq pq_len 0 "empty" expect_eq and
 end
 #pq_new_small ( -- pq:Pq ) 1 pq_new end
-#test_heap_empty_stops ( -- ok:Int ) "heap_pop: the heap is empty" expect_stop 1 heap_new heap_pop drop 1 end
+#test_heap_empty_stops ( -- ok:Bool ) "heap_pop: the heap is empty" expect_stop 1 heap_new heap_pop drop true end

@@ -29,11 +29,11 @@ end
   br
 end
 
-{ 1 when a byte is ready in the buffer, reading the file when it is empty }
-#_br_more ( br:BitIn -- ok:Int )
+{ true when a byte is ready in the buffer, reading the file when it is empty }
+#_br_more ( br:BitIn -- ok:Bool )
   br BitIn_raw -> [ h ]
-  h 1 hread h 2 hread < cond [ 1 ] else [
-    h 5 hread 0 = cond [ 0 ] else [
+  h 1 hread h 2 hread < cond [ true ] else [
+    h 5 hread 0 = cond [ false ] else [
       h 8 hread :fh h 0 hread :array 0 :start h 0 hread bytes_len :count bytes_read -> [ got ]
       h 1 0 hwrite
       h 2 got 0 max hwrite
@@ -82,10 +82,10 @@ end
 #br_align ( br:BitIn -- ) br br BitIn_raw 4 hread 8 \ br_drop end
 
 { 1 when a read went past the end of the source }
-#br_over ( br:BitIn -- flag:Int ) br BitIn_raw 6 hread end
+#br_over ( br:BitIn -- flag:Bool ) br BitIn_raw 6 hread end
 
 { 1 when no bit is left }
-#br_at_end ( br:BitIn -- flag:Int ) br BitIn_raw 4 hread 0 = br _br_more not and end
+#br_at_end ( br:BitIn -- flag:Bool ) br BitIn_raw 4 hread 0 = br _br_more not and end
 
 { the bytes of the source consumed so far (whole bytes; the bits read }
 { ahead are not counted) }

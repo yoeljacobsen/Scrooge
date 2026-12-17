@@ -21,7 +21,7 @@ end
   \ 2 *
 end
 
-#map_find ( table:IntMap key:Int -- val:Unknown found:Int )
+#map_find ( table:IntMap key:Int -- val:Unknown found:Bool )
   table IntMap_raw 1 hread
   key
   key table IntMap_raw 0 hread map_hash
@@ -29,10 +29,10 @@ end
     data_ptr bucket_idx hread key =
     cond [
       data_ptr bucket_idx 1 + hread
-      1
+      true
     ] else [
       0
-      0
+      false
     ]
 end
 
@@ -55,7 +55,7 @@ end
 { an unrelated existing key is the closest analogue this structure has to }
 { "the table is full" -- the alternative (silently overwriting) would }
 { corrupt the other key's entry with no signal to the caller. }
-#map_set ( table:IntMap key:Int val:Unknown -- ok:Int )
+#map_set ( table:IntMap key:Int val:Unknown -- ok:Bool )
   val
   table IntMap_raw 1 hread
   key
@@ -71,6 +71,6 @@ end
   cond [
     data_ptr bucket_idx key hwrite
     data_ptr bucket_idx 1 + val hwrite
-    1
-  ] else [ 0 ]
+    true
+  ] else [ false ]
 end

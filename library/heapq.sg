@@ -24,7 +24,7 @@ end
 #_pq_val ( core:Ptr -- val:Ints ) core 2 hread end
 #_pq_len ( core:Ptr -- length:Int ) core 3 hread end
 { whether the entry at here sorts before the one at there }
-#_pq_before ( core:Ptr here:Int there:Int -- flag:Int )
+#_pq_before ( core:Ptr here:Int there:Int -- flag:Bool )
   core _pq_pri -> [ pri ]
   pri here ints_get pri there ints_get < pri here ints_get pri there ints_get = and_then [
     core _pq_ord here ints_get core _pq_ord there ints_get < ] or

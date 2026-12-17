@@ -20,45 +20,45 @@ end
 end
 
 { ---- Character predicates (fixed comparisons; return 1/0) ---- }
-#is_digit ( ch:Int -- flag:Int )
+#is_digit ( ch:Int -- flag:Bool )
   ch 47 > ch 58 < and
 end
-#is_space ( ch:Int -- flag:Int )
+#is_space ( ch:Int -- flag:Bool )
   ch 32 = ch 9 >= ch 13 <= and or
 end
-#is_upper ( ch:Int -- flag:Int )
+#is_upper ( ch:Int -- flag:Bool )
   ch 64 > ch 91 < and
 end
-#is_lower ( ch:Int -- flag:Int )
+#is_lower ( ch:Int -- flag:Bool )
   ch 96 > ch 123 < and
 end
 { v2.26: the classes 40 of 162 programs wrote for themselves (ASCII) }
-#is_alpha ( ch:Int -- flag:Int )
+#is_alpha ( ch:Int -- flag:Bool )
   ch is_upper ch is_lower or
 end
-#is_alnum ( ch:Int -- flag:Int )
+#is_alnum ( ch:Int -- flag:Bool )
   ch is_alpha ch is_digit or
 end
 { a character that may start a name: a letter or _ }
-#is_ident_start ( ch:Int -- flag:Int )
+#is_ident_start ( ch:Int -- flag:Bool )
   ch is_alpha ch 95 = or
 end
 { a character that may continue a name: a letter, a digit or _ }
-#is_ident_char ( ch:Int -- flag:Int )
+#is_ident_char ( ch:Int -- flag:Bool )
   ch is_alnum ch 95 = or
 end
 { a printable ASCII character, 32 (space) to 126 }
-#is_print ( ch:Int -- flag:Int )
+#is_print ( ch:Int -- flag:Bool )
   ch 31 > ch 127 < and
 end
-#is_hex_digit ( ch:Int -- flag:Int )
+#is_hex_digit ( ch:Int -- flag:Bool )
   ch is_digit ch 96 > ch 103 < and or ch 64 > ch 71 < and or
 end
-{ the value 0 .. 15 of a hex digit, either case; ok=0 (value 0) for any other character }
-#hex_value ( ch:Int -- value:Int ok:Int )
-  ch is_digit cond [ ch 48 - 1 ] else [
-  ch 96 > ch 103 < and cond [ ch 87 - 1 ] else [
-  ch 64 > ch 71 < and cond [ ch 55 - 1 ] else [ 0 0 ] ] ]
+{ the value 0 .. 15 of a hex digit, either case; ok false (value 0) for any other character }
+#hex_value ( ch:Int -- value:Int ok:Bool )
+  ch is_digit cond [ ch 48 - true ] else [
+  ch 96 > ch 103 < and cond [ ch 87 - true ] else [
+  ch 64 > ch 71 < and cond [ ch 55 - true ] else [ 0 false ] ] ]
 end
 { the lower-case hex digit of a value 0 .. 15 }
 #hex_digit ( value:Int -- ch:Int )
@@ -89,7 +89,7 @@ end
   str block_len neg + width < cond [ str 48 cons neg width itsp_pad_loop ] else [ str ]
 end
 #int_to_str_pad ( value:Int width:Int -- str:Block )
-  value _its_digits value 0 < width itsp_pad_loop value 0 < cond [ 45 cons ]
+  value _its_digits value 0 < bool_to_int width itsp_pad_loop value 0 < cond [ 45 cons ]
 end
 { print_fixed prints an integer as a fixed-point number with `decimals`
   digits after the point: 12345 3 print_fixed is 12.345, -5 2 is -0.05,
@@ -116,17 +116,17 @@ end
 { ---- String -> integer (multi-digit, signed, found-flag rather than a  ---- }
 { ---- sentinel). ok=0 for an empty range or any non-digit character in  ---- }
 { ---- the range other than a single optional leading '-'.              ---- }
-#s2i_step ( chars:Block idx:Int stop:Int acc:Int ok:Int -- chars:Block idx:Int stop:Int acc:Int ok:Int )
+#s2i_step ( chars:Block idx:Int stop:Int acc:Int ok:Bool -- chars:Block idx:Int stop:Int acc:Int ok:Bool )
   -> [ chars idx stop acc _ ]
   chars idx block_get -> [ ch ]
     ch is_digit
     cond [
-      chars idx 1 + stop acc 10 * ch 48 - + 1
+      chars idx 1 + stop acc 10 * ch 48 - + true
     ] else [
-      chars stop stop acc 0
+      chars stop stop acc false
     ]
 end
-#s2i_loop ( chars:Block idx:Int stop:Int acc:Int ok:Int -- acc:Int ok:Int )
+#s2i_loop ( chars:Block idx:Int stop:Int acc:Int ok:Bool -- acc:Int ok:Bool )
   idx stop <
   cond [ chars idx stop acc ok s2i_step s2i_loop ] else [ acc ok ]
 end
@@ -158,7 +158,7 @@ end
   done have = have len < and when [ chars idx have + block_get drop ]
   value done
 end
-#str_to_int ( chars:Block start:Int count:Int -- value:Int ok:Int )
+#str_to_int ( chars:Block start:Int count:Int -- value:Int ok:Bool )
   count 0 > and_then [ chars start block_get 45 = ] -> [ neg ]
   neg cond [ start 1 + ] else [ start ] -> [ idx ]
   start count + idx - 0 max -> [ len ]
@@ -170,28 +170,28 @@ end
 { ---- Substring search: hay[i..i+len(needle)) == needle for the first    ---- }
 { ---- i >= from. Compares characters in place (no substring is ever      ---- }
 { ---- materialized); found=0, pos=0 if there is no such i.               ---- }
-#fs_cmp_step ( hay:Block needle:Block hpos:Int npos:Int nlen:Int ok:Int -- hay:Block needle:Block hpos:Int npos:Int nlen:Int ok:Int )
+#fs_cmp_step ( hay:Block needle:Block hpos:Int npos:Int nlen:Int ok:Bool -- hay:Block needle:Block hpos:Int npos:Int nlen:Int ok:Bool )
   -> [ hay needle hpos npos nlen _ ]
   hay needle hpos
   hay hpos npos + block_get needle npos block_get =
-  cond [ npos 1 + nlen 1 ] else [ nlen nlen 0 ]
+  cond [ npos 1 + nlen true ] else [ nlen nlen false ]
 end
-#fs_cmp_loop ( hay:Block needle:Block hpos:Int npos:Int nlen:Int ok:Int -- match:Int )
+#fs_cmp_loop ( hay:Block needle:Block hpos:Int npos:Int nlen:Int ok:Bool -- match:Bool )
   npos nlen < ok and
   cond [ hay needle hpos npos nlen ok fs_cmp_step fs_cmp_loop ] else [ ok ]
 end
-#fs_matches_at ( hay:Block needle:Block index:Int nlen:Int -- match:Int )
-  hay needle index :hpos 0 :npos nlen 1 :ok fs_cmp_loop
+#fs_matches_at ( hay:Block needle:Block index:Int nlen:Int -- match:Bool )
+  hay needle index :hpos 0 :npos nlen true :ok fs_cmp_loop
 end
 #fs_scan_step ( hay:Block needle:Block pos:Int hlen:Int nlen:Int -- hay:Block needle:Block pos:Int hlen:Int nlen:Int )
   hay needle pos 1 + hlen nlen
 end
-#fs_scan_loop ( hay:Block needle:Block pos:Int hlen:Int nlen:Int -- pos:Int found:Int )
+#fs_scan_loop ( hay:Block needle:Block pos:Int hlen:Int nlen:Int -- pos:Int found:Bool )
   pos nlen + hlen > not
   cond [
     hay needle pos :index nlen fs_matches_at
-    cond [ pos 1 ] else [ hay needle pos hlen nlen fs_scan_step fs_scan_loop ]
-  ] else [ 0 0 ]
+    cond [ pos true ] else [ hay needle pos hlen nlen fs_scan_step fs_scan_loop ]
+  ] else [ 0 false ]
 end
 { Note: the search-start parameter is `start`, not `from`. `from` is the
   reserved word that introduces a fold's initial accumulator, so binding it
@@ -199,7 +199,7 @@ end
   trap as `end` in str_to_int above. It went unnoticed for as long as it did
   because lexicon source was never run through the checker at all; a gate now
   requires every library/*.sg to pass --check-only standalone. }
-#find_sub ( hay:Block needle:Block start:Int -- pos:Int found:Int )
+#find_sub ( hay:Block needle:Block start:Int -- pos:Int found:Bool )
   hay needle start :pos hay block_len :hlen needle block_len :nlen fs_scan_loop
 end
 
@@ -302,7 +302,7 @@ end
   text [map| i ch _ | ch is_lower cond [ ch 32 - ] else [ ch ] ]
 end
 { 1 when the two have the same letters, A-Z and a-z alike (SQL's COLLATE NOCASE) }
-#str_eq_nocase ( left:Block right:Block -- equal:Int )
+#str_eq_nocase ( left:Block right:Block -- equal:Bool )
   left str_to_lower right str_to_lower sort_cmp 0 =
 end
 { -1, 0 or 1 as sort_cmp gives for the lower-case forms: an order for text, case ignored }
@@ -311,15 +311,15 @@ end
 end
 
 { ---- Prefix, suffix and trimming (v2.21) ---- }
-{ 1 when text begins with prefix; an empty prefix begins every text }
-#str_starts_with ( text:Block prefix:Block -- flag:Int )
-  prefix block_len text block_len > cond [ 0 ] else [
+{ true when text begins with prefix; an empty prefix begins every text }
+#str_starts_with ( text:Block prefix:Block -- flag:Bool )
+  prefix block_len text block_len > cond [ false ] else [
     text 0 prefix block_len block_slice prefix sort_cmp 0 = ]
 end
-{ 1 when text ends with suffix }
-#str_ends_with ( text:Block suffix:Block -- flag:Int )
+{ true when text ends with suffix }
+#str_ends_with ( text:Block suffix:Block -- flag:Bool )
   suffix block_len -> [ size ]
-  size text block_len > cond [ 0 ] else [
+  size text block_len > cond [ false ] else [
     text text block_len size - size block_slice suffix sort_cmp 0 = ]
 end
 { text without the spaces, tabs and line ends at either end (is_space) }

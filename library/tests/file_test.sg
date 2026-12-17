@@ -2,7 +2,7 @@
 use "file"
 use "util"
 
-#test_read_bytes ( -- ok:Int )
+#test_read_bytes ( -- ok:Bool )
   "/tmp/scrooge_file_test_bytes.txt" -> [ path ]
   path "ab\ncd\n" f_write_file 1 "written" expect_eq
   path f_read_bytes -> [ data count okk ]

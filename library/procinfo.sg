@@ -9,19 +9,19 @@
 end
 
 { ---- read status lines until one starts with key ---- }
-#proc_scan_loop ( fh:File key:Block -- kb:Int ok:Int )
+#proc_scan_loop ( fh:File key:Block -- kb:Int ok:Bool )
   fh freadline -> [ line got ]
-    got not cond [ 0 0 ] else [
+    got not cond [ 0 false ] else [
       line block_len key block_len < cond [ fh key proc_scan_loop ] else [
-        line 0 key block_len block_slice key = cond [ line key block_len proc_line_num 1 ] else [ fh key proc_scan_loop ]
+        line 0 key block_len block_slice key = cond [ line key block_len proc_line_num true ] else [ fh key proc_scan_loop ]
       ]
     ]
 end
 
-{ ---- the value of a /proc/self/status field such as "VmRSS:"; ok is 0 when it is absent ---- }
-#proc_status_kb ( key:Block -- kb:Int ok:Int )
+{ ---- the value of a /proc/self/status field such as "VmRSS:"; ok is false when it is absent ---- }
+#proc_status_kb ( key:Block -- kb:Int ok:Bool )
   "/proc/self/status" 0 fopen -> [ fh fok ]
-    fok not cond [ 0 0 ] else [ fh key proc_scan_loop -> [ kb ok ] fh fclose drop kb ok ]
+    fok not cond [ 0 false ] else [ fh key proc_scan_loop -> [ kb ok ] fh fclose drop kb ok ]
 end
 
 { ---- peak resident memory so far (VmHWM), the figure to report; not VmPeak ---- }

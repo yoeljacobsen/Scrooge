@@ -37,13 +37,13 @@ end
 { ---- Open helpers, one per mode. ok=0 means the open failed (no such    ---- }
 { ---- file, no permission, or the 61 openable slots are all in use) and   ---- }
 { ---- the returned handle must not be used.                              ---- }
-#f_open_read ( path:Block -- fh:File ok:Int )
+#f_open_read ( path:Block -- fh:File ok:Bool )
   path f_read fopen
 end
-#f_open_write ( path:Block -- fh:File ok:Int )
+#f_open_write ( path:Block -- fh:File ok:Bool )
   path f_write fopen
 end
-#f_open_append ( path:Block -- fh:File ok:Int )
+#f_open_append ( path:Block -- fh:File ok:Bool )
   path f_append fopen
 end
 
@@ -63,7 +63,7 @@ end
 { ---- Sequential write. `fwrite` moves the whole Block in one C-level    ---- }
 { ---- pass, so this is O(len) rather than a word call per character;      ---- }
 { ---- ok=0 means fewer characters were written than the string holds.     ---- }
-#f_write_line ( fh:File str:Block -- ok:Int )
+#f_write_line ( fh:File str:Block -- ok:Bool )
   fh str fwrite str block_len = fh 10 fputc and
 end
 
@@ -107,7 +107,7 @@ end
   data count
 end
 { the file at path as Bytes; ok=0 (an empty array) when it cannot be opened }
-#f_read_bytes ( path:Block -- data:Bytes count:Int ok:Int )
+#f_read_bytes ( path:Block -- data:Bytes count:Int ok:Bool )
   path f_open_read -> [ fh ok ]
   ok cond [ fh f_read_all_bytes fh fclose ] else [ 0 bytes_new 0 0 ]
 end
@@ -128,20 +128,20 @@ end
 { ---- Whole-file convenience: open, transfer, close. ok=0 means the open ---- }
 { ---- or the close failed; on a failed open the result is the empty       ---- }
 { ---- Block, never a partial file passed off as complete.                 ---- }
-#f_read_file ( path:Block -- str:Block ok:Int )
+#f_read_file ( path:Block -- str:Block ok:Bool )
   path f_open_read
   -> [ fh ok ] ok not
-  cond [ nil 0 ] else [ fh f_read_all fh fclose ]
+  cond [ nil false ] else [ fh f_read_all fh fclose ]
 end
-#f_write_file ( path:Block str:Block -- ok:Int )
+#f_write_file ( path:Block str:Block -- ok:Bool )
   str path f_open_write
   -> [ str fh ok ] ok not
-  cond [ 0 ] else [ fh str fwrite str block_len = fh fclose and ]
+  cond [ false ] else [ fh str fwrite str block_len = fh fclose and ]
 end
-#f_append_file ( path:Block str:Block -- ok:Int )
+#f_append_file ( path:Block str:Block -- ok:Bool )
   str path f_open_append
   -> [ str fh ok ] ok not
-  cond [ 0 ] else [ fh str fwrite str block_len = fh fclose and ]
+  cond [ false ] else [ fh str fwrite str block_len = fh fclose and ]
 end
 
 { ---- Home-directory expansion (GAPS_TASK_PLAN.md G4) ---- }

@@ -1,7 +1,7 @@
 { ---- the strings lexicon's tests: `scroogec_fast --test library/tests/strings_test.sg` ---- }
 use "strings"
 use "util"
-#test_strings ( -- ok:Int )
+#test_strings ( -- ok:Bool )
   "MiXed 9" str_to_lower "mixed 9" "lower" expect_eq
   "MiXed 9" str_to_upper "MIXED 9" "upper" expect_eq and
   "Abc" "aBC" str_eq_nocase 1 "eq nocase" expect_eq and
@@ -18,7 +18,7 @@ use "util"
 end
 
 { v2.26 }
-#test_classes ( -- ok:Int )
+#test_classes ( -- ok:Bool )
   65 is_alpha 1 "A" expect_eq
   48 is_alpha 0 "0 is no letter" expect_eq and
   48 is_alnum 1 "0 alnum" expect_eq and
@@ -33,7 +33,7 @@ end
   12 is_space 1 "form feed" expect_eq and
   14 is_space 0 "14 is not" expect_eq and
 end
-#test_hex ( -- ok:Int )
+#test_hex ( -- ok:Bool )
   102 hex_value -> [ v1 o1 ] v1 15 "f" expect_eq o1 1 "f ok" expect_eq and
   65 hex_value -> [ v2 o2 ] v2 10 "A" expect_eq and o2 1 "A ok" expect_eq and
   57 hex_value -> [ v3 o3 ] v3 9 "9" expect_eq and o3 1 "9 ok" expect_eq and
@@ -41,14 +41,14 @@ end
   11 hex_digit 98 "b" expect_eq and
   3 hex_digit 51 "3" expect_eq and
 end
-#test_add_int ( -- ok:Int )
+#test_add_int ( -- ok:Bool )
   4 strbuf_new -> [ b ]
   b "x=" strbuf_add b -1234567 strbuf_add_int b 32 strbuf_add_char b 0 strbuf_add_int
   b 32 strbuf_add_char b 9223372036854775807 strbuf_add_int
   b 32 strbuf_add_char b -9223372036854775807 1 - strbuf_add_int
   b strbuf_to_str "x=-1234567 0 9223372036854775807 -9223372036854775808" "digits in place" expect_eq
 end
-#test_strbuf_bytes ( -- ok:Int )
+#test_strbuf_bytes ( -- ok:Bool )
   2 strbuf_new -> [ buf ]
   "xxhello worldxx" bytes_from_block -> [ src ]
   buf "<" strbuf_add buf src 2 :start 11 :count strbuf_add_bytes buf 62 strbuf_add_char

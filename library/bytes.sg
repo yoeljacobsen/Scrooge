@@ -37,7 +37,7 @@ end
 end
 
 { ---- Blanks ---- }
-#_bs_blank ( ch:Int -- flag:Int ) ch 32 = ch 9 >= ch 13 <= and or end
+#_bs_blank ( ch:Int -- flag:Bool ) ch 32 = ch 9 >= ch 13 <= and or end
 { the first index from start that is not a space, tab or line end
   (32, 9 to 13, as is_space), or stop }
 #bytes_skip_space ( data:Bytes start:Int stop:Int -- at:Int )
@@ -60,16 +60,16 @@ end
     c 48 >= c 57 <= and cond [ acc 10 * c 48 - + i 1 + ] else [ acc pos ]
   ]
 end
-#bytes_scan_int ( data:Bytes start:Int stop:Int -- value:Int next:Int ok:Int )
+#bytes_scan_int ( data:Bytes start:Int stop:Int -- value:Int next:Int ok:Bool )
   start stop < and_then [ data start bytes_get 45 = ] -> [ neg ]
   neg cond [ start 1 + ] else [ start ] -> [ from ]
   data from :start stop _bs_digits -> [ magnitude after ]
   after from > -> [ ok ]
-  ok cond [ neg cond [ 0 magnitude - ] else [ magnitude ] after 1 ] else [ 0 start 0 ]
+  ok cond [ neg cond [ 0 magnitude - ] else [ magnitude ] after true ] else [ 0 start false ]
 end
 { the count bytes from start as a signed decimal integer, as str_to_int reads
   a string: ok=0 when the range is empty, a bare '-', or holds anything else }
-#bytes_to_int ( data:Bytes start:Int count:Int -- value:Int ok:Int )
+#bytes_to_int ( data:Bytes start:Int count:Int -- value:Int ok:Bool )
   start count + -> [ stop ]
   data start stop bytes_scan_int -> [ value next ok ]
   value ok next stop = and
@@ -93,7 +93,7 @@ end
   first 0 != cond [ first ] else [ lcount rcount < cond [ -1 ] else [ lcount rcount > cond [ 1 ] else [ 0 ] ] ]
 end
 { 1 when the count bytes from start are the characters of the string str }
-#bytes_eq_block ( data:Bytes start:Int count:Int str:Block -- flag:Int )
+#bytes_eq_block ( data:Bytes start:Int count:Int str:Block -- flag:Bool )
   count str block_len = cond [
     1 count [times| k same |
       until [ same 0 = ]

@@ -43,7 +43,7 @@ end
 { ---- CRC-32 (IEEE, as gzip, zip and PNG use it) ---- }
 #type Crc32 Ptr end
 #_crc_entry ( index:Int -- entry:Int )
-  index 8 [times| k acc | acc 1 bitand cond [ acc 1 bitshr 3988292384 bitxor ] else [ acc 1 bitshr ] ]
+  index 8 [times| k acc | acc 1 bitand 0 != cond [ acc 1 bitshr 3988292384 bitxor ] else [ acc 1 bitshr ] ]
 end
 { a CRC-32 at its start; crc32_add feeds it bytes, crc32_value reads it }
 #crc32_new ( -- crc:Crc32 )
