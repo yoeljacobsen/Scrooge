@@ -8,6 +8,8 @@ Two breaking changes, from the false-friend audit and its probes (NEXT_RELEASES_
 
 - **Bool.** A flag is a type of its own: `true` and `false`, the result of `= != < > <= >=` and of `and` `or` `not`, and what `cond`, `when`, `unless`, `and_then`, `or_else`, `find`, `until`, `while` and `select` take. A Bool is not a number and a number is not a Bool: `flag bool_to_int` is 1 or 0 (to count it or store it), an Int becomes a Bool by a comparison (`n 0 !=`; `n not` is now `n 0 =`), and `=` between a Bool and a number is a TypeError (`flag 1 =` is `flag`). A test is `#test_x ( -- ok:Bool )`. Library words that answer yes or no return a Bool (`expect_eq`, `str_to_int`'s ok, `find_sub`'s found, `dict_has`, `is_digit`, the file words' ok, `freadline`'s got, `fopen`'s ok, ...), and a sort's order word is `Word(a,b--Bool)`, so a -1/0/1 comparison is a TypeError before it runs. At run time a Bool is 1 or 0: nothing is slower.
 - **The remainder is `mod`** (`-7 2 mod` is 1, floored as `/` is). `\` is an unknown word whose message names `mod`. In the probe (Qwen, 48 programs per spelling) the remainder was misspelled `%` or `mod` in 25 programs with `\` and in none with `mod`.
+- **Faster programs on average.** Generated programs are compiled with `-falign-loops=32` as well as `-O3`. On the perf set: qmnist_agy1 -23%, qmnist_crush3 +10%, the others within 2%; the sum is 13% lower. Without it, the Bool migration of sql_crush4 ran 31% slower: one removed comparison changed gcc's code layout. The same C ran as fast as v2.32's under every other flag set tried.
+- **Tests and checks.** A `cond` whose branches leave a Bool and a number in the same place is a TypeError.
 
 ## What changed in v2.32
 
