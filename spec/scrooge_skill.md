@@ -1,4 +1,4 @@
-# Skill: Writing Correct Scrooge (v2.32)
+# Skill: Writing Correct Scrooge (v2.33)
 
 Operational guide for writing Scrooge that passes static verification and runs right. The specification defines the language; this guide is the method: how to learn it, how to build a program in it, the patterns that work, and how to debug.
 
