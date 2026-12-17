@@ -2,6 +2,10 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## Not yet released (planned for v2.34)
+
+- **Docs: one line, one step.** The cheat sheet and the digest (`--init`) teach a line discipline: in a word body, end each line that leaves values for a later line by binding them with `-> [ names ]`. In probe 4 (Qwen, 6 stack-heavy tasks x 8 samples) it doubled the bindings per program and halved first-try ArityMismatch (10 to 5); 34/48 passed after repairs against 32/48 without it. Stack checkpoints, tried in the same probe, do not ship: written with names they became a false friend (1/48 first try), and written as types only they did not help (26/48 against 28/48).
+
 ## What changed in v2.33
 
 Two breaking changes, from the false-friend audit and its probes (NEXT_RELEASES_PLAN.md). Old programs are rejected with a message that names the new form.

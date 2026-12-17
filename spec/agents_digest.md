@@ -5,7 +5,7 @@ This file is read by your coding agent at every request and again after its cont
 
 **After your context is compacted, read `spec/scrooge_cheatsheet.md` again before the next edit.** What you read at the start is gone by then.
 
-1. **Stack effect.** `#name ( a:Int b:Int -- c:Int ) body end` takes 2 values and leaves 1: the body's net effect must be -1. Every mention of a name pushes it again: `x x *` is x squared, `x x x *` leaves two values. An ArityMismatch lists the depth at the end of each line: the first line whose depth is not what you meant is the bug (`--stack WORD FILE` shows it).
+1. **Stack effect.** `#name ( a:Int b:Int -- c:Int ) body end` takes 2 values and leaves 1: the body's net effect must be -1. Every mention of a name pushes it again: `x x *` is x squared, `x x x *` leaves two values. An ArityMismatch lists the depth at the end of each line: the first line whose depth is not what you meant is the bug (`--stack WORD FILE` shows it). **One line, one step:** end each line that leaves values for a later line by binding them (`a b - -> [ diff ]`), so every line starts from an empty stack.
 2. **Loops carry values by name, and leave them.** A loop body is net 0. A value kept from one trip to the next is named after the index; its start value goes before the count or the bounds, and the body leaves its next value. After `]` the final values are on the stack: bind them (`] -> [ total ]`) or use them. `[find|` takes a count alone and leaves the first index whose test is true, or -1.
 ```scrooge
 0 5 [times| i sum | sum i + ] -> [ total ] total print_int 32 print_char

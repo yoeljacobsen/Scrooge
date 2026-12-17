@@ -6,6 +6,14 @@ Postfix: every word takes its inputs from the stack and leaves its outputs there
 
 **Stack and names.** `dup drop swap over rot` exist, but prefer names: `-> [ a b ]` binds the top two values (a is the deeper one) until the end of the block. Every mention of a name pushes it again. A name is never also a word: an alias or input spelled like one of your words is an error (AliasShadowsWord, ParamNamedLikeWord). `x :name` labels a value with the parameter it is for, checked at the call: `p :ptr 0 :index 5 :value hwrite`; a label does not name the value (to use it again, `-> [ h ]`). A call with 4 or more inputs must have every argument labelled or passed by a matching name, except one whose type no other parameter has (the one Ptr or Float among Ints). A value of the same type as the container it goes into (a Vec pushed into a Vec) is labelled at any length: `vs v :value vec_push`.
 
+**One line, one step.** In a word body, end every line that leaves values for a later line by binding them with `-> [ names ]`, so that each line starts from an empty stack and every value has a name:
+```scrooge
+#scaled_diff ( big:Int small:Int factor:Int -- r:Int )
+  big small - -> [ diff ]
+  diff factor *
+end
+```
+
 | Construct | Stack effect | Notes |
 |---|---|---|
 | `f cond [ t ] else [ e ]` | ( f -- ... ) | f is a Bool; the only branch (there is no `if`); both branches have the same net effect; with no `else`, the true branch is net 0; it ends with its `]` (no `?`, no `end`: `end` closes only a definition); to pick a value, `vt vf f select`, the flag last |
