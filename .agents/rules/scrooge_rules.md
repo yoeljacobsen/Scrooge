@@ -24,7 +24,7 @@ This rule file ensures the Google Antigravity environment enforces Scrooge langu
 ## 2. Core Scrooge v1.97 Language Reference
 
 ### 2.1 Core Data Types
-* **Int and Float:** a 64-bit signed integer (`42`, `0xff`) and an IEEE double (`3.14`, `-0.5`, `314e-2`); Scalar is either kind. An operator takes two numbers of one kind (`x 2.0 *` for a Float x): an Int with a Float is a TypeError, so convert with `to_float`, `to_int` or `floor`. Indexes, counts, loop bounds and flags are Ints.
+* **Int and Float:** a 64-bit signed integer (`42`, `0xff`) and an IEEE double (`3.14`, `-0.5`, `314e-2`); Scalar is either kind. An operator takes two numbers of one kind (`x 2.0 *` for a Float x): an Int with a Float is a TypeError, so convert with `to_float`, `to_int` or `floor`. Indexes, counts and loop bounds are Ints. **Bool** (`true`, `false`, a comparison, `and` `or` `not`) is what `cond`, `when`, `unless`, `and_then`, `or_else`, `find`, `until`, `while` and `select` take; it is not a number (`flag bool_to_int` is 1 or 0; `n 0 !=` makes an Int a Bool).
 * **Block:** Ordered, fixed-shape array or record in square brackets, every token whitespace-separated: `[ 1 2 3 ]`, never `[1 2 3]`.
 * **Strings:** `"Hi"` becomes the Block `[ 72 105 ]` at tokenization.
 * **Ptr, File:** Opaque handles from `hnew` and `fopen`.

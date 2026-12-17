@@ -79,7 +79,7 @@ end
 #br_get ( br:BitIn count:Int -- bits:Int ) br count br_peek -> [ bits ] br count br_drop bits end
 
 { skip to the next byte boundary }
-#br_align ( br:BitIn -- ) br br BitIn_raw 4 hread 8 \ br_drop end
+#br_align ( br:BitIn -- ) br br BitIn_raw 4 hread 8 mod br_drop end
 
 { 1 when a read went past the end of the source }
 #br_over ( br:BitIn -- flag:Bool ) br BitIn_raw 6 hread end

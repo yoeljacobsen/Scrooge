@@ -37,7 +37,7 @@ end
 #test_adler32 ( -- ok:Bool )
   "Wikipedia" bytes_of 0 9 adler32 300286872 "adler32 Wikipedia" expect_eq
   "The quick brown fox jumps over the lazy dog" bytes_of -> [ d ] 1 :sum d 0 :start 10 :count adler32_update :sum d 10 :start 33 :count adler32_update 1541148634 "adler32 in pieces" expect_eq and
-  100000 bytes_new -> [ big ] 100000 [times| i | big i i 251 \ bytes_set ] big 0 100000 adler32 2227939732 "adler32 of 100000 bytes" expect_eq and
+  100000 bytes_new -> [ big ] 100000 [times| i | big i i 251 mod bytes_set ] big 0 100000 adler32 2227939732 "adler32 of 100000 bytes" expect_eq and
   big 0 100000 crc32 3008608506 "crc32 of 100000 bytes" expect_eq and
 end
 #test_fnv1a ( -- ok:Bool )

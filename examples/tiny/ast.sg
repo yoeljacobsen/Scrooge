@@ -51,35 +51,35 @@ end
   node
 end
 
-{ the operator a symbol stands for, and 0 when it is no operator }
-#op_of ( symbol:Block -- op:Op found:Int )
+{ the operator a symbol stands for, and found false when it is no operator }
+#op_of ( symbol:Block -- op:Op found:Bool )
   symbol arithmetic_op_of -> [ op found ]
-  found cond [ op 1 ] else [ symbol comparison_op_of ]
+  found cond [ op true ] else [ symbol comparison_op_of ]
 end
 
-#arithmetic_op_of ( symbol:Block -- op:Op found:Int )
-  symbol "+" = cond [ Op_add 1 ] else [
-  symbol "-" = cond [ Op_sub 1 ] else [
-  symbol "*" = cond [ Op_mul 1 ] else [
-  symbol "/" = cond [ Op_div 1 ] else [
-  symbol "%" = cond [ Op_rem 1 ] else [ Op_add 0 ] ] ] ] ]
+#arithmetic_op_of ( symbol:Block -- op:Op found:Bool )
+  symbol "+" = cond [ Op_add true ] else [
+  symbol "-" = cond [ Op_sub true ] else [
+  symbol "*" = cond [ Op_mul true ] else [
+  symbol "/" = cond [ Op_div true ] else [
+  symbol "%" = cond [ Op_rem true ] else [ Op_add false ] ] ] ] ]
 end
 
-#comparison_op_of ( symbol:Block -- op:Op found:Int )
-  symbol "==" = cond [ Op_eq 1 ] else [
-  symbol "!=" = cond [ Op_ne 1 ] else [
-  symbol "<" = cond [ Op_lt 1 ] else [
-  symbol "<=" = cond [ Op_le 1 ] else [
-  symbol ">" = cond [ Op_gt 1 ] else [
-  symbol ">=" = cond [ Op_ge 1 ] else [ Op_add 0 ] ] ] ] ] ]
+#comparison_op_of ( symbol:Block -- op:Op found:Bool )
+  symbol "==" = cond [ Op_eq true ] else [
+  symbol "!=" = cond [ Op_ne true ] else [
+  symbol "<" = cond [ Op_lt true ] else [
+  symbol "<=" = cond [ Op_le true ] else [
+  symbol ">" = cond [ Op_gt true ] else [
+  symbol ">=" = cond [ Op_ge true ] else [ Op_add false ] ] ] ] ] ]
 end
 
 { the three levels of binary operators, from the loosest }
-#is_comparison_op ( op:Op -- flag:Int )
+#is_comparison_op ( op:Op -- flag:Bool )
   op Op_eq = op Op_ne = or op Op_lt = or op Op_le = or op Op_gt = or op Op_ge = or
 end
-#is_sum_op ( op:Op -- flag:Int ) op Op_add = op Op_sub = or end
-#is_product_op ( op:Op -- flag:Int ) op Op_mul = op Op_div = or op Op_rem = or end
+#is_sum_op ( op:Op -- flag:Bool ) op Op_add = op Op_sub = or end
+#is_product_op ( op:Op -- flag:Bool ) op Op_mul = op Op_div = or op Op_rem = or end
 
 { ---- the tree as text, for tests and for reading a parse ---- }
 { (+ 1 (* 2 3)), (= x e), (print e), (if t body other), (while t body),   }
@@ -142,7 +142,7 @@ end
   kind Kind_block = cond [ buf node write_block ] else [ buf node write_control ] ] ]
 end
 
-#is_statement ( kind:Kind -- flag:Int )
+#is_statement ( kind:Kind -- flag:Bool )
   kind Kind_assign = kind Kind_print_stmt = or kind Kind_if_stmt = or kind Kind_while_stmt = or kind Kind_block = or
 end
 
@@ -159,10 +159,10 @@ end
 { ---- tests ---- }
 
 { the two tables agree: every operator's symbol reads back as that operator }
-#test_operator_symbols ( -- ok:Int )
-  1 Op_count [times| i ok |
+#test_operator_symbols ( -- ok:Bool )
+  true Op_count [times| i ok |
     i Op_of -> [ op ]
     op op_symbol op_of -> [ back found ]
     ok found and back op = and ]
-  1 "op_of (op_symbol op) is op, for every op" expect_eq
+  "op_of (op_symbol op) is op, for every op" expect
 end

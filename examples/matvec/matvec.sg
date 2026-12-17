@@ -49,12 +49,12 @@ end
 
 { a fixed pattern, so every run is the same: (i mod 7 - 3) / 4 }
 #fill ( values:Floats -- )
-  values floats_len [times| i | values i i 7 \ 3 - to_float 4.0 / floats_set ]
+  values floats_len [times| i | values i i 7 mod 3 - to_float 4.0 / floats_set ]
 end
 
-#_close ( y1:Floats y2:Floats index:Int -- agree:Int ) y1 index floats_get y2 index floats_get - abs 0.000001 < end
+#_close ( y1:Floats y2:Floats index:Int -- agree:Bool ) y1 index floats_get y2 index floats_get - abs 0.000001 < end
 
-#same ( y1:Floats y2:Floats -- agree:Int ) 1 y1 floats_len [times| i agree | agree y1 y2 i _close and ] end
+#same ( y1:Floats y2:Floats -- agree:Bool ) true y1 floats_len [times| i agree | agree y1 y2 i _close and ] end
 
 { W = [ 1 0 2 ; 0 3 0 ] }
 #_small ( -- mat:Mat )
@@ -64,9 +64,9 @@ end
 
 #_ones ( count:Int -- ones:Floats ) count floats_new -> [ v ] v 0 :start count :count 1.0 :value floats_fill v end
 
-#_near ( got:Float want:Float msg:Block -- ok:Int ) got want 0.000001 :tol msg expect_near end
+#_near ( got:Float want:Float msg:Block -- ok:Bool ) got want 0.000001 :tol msg expect_near end
 
-#test_small ( -- ok:Int )
+#test_small ( -- ok:Bool )
   2 floats_new -> [ y ] _small 3 _ones y '_row_dot matvec
   y 0 floats_get 3.0 "row 0: 1 + 2" _near
   y 1 floats_get 3.0 "row 1: 3" _near and
@@ -79,10 +79,10 @@ end
   m x size floats_new
 end
 
-#test_same ( -- ok:Int )
+#test_same ( -- ok:Bool )
   5 _case -> [ mat input y1 ] 5 floats_new -> [ y2 ]
   mat input y1 '_row_loop matvec mat input y2 '_row_dot matvec
-  y1 y2 same 1 "both kernels agree" expect_eq
+  y1 y2 same "both kernels agree" expect
 end
 
 { ---- timing ---- }

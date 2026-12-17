@@ -72,7 +72,7 @@ Before writing a helper of your own, look here: the library has the ones program
 | angles | `sin`, `cos`, `tan`, `atan`, `atan2 ( dy dx )`, `pi` (math); `exp`, `log`, `sqrt`, `pow` are primitives |
 | text | `int_to_str`, `str_to_int`, `float_to_str`, `str_split`, `find_sub`, `str_print`, `str_trim` (strings) |
 | characters | `is_digit`, `is_space`, `is_alpha`, `is_alnum`, `is_ident_start`, `is_ident_char`, `is_print`, `is_hex_digit`, `hex_value`, `hex_digit` (strings) |
-| division as C and SQL do it (toward zero) | `div_trunc`, `mod_trunc` (math); `/` and `\` floor |
+| division as C and SQL do it (toward zero) | `div_trunc`, `mod_trunc` (math); `/` and `mod` floor |
 | command-line arguments | `1 "" arg_or` (the first), `"-v" arg_flag`, `"-n" 10 arg_int_or`, `"-lr" 0.01 arg_float_or`, `"-o" "out" arg_value_or` (args) |
 | state shared by many words | one `#record`, made once, passed first to every word (section 2d) |
 | stop on bad input with your own message | `"msg" f_fail` (file): the line to stderr, exit status 1 (`abort` prints `ABORT: ` first); test it with a stop test (`"msg" expect_stop`, util) |
@@ -133,7 +133,7 @@ Build every program from small words, each doing one job, and combine them into 
 
 **The workflow, a word at a time:**
 1. Top down (section 0b): write the list of words with their signatures, from the program's outline down to the smallest steps. The top word should read like the outline: a short sequence of calls.
-2. Bottom up: write the lowest word, and next to it (in the same module, or in a test file that `use`s it) a test word, `#test_name ( -- ok:Int )`, that runs it on an input whose answer you worked out by hand.
+2. Bottom up: write the lowest word, and next to it (in the same module, or in a test file that `use`s it) a test word, `#test_name ( -- ok:Bool )`, that runs it on an input whose answer you worked out by hand.
 3. Run the tests: `compiler/scroogec_fast -L library --test src/stats.sg` builds the file with its top-level code replaced by a run of every `#test_` word and prints `PASS`/`FAIL` for each (exit status 1 if any failed). `expect ( ok msg -- ok )`, `expect_eq ( got want msg -- ok )` and `expect_near ( got want tol msg -- ok )` from the util lexicon print what went wrong and return the flag, so several combine with `and`: one `and` after each check but the first, so the test leaves one flag (`test_bits` in section 2d). A word that stops the program on bad input is tested with a test that begins `"msg" expect_stop`: `--test` runs it alone and passes it when the program stops with msg in its output or its error output (`#test_bad ( -- ok:Int ) "not a number" expect_stop "x1" parse_or_die drop 0 end`). A runtime fault (an index out of range, a stale Ptr) exits with status 70, a program's own `abort` or `1 exit` with 1. Under `--test` the program runs with no arguments (`argc` is 1), so test a word that reads options by passing it the arguments as a Block, not through `argv`.
 4. Only when the word passes, write the word that uses it, and its test. Keep every test passing as you go. A program's `--check-only` and build leave out its modules' tests, so check those with `--test --deep MAIN` (every module's tests) before you finish.
 
@@ -233,7 +233,7 @@ end
 #rd_bits ( rd:Rd count:Int -- value:Int )
   0 count [times| i value | value rd rd_bit i bitshl bitor ]
 end
-#test_bits ( -- ok:Int )
+#test_bits ( -- ok:Bool )
   Rd_new -> [ rd ]
   rd Rd_buf 0 181 bytes_set
   rd 3 rd_bits 5 "low 3 bits of 181" expect_eq
@@ -328,8 +328,8 @@ Each of these was found in programs of thousands of lines written by agents, and
 
 ## 5. Numeric Conversions & Arithmetic
 
-- **Two kinds of number (v1.89)**: `Int` (`3`, `-7`, `0xff`, `'a'`) and `Float` (`3.0`, `-0.5`, `314e-2`); a literal with a point or an exponent is a Float. Tag every number in a signature with its kind: indexes, counts, sizes, codes and flags are `Int`, measurements are `Float`. `Scalar` means either kind, for the rare word that takes both (`print_float`, a generic helper); a Scalar cannot be passed where an Int or a Float is asked for.
-- **One kind per operation**: `+ - * / min max` and the comparisons take two numbers of one kind. An Int with a Float is a TypeError that says what to write: `x 2 *` for a Float x is `x 2.0 *`, `x 0 >` is `x 0.0 >`, and an Int n used with a Float is `n to_float`. `7 2 /` is the Int 3 and `7.0 2.0 /` the Float 3.5, so the kind of a division is always visible. `\`, the bit words and every index, count and loop bound take Ints.
+- **Two kinds of number (v1.89)**: `Int` (`3`, `-7`, `0xff`, `'a'`) and `Float` (`3.0`, `-0.5`, `314e-2`); a literal with a point or an exponent is a Float. Tag every number in a signature with its kind: indexes, counts, sizes and codes are `Int`, measurements are `Float`; a yes/no answer is a `Bool` (`true`, `false`, a comparison), not a number (since v2.33: `flag bool_to_int` is 1 or 0 where a count needs it). `Scalar` means either kind, for the rare word that takes both (`print_float`, a generic helper); a Scalar cannot be passed where an Int or a Float is asked for.
+- **One kind per operation**: `+ - * / min max` and the comparisons take two numbers of one kind. An Int with a Float is a TypeError that says what to write: `x 2 *` for a Float x is `x 2.0 *`, `x 0 >` is `x 0.0 >`, and an Int n used with a Float is `n to_float`. `7 2 /` is the Int 3 and `7.0 2.0 /` the Float 3.5, so the kind of a division is always visible. `mod`, the bit words and every index, count and loop bound take Ints.
 - **Values of unknown kind**: a heap cell (`hread`) or a Block element (`block_get`) can hold either kind, so the checker lets it through anywhere and the program checks it when it runs; give such values their kind as soon as you can (store numbers in a Floats or Ints array, or declare the word that reads them).
 - **Float to integer**: `x to_int` truncates toward zero (`-3.9 to_int` is -3); `x floor` rounds down (`-3.9 floor` is -4), and "x 0.5 + floor" rounds to nearest. **Number to text**: `x 3 float_to_str` is the Block `"3.142"` for 3.14159 (exactly what `3 print_float` prints); `n int_to_str` (strings) for an integer. **Which kind of value**: `v type_of` is 0 for an integer, 1 a float, 2 a Block, 3 a Ptr.
 - **Real functions and random numbers**: `exp`, `log` (natural), `sqrt` and `pow` ("2 10 pow" is 1024.0) return floats. `rand` gives a float in [0, 1), and `seed` ( s -- ) fixes the sequence; without a seed call every run gives the same numbers, so seed explicitly and record the seed when results must be reproducible. "rand n to_float * to_int" is an integer in 0..n-1.
@@ -380,20 +380,20 @@ Import library lexicons at the top of the file via `use "<lexicon>"`.
 
 A file is read and written as a Block of character codes -- the same representation `strings.sg` uses -- through an opaque `File` handle. Handles 0/1/2 are pre-opened as stdin/stdout/stderr, so the same words serve the standard streams (`f_stdin`, `f_stdout`, `f_stderr`).
 
-**Reach for the whole-file words first.** They open, transfer and close in one step, and report every failure through an `ok` Int flag:
+**Reach for the whole-file words first.** They open, transfer and close in one step, and report every failure through an `ok` Bool:
 ```scrooge
 use "file"
-#save_report ( text:Block -- ok:Int )
+#save_report ( text:Block -- ok:Bool )
   "report.txt" text f_write_file
 end
 ```
-- `f_read_file ( path:Block -- str:Block ok:Int )` / `f_write_file ( path:Block str:Block -- ok:Int )` / `f_append_file ( path:Block str:Block -- ok:Int )`.
+- `f_read_file ( path:Block -- str:Block ok:Bool )` / `f_write_file ( path:Block str:Block -- ok:Bool )` / `f_append_file ( path:Block str:Block -- ok:Bool )`.
 
 **Open explicitly when one handle serves several operations.** Use the named mode helpers, never a bare mode integer:
-- `f_open_read` / `f_open_write` / `f_open_append` `( path:Block -- fh:File ok:Int )`, then `fclose ( fh:File -- ok:Int )`.
-- `f_read_all ( fh:File -- str:Block )`, `f_write_line ( fh:File str:Block -- ok:Int )`. A line is `fh freadline` (a Block) or `fh a freadline_into` (into a Bytes, no Block per line); a string is written with `fh s fwrite`.
+- `f_open_read` / `f_open_write` / `f_open_append` `( path:Block -- fh:File ok:Bool )`, then `fclose ( fh:File -- ok:Bool )`.
+- `f_read_all ( fh:File -- str:Block )`, `f_write_line ( fh:File str:Block -- ok:Bool )`. A line is `fh freadline` (a Block) or `fh a freadline_into` (into a Bytes, no Block per line); a string is written with `fh s fwrite`.
 
-**Check the flag, always.** Nothing in this lexicon aborts on a missing file, a full handle table or a short write -- it returns `ok=0`, `got=0`, or a written count below `str block_len`. A `cond` on that flag is not optional politeness; skipping it means using a handle that was never opened.
+**Check the flag, always.** Nothing in this lexicon aborts on a missing file, a full handle table or a short write -- it returns `ok` false, `got` false, or a written count below `str block_len`. A `cond` on that flag is not optional politeness; skipping it means using a handle that was never opened.
 
 **Choose the granularity deliberately.** `freadline` reads a line in one C pass, and `freadline_into` reads it into a Bytes you reuse. `fh p start count fread_into` reads bytes straight into heap cells, with no Block per character, and `fh p start count fwrite_from` writes cells back as bytes in one call: stream a large file through fixed heap buffers that way (collect output in a buffer and write it when full, rather than one `fputc` per byte). `fread`/`fwrite` move a whole chunk as a Block. `fgetc`/`fputc` move one character and cost a word call plus a `cons` copy each, so use them only where the read must stop at some other delimiter. Never hand-write a per-character loop to do what `f_write_file`, `freadline` or `f_read_file` already does. `fseek`/`ftell` reposition a file (not a pipe).
 
@@ -417,7 +417,7 @@ end
 ```scrooge
 use "args"
 #limit ( -- n:Int ) "-n" 1000000 arg_int_or end
-#verbose ( -- f:Int ) "-v" arg_flag end
+#verbose ( -- f:Bool ) "-v" arg_flag end
 #input_path ( -- p:Block ) "-f" "data.csv" arg_value_or end
 ```
 
@@ -444,7 +444,7 @@ A program of more than a few hundred lines belongs in several files. Every file,
 **What is rejected most, measured** (rejections per run on the small-task suite, rounds 8 to 10, v2.15 to v2.17, 66 runs; check these first):
 
 1. **ArityMismatch outside test words** (4 to 7 a run): a cond whose branches leave different numbers of values, a call one argument short, a loop body that leaves a value behind, a frame that takes a value the body still needed. `--stack WORD FILE` shows where the depth first differs from what you meant (section 2b).
-2. **ArityMismatch in a test word** (about 2 a run): the `and` missing after the second or a later check, so the test leaves two flags. Every check but the first is followed by `and` (section 1).
+2. **ArityMismatch in a test word** (about 2 a run): the `and` missing after the second or a later check, so the test leaves two Bools. Every check but the first is followed by `and` (section 1).
 3. **UnknownWordError** (1.4 to 2.7 a run): a word in a lexicon the file does not `use` (the message names it), a word not yet written, or a misspelling. Look a word up before using it.
 4. **TypeError** (1 to 1.8 a run): an Int where a Float is asked for (`x 2 *` for a Float x; write `2.0`), or arguments in the wrong order. Label the arguments of a call with four or more inputs.
 
@@ -457,8 +457,8 @@ The list below covers the rules that cost fewer rebuilds, but are easy to miss.
 5. **Bracketed Values Are Data**: a `[ ... ]` used as a value may hold only literals (`[ 1 [ 2 3 ] ]`); build a Block from computed values with `cons` or `pair`. Cond branches, frame bodies and loop bodies are not values and nest freely.
 6. **Correct Access Operator**: `block_get` for a Block, `hread` for a heap Ptr, a record's getters for a record, `fgetc`/`fread` for a file.
 7. **Stack effects add up** (section 2b): every `cond` branch has the same net effect, a second frame pops new values, and a count-1 record setter takes no index.
-8. **Arithmetic edge cases**: integer `/` rounds down and `\` is the matching remainder (the sign of the divisor), so `a = b*(a/b) + a\b` for every sign (`-7 2 /` is -4); integer overflow wraps; `<`/`>` compare numbers only; `a b sort_cmp` is -1, 0 or 1 for two strings (byte order) or rows. A `Ptr` used after the `hrelease` of its region stops the program with a message saying so.
-9. **Do not name an alias after one of your words**: `-> [ tbl_name ]` would hide `#tbl_name` until the end of the block, so it is an error (`AliasShadowsWord`). Likewise `%` is not modulo (use `\`), and `&&`/`||` do not exist.
+8. **Arithmetic edge cases**: integer `/` rounds down and `mod` is the matching remainder (the sign of the divisor), so `a = b*(a/b) + a\b` for every sign (`-7 2 /` is -4); integer overflow wraps; `<`/`>` compare numbers only; `a b sort_cmp` is -1, 0 or 1 for two strings (byte order) or rows. A `Ptr` used after the `hrelease` of its region stops the program with a message saying so.
+9. **Do not name an alias after one of your words**: `-> [ tbl_name ]` would hide `#tbl_name` until the end of the block, so it is an error (`AliasShadowsWord`). Likewise `%` is not the remainder (use `mod`), and `&&`/`||` do not exist.
 10. **Frame Scope Runs to the End of the Block**: in `-> [ x ] A B`, `B` still sees `x`. A cond branch does not extend that way: an `else` written after a branch's `]` cannot reach a cond inside it.
 
 ---
@@ -507,7 +507,7 @@ The definitions come on stdin, as the here-document above gives them; run with a
 
 ```
 { checked: rows with fewer fields are skipped }
-#parse_row ( line:Block -- row:Row ok:Int ) ... end
+#parse_row ( line:Block -- row:Row ok:Bool ) ... end
 #row_width ( r:Row -- n:Int ) ... end
 rename parse_row read_row
 delete old_reader

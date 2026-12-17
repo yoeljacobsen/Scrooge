@@ -144,7 +144,7 @@ end
   fh fclose drop
 end
 
-#test_open ( -- ok:Int )
+#test_open ( -- ok:Bool )
   ID_RIFF 3200 3244 _test_file
   TEST_WAV wav_open -> [ w ]
   w Wav_chans 2 "channels" expect_eq
@@ -153,7 +153,7 @@ end
   w wav_close
 end
 
-#test_read ( -- ok:Int )
+#test_read ( -- ok:Bool )
   ID_RIFF 3200 3244 _test_file
   TEST_WAV wav_open -> [ w ]
   w wav_read 3200 "one buffer holds it all" expect_eq
@@ -162,16 +162,16 @@ end
   w wav_close
 end
 
-#test_not_wav ( -- ok:Int )
+#test_not_wav ( -- ok:Bool )
   "not a RIFF WAVE file" expect_stop
   ID_DATA 3200 3244 _test_file
-  TEST_WAV wav_open drop 1
+  TEST_WAV wav_open drop true
 end
 
-#test_cut ( -- ok:Int )
+#test_cut ( -- ok:Bool )
   "the file ends too early" expect_stop
   ID_RIFF 3200 1000 _test_file
-  TEST_WAV wav_open wav_read drop 1
+  TEST_WAV wav_open wav_read drop true
 end
 
-#test_missing ( -- ok:Int ) "cannot open the file" expect_stop "/nonexistent/none.wav" wav_open drop 1 end
+#test_missing ( -- ok:Bool ) "cannot open the file" expect_stop "/nonexistent/none.wav" wav_open drop true end

@@ -15,7 +15,7 @@ use "util"
 end
 #test_heap_sorts ( -- ok:Bool )
   16 heap_new -> [ heap ]
-  1000 [times| i | heap i 7919 * 1009 \ heap_push ]
+  1000 [times| i | heap i 7919 * 1009 mod heap_push ]
   -1 true 1000 [times| i last ok | heap heap_pop -> [ v ] v ok v last >= and ] -> [ last ok ]
   ok true "1000 values come out in order" expect_eq
 end

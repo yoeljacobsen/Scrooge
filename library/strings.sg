@@ -68,7 +68,7 @@ end
 { ---- Integer -> string (supports negative integers) ---- }
 #its_loop ( n:Int acc:Block -- result:Block )
   n 0 =
-  cond [ acc ] else [ n 10 / acc n 10 \ 48 + cons its_loop ]
+  cond [ acc ] else [ n 10 / acc n 10 mod 48 + cons its_loop ]
 end
 { the digits of value's magnitude, no sign; the smallest Int, whose negation
   overflows to itself, is spelled out (v2.06: it looped until memory ran out) }
@@ -103,7 +103,7 @@ end
 end
 #print_fixed ( value:Int decimals:Int --  )
   -> [ value d ]
-    value abs -> [ a ] d 1 pf_pow10_loop -> [ sc ] a sc \ -> [ fr ]
+    value abs -> [ a ] d 1 pf_pow10_loop -> [ sc ] a sc mod -> [ fr ]
           value 0 < cond [ 45 print_char ]
           a sc / print_int
           d 0 > cond [ 46 print_char fr d int_to_str_pad str_print ]
@@ -233,7 +233,7 @@ end
     value abs -> [ mag ]
     1 mag 10 / 19 [times| k digits rest | until [ rest 0 = ] digits 1 + rest 10 / ] drop -> [ n ]
     buf n _sb_room buf _sb_a -> [ a ] buf strbuf_len -> [ base ]
-    mag n [times| k m | a base n + 1 - k - m 10 \ 48 + bytes_set m 10 / ] drop
+    mag n [times| k m | a base n + 1 - k - m 10 mod 48 + bytes_set m 10 / ] drop
     buf StrBuf_raw 1 base n + hwrite
   ]
 end

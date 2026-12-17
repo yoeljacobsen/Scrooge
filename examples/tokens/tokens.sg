@@ -29,7 +29,7 @@ end
   pos s block_len < cond [ s pos block_get ] else [ 0 ]
 end
 
-#_is_name ( char:Int -- flag:Int ) char is_lower char is_upper or char '_' = or end
+#_is_name ( char:Int -- flag:Bool ) char is_lower char is_upper or char '_' = or end
 
 { how many characters from pos belong to a token of this kind }
 #_run ( toks:Toks pos:Int kind:Kind -- length:Int )
@@ -38,12 +38,12 @@ end
 end
 
 { whether the character at pos ends a token of this kind }
-#_ends ( toks:Toks pos:Int kind:Kind -- flag:Int ) toks pos _ch kind _stops end
+#_ends ( toks:Toks pos:Int kind:Kind -- flag:Bool ) toks pos _ch kind _stops end
 
 { the place found, or all of them when none was (-1) }
 #_or_all ( found:Int all:Int -- length:Int ) found 0 < cond [ all ] else [ found ] end
 
-#_stops ( char:Int kind:Kind -- flag:Int )
+#_stops ( char:Int kind:Kind -- flag:Bool )
   kind Kind_number = cond [ char is_digit not ] else [ char _is_name char is_digit or not ]
 end
 
@@ -92,21 +92,21 @@ end
   ]
 end
 
-#test_kinds ( -- ok:Int )
+#test_kinds ( -- ok:Bool )
   "ab1 = 42*(x - 7)" tokenize -> [ t ]
   t Toks_n 9 "nine tokens" expect_eq
   t 0 tok_kind Kind_raw Kind_word Kind_raw "a word" expect_eq and
   t 2 tok_kind Kind_raw Kind_number Kind_raw "then a number" expect_eq and
 end
 
-#test_text ( -- ok:Int )
+#test_text ( -- ok:Bool )
   "ab1 = 42*(x - 7)" tokenize -> [ t ]
   t 0 tok_text "ab1" "a word with a digit" expect_eq
   t 2 tok_text "42" "a number" expect_eq and
   t 8 tok_text ")" "the last token" expect_eq and
 end
 
-#test_empty ( -- ok:Int ) "   " tokenize Toks_n 0 "only spaces: no token" expect_eq end
+#test_empty ( -- ok:Bool ) "   " tokenize Toks_n 0 "only spaces: no token" expect_eq end
 
 #main ( -- ) 1 "a + 1" arg_or tokenize show end
 main

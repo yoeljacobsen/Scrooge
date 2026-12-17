@@ -32,8 +32,8 @@ end
 { sum continued over data[start, start+count): start from 1 }
 #adler32_update ( sum:Int data:Bytes start:Int count:Int -- next:Int )
   sum 65535 bitand sum 16 bitshr 65535 bitand start start count + [for| i low high |
-    low data i bytes_get + 65521 \ -> [ nl ]
-    nl high nl + 65521 \
+    low data i bytes_get + 65521 mod -> [ nl ]
+    nl high nl + 65521 mod
   ] -> [ low high ]
   high 16 bitshl low bitor
 end
@@ -156,7 +156,7 @@ end
 #_md5_state_hex ( st:Ints -- digest:Block )
   32 bytes_new -> [ out ]
   16 [times| k |
-    st k 4 / ints_get k 4 \ 8 * bitshr 255 bitand -> [ byte ]
+    st k 4 / ints_get k 4 mod 8 * bitshr 255 bitand -> [ byte ]
     out k 2 * byte 4 bitshr _md5_hex_digit bytes_set
     out k 2 * 1 + byte 15 bitand _md5_hex_digit bytes_set
   ]

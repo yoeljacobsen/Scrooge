@@ -13,7 +13,7 @@ This file is read by your coding agent at every request and again after its cont
 5 [find| i | i 3 = ] print_int 32 print_char 5 [find| i | i 9 = ] print_int 10 print_char
 ```
 Prints `10 9 3 -1`
-3. **Branches.** `flag cond [ t ] else [ e ]`: both branches have the same net effect; with no `else`, the branch is net 0. There is no `if`, `?` or `end` for a branch.
+3. **Branches.** `flag cond [ t ] else [ e ]`, where flag is a **Bool**: a comparison, `and` `or` `not`, `true` `false`. A number is not a Bool (`n 0 !=`) and a Bool is not a number (`flag bool_to_int` is 1 or 0). Both branches have the same net effect; with no `else`, the branch is net 0. There is no `if`, `?` or `end` for a branch.
 4. **A frame takes its values off the stack.** `-> [ x y ]` pops two values; a word that must leave them pushes them again by name.
 ```scrooge
 #pair_of ( -- a:Int b:Int ) 3 4 -> [ x y ] x 10 * y end
@@ -42,18 +42,18 @@ data 3 :stop 0 :start 44 :ch bytes_find print_int 10 print_char
 ```
 Rejected: `ArgumentLabel`
 7. **Each file `use`s what it calls.** A word of a module or lexicon is visible only in files whose own `use` lines name it: when the message says "add: use \"x\" to f.sg", add that line to that file.
-8. **Types and operators.** Int and Float never mix (`to_float`, `to_int`); a Ptr has no arithmetic; an `#enum` or `#type` value is not a number. A Bytes has `bytes_len`, a Block (string) `block_len`. The remainder is `\`. `and` and `or` are logical and take both sides already computed: guard a read with `and_then [ ]`.
+8. **Types and operators.** Int and Float never mix (`to_float`, `to_int`); a Ptr has no arithmetic; an `#enum` or `#type` value is not a number. A Bytes has `bytes_len`, a Block (string) `block_len`. The remainder is `mod`. `and` and `or` are logical and take both sides already computed: guard a read with `and_then [ ]`.
 ```scrooge
 #safe ( n:Int -- f:Int ) n 0 > and_then [ 10 n / 1 > ] end
-0 safe print_int 32 print_char 5 safe print_int 32 print_char 17 5 \ print_int 10 print_char
+0 safe print_int 32 print_char 5 safe print_int 32 print_char 17 5 mod print_int 10 print_char
 ```
 Prints `0 1 2`
 9. **Arrays and names.** `ints_new` and `bytes_new` make a fixed length with every element 0; an index at or past the end stops the program. `end`, `dup`, `map` and most primitive names cannot name a value; `min max pair over exp log seed exit trace pow abs sqrt floor rand` can.
-10. **Tests.** `got want "msg" expect_eq` compares (no `=` before it); `flag "msg" expect` takes a flag. Every check after the first in a `#test_` word ends with `and`.
+10. **Tests.** `got want "msg" expect_eq` compares (no `=` before it); `flag "msg" expect` takes a Bool. A test is `( -- ok:Bool )`. Every check after the first in a `#test_` word ends with `and`.
 ```scrooge
 use "util"
-#test_a ( -- ok:Int ) 1 1 "a" expect_eq 2 2 "b" expect_eq and 3 3 = "c" expect and end
-test_a print_int 10 print_char
+#test_a ( -- ok:Bool ) 1 1 "a" expect_eq 2 2 "b" expect_eq and 3 3 = "c" expect and end
+test_a bool_to_int print_int 10 print_char
 ```
 Prints `1`
 11. **Look words up before using them:** `scroogec_fast --lookup NAME...`, `--apropos TERMS` (the library has vec, dict, strings, file, sorting, heaps, hashes: do not write your own). `--explain CLASS` gives a rejection's rule with a corrected example.

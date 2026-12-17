@@ -48,20 +48,20 @@ end
 { Integer division as SQL and C do it, toward zero, is the library's div_trunc
   (math). Scrooge's `/` rounds down: -7 2 / is -4, and div_trunc gives -3. }
 
-{ ( result ok ): ok is 0 when a division by zero was asked for }
-#eval_node ( node:Node -- result:Int ok:Int )
+{ ( result ok ): ok is false when a division by zero was asked for }
+#eval_node ( node:Node -- result:Int ok:Bool )
   node Node_kind -> [ kind ]
-  kind Kind_number = cond [ node Node_value 1 ] else [
+  kind Kind_number = cond [ node Node_value true ] else [
   node Node_left eval_node -> [ left left_ok ]
   node Node_right eval_node -> [ right right_ok ]
-  left_ok right_ok and 0 = cond [ 0 0 ] else [ kind left right apply_operator ] ]
+  left_ok right_ok and cond [ kind left right apply_operator ] else [ 0 false ] ]
 end
 
-#apply_operator ( kind:Kind left:Int right:Int -- result:Int ok:Int )
-  kind Kind_add = cond [ left right + 1 ] else [
-  kind Kind_sub = cond [ left right - 1 ] else [
-  kind Kind_mul = cond [ left right * 1 ] else [
-  right 0 = cond [ 0 0 ] else [ left right div_trunc 1 ] ] ] ]
+#apply_operator ( kind:Kind left:Int right:Int -- result:Int ok:Bool )
+  kind Kind_add = cond [ left right + true ] else [
+  kind Kind_sub = cond [ left right - true ] else [
+  kind Kind_mul = cond [ left right * true ] else [
+  right 0 = cond [ 0 false ] else [ left right div_trunc true ] ] ] ]
 end
 
 { ---- parsing: a cursor record, ( node ok ) from every step -------------- }
@@ -89,66 +89,66 @@ end
 #advance ( parser:Parser -- ) parser 1 Parser_pos_add end
 
 { Keep the first error and where it happened; later ones are its echoes. }
-#fail ( parser:Parser message:Block -- node:Node ok:Int )
+#fail ( parser:Parser message:Block -- node:Node ok:Bool )
   parser Parser_error_pos 0 < when [
     parser message Parser_error_set
     parser parser Parser_pos Parser_error_pos_set ]
-  hnull Node_of 0
+  hnull Node_of false
 end
 
 { digits at the cursor, as a number node }
-#parse_number ( parser:Parser -- node:Node ok:Int )
+#parse_number ( parser:Parser -- node:Node ok:Bool )
   parser peek is_digit not cond [ parser "a number was expected" fail ] else [
   0 1000 [times| i total | until [ parser peek is_digit not ]
     parser peek '0' - total 10 * + parser advance ]
-  number_node 1 ]
+  number_node true ]
 end
 
 { a number, or an expression in parentheses }
-#parse_atom ( parser:Parser -- node:Node ok:Int )
+#parse_atom ( parser:Parser -- node:Node ok:Bool )
   parser peek '(' = cond [
     parser advance
     parser parse_sum -> [ inner ok ]
-    ok 0 = cond [ inner 0 ] else [
-    parser peek ')' = cond [ parser advance inner 1 ] else [ parser "')' was expected" fail ] ]
+    ok not cond [ inner false ] else [
+    parser peek ')' = cond [ parser advance inner true ] else [ parser "')' was expected" fail ] ]
   ] else [ parser parse_number ]
 end
 
 { the operator kind for a character, and whether it is one of the two asked for }
-#operator_of ( char:Int -- kind:Kind found:Int )
-  char '+' = cond [ Kind_add 1 ] else [
-  char '-' = cond [ Kind_sub 1 ] else [
-  char '*' = cond [ Kind_mul 1 ] else [
-  char '/' = cond [ Kind_div 1 ] else [ Kind_number 0 ] ] ] ]
+#operator_of ( char:Int -- kind:Kind found:Bool )
+  char '+' = cond [ Kind_add true ] else [
+  char '-' = cond [ Kind_sub true ] else [
+  char '*' = cond [ Kind_mul true ] else [
+  char '/' = cond [ Kind_div true ] else [ Kind_number false ] ] ] ]
 end
 
-#is_product_operator ( char:Int -- flag:Int ) char '*' = char '/' = or end
-#is_sum_operator ( char:Int -- flag:Int ) char '+' = char '-' = or end
+#is_product_operator ( char:Int -- flag:Bool ) char '*' = char '/' = or end
+#is_sum_operator ( char:Int -- flag:Bool ) char '+' = char '-' = or end
 
 { One level of the grammar: operands joined by the operators is_operator
   accepts, left to right. The operand and the test are passed as words, so
   sums and products share this code (section 1, "Share a skeleton"). }
-#parse_level ( parser:Parser operand:Word(Parser--Node,Int) is_operator:Word(Int--Int) -- node:Node ok:Int )
+#parse_level ( parser:Parser operand:Word(Parser--Node,Bool) is_operator:Word(Int--Bool) -- node:Node ok:Bool )
   parser operand -> [ first ok ]
-  ok 0 = cond [ first 0 ] else [ parser first 'operand 'is_operator parse_chain ]
+  ok not cond [ first false ] else [ parser first 'operand 'is_operator parse_chain ]
 end
 
-#parse_chain ( parser:Parser left:Node operand:Word(Parser--Node,Int) is_operator:Word(Int--Int) -- node:Node ok:Int )
-  parser peek is_operator not cond [ left 1 ] else [
+#parse_chain ( parser:Parser left:Node operand:Word(Parser--Node,Bool) is_operator:Word(Int--Bool) -- node:Node ok:Bool )
+  parser peek is_operator not cond [ left true ] else [
   parser peek operator_of -> [ kind _ ]   { found: is_operator has just said yes }
   parser advance
   parser operand -> [ right ok ]
-  ok 0 = cond [ right 0 ] else [ parser kind left right operator_node 'operand 'is_operator parse_chain ] ]
+  ok not cond [ right false ] else [ parser kind left right operator_node 'operand 'is_operator parse_chain ] ]
 end
 
-#parse_product ( parser:Parser -- node:Node ok:Int ) parser 'parse_atom 'is_product_operator parse_level end
-#parse_sum ( parser:Parser -- node:Node ok:Int ) parser 'parse_product 'is_sum_operator parse_level end
+#parse_product ( parser:Parser -- node:Node ok:Bool ) parser 'parse_atom 'is_product_operator parse_level end
+#parse_sum ( parser:Parser -- node:Node ok:Bool ) parser 'parse_product 'is_sum_operator parse_level end
 
 { the whole text must be one expression }
-#parse_all ( parser:Parser -- node:Node ok:Int )
+#parse_all ( parser:Parser -- node:Node ok:Bool )
   parser parse_sum -> [ node ok ]
-  ok 0 = cond [ node 0 ] else [
-  parser peek 0 = cond [ node 1 ] else [ parser "an operator was expected" fail ] ]
+  ok not cond [ node false ] else [
+  parser peek 0 = cond [ node true ] else [ parser "an operator was expected" fail ] ]
 end
 
 { ---- the top: one call per step ------------------------------------------ }
@@ -159,9 +159,9 @@ end
   region [
     text parser_on -> [ parser ]
     parser parse_all -> [ node parsed ]
-    parsed 0 = cond [ 0 1 ] else [
+    parsed not cond [ 0 1 ] else [
     node eval_node -> [ result evaluated ]
-    evaluated 0 = cond [ 0 2 ] else [ result 0 ] ] ]
+    evaluated not cond [ 0 2 ] else [ result 0 ] ] ]
 end
 
 { the error message and position, for the program's error line }
@@ -189,27 +189,27 @@ main
 
 { ---- tests: source text in, answer out ------------------------------------ }
 
-#check_value ( text:Block want:Int -- ok:Int )
+#check_value ( text:Block want:Int -- ok:Bool )
   text calculate -> [ result status ]
   status 0 text expect_eq
   result want text expect_eq and
 end
 
-#test_arithmetic ( -- ok:Int )
+#test_arithmetic ( -- ok:Bool )
   "7" 7 check_value
   "2*(3+4)" 14 check_value and
   "2*3+4" 10 check_value and
   "10-4-3" 3 check_value and
 end
 
-#test_division_truncates ( -- ok:Int )
+#test_division_truncates ( -- ok:Bool )
   "7/2" 3 check_value
   "(0-7)/2" -3 check_value and
   -7 2 div_trunc -3 "-7 2 div_trunc" expect_eq and
   7 -2 div_trunc -3 "7 -2 div_trunc" expect_eq and
 end
 
-#test_errors ( -- ok:Int )
+#test_errors ( -- ok:Bool )
   "1/0" calculate -> [ _ zero ]
   zero 2 "1/0 is a division by zero" expect_eq
   "2*(3+" syntax_error -> [ message pos ]

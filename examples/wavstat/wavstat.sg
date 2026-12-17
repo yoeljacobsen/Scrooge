@@ -15,7 +15,7 @@ use "stats"
 { the samples now in the buffer (nbytes bytes) into the accumulators }
 #_add_buffer ( wav:Wav acc:Acc nbytes:Int -- )
   wav Wav_chans -> [ ch ]
-  nbytes 2 / [times| k | acc k ch \ :channel wav k wav_sample :sample acc_add ]
+  nbytes 2 / [times| k | acc k ch mod :channel wav k wav_sample :sample acc_add ]
 end
 
 { every sample of the file, a buffer at a time }

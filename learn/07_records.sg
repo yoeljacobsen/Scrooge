@@ -4,12 +4,12 @@
   hits Int 1 0
   misses Int 1 0
 end
-#note ( counter:Counter found:Int -- )
+#note ( counter:Counter found:Bool -- )
   found cond [ counter 1 Counter_hits_add ] else [ counter 1 Counter_misses_add ]
 end
 #main ( -- )
   Counter_new -> [ c ]
-  c 1 note c 0 note c 1 note
+  c true note c false note c true note
   c Counter_hits print_int 10 print_char
   c c Counter_hits c Counter_misses * Counter_misses_set
   c Counter_misses print_int 10 print_char

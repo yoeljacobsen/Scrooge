@@ -68,14 +68,14 @@ end
 { the counts of the words of one line }
 #counts ( line:Block -- tally:Dict ) 64 dict_new -> [ d ] d 16 strbuf_new line count_line d end
 
-#test_line ( -- ok:Int )
+#test_line ( -- ok:Bool )
   "The cat, the HAT; the end." counts -> [ d ]
   d "the" 0 dict_get_or 3 "the, three times" expect_eq
   d "hat" 0 dict_get_or 1 "upper case folded" expect_eq and
   d dict_len 4 "four words" expect_eq and
 end
 
-#test_order ( -- ok:Int )
+#test_order ( -- ok:Bool )
   "b a b c a b" counts table -> [ v ]
   v 0 vec_get row_word "b" "b first" expect_eq
   v 1 vec_get row_word "a" "then a" expect_eq and
@@ -84,7 +84,7 @@ end
 { the library's f_fail writes the line and exits with status 1; this adds the program's name }
 #stop_with ( reason:Block -- ) "wordfreq: " reason concat f_fail end
 
-#test_stop_with ( -- ok:Int ) "wordfreq: no such file" expect_stop "no such file" stop_with 1 end
+#test_stop_with ( -- ok:Bool ) "wordfreq: no such file" expect_stop "no such file" stop_with true end
 
 #main ( -- )
   1 "" arg_or f_open_read -> [ fh ok ]

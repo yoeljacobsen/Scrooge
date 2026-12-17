@@ -8,7 +8,7 @@
 
 **04_cond**: `small`, `medium`, `large`, `2`. A cond ladder is `else [ next cond [ ... ] else [ ... ] ]`; `vt vf flag select` gives vf when the flag is 0. Spec section 3.
 
-**05_numbers**: `-3`, `3`, `2.25`, `-3`. Int `/` rounds down (-9 / 4 is -2.25, down to -3) and `\` is the matching remainder (-9 - (-3 x 4) = 3); a Float division needs two Floats; `floor` rounds down. Spec sections 1 and 7.
+**05_numbers**: `-3`, `3`, `2.25`, `-3`. Int `/` rounds down (-9 / 4 is -2.25, down to -3) and `mod` is the matching remainder (-9 - (-3 x 4) = 3); a Float division needs two Floats; `floor` rounds down. Spec sections 1 and 7.
 
 **06_blocks**: `[ 3 1 2 ]`, `[ 0 2 6 ]`, `15`. `cons` puts the value at the front; the map body gets the index and the value (`v i *`); a fold's start goes before the Block. Spec sections 3 and 7.
 

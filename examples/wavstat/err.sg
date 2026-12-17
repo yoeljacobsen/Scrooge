@@ -10,4 +10,4 @@ use "util"
   "wavstat: " path concat ": " concat reason concat f_fail
 end
 
-#test_stop_at ( -- ok:Int ) "wavstat: in.wav: no data chunk" expect_stop "in.wav" "no data chunk" stop_at 1 end
+#test_stop_at ( -- ok:Bool ) "wavstat: in.wav: no data chunk" expect_stop "in.wav" "no data chunk" stop_at true end

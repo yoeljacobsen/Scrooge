@@ -18,7 +18,7 @@
 end
 
 #map_hash ( key:Int buckets_size:Int -- bucket_idx:Int )
-  \ 2 *
+  mod 2 *
 end
 
 #map_find ( table:IntMap key:Int -- val:Unknown found:Bool )

@@ -1,7 +1,7 @@
 { ---- fault: the first error of a run, and where it is ---- }
 { Every stage (lex, parse, eval) reports an error the same way: it calls     }
 { fault_set with a message and the line and column of the text it is about,  }
-{ and returns ok 0. Only the first error is kept; the ones after it are      }
+{ and returns ok false. Only the first error is kept; the ones after it are  }
 { usually its echoes. Line 0 means no error: lines and columns count from 1. }
 use "strings"
 use "util"
@@ -20,7 +20,7 @@ end
     fault col Fault_col_set ]
 end
 
-#fault_raised ( fault:Fault -- flag:Int ) fault Fault_line 0 != end
+#fault_raised ( fault:Fault -- flag:Bool ) fault Fault_line 0 != end
 
 { `LINE:COL: message`, the form the program prints after the file name }
 #fault_text ( fault:Fault -- text:Block )
@@ -33,11 +33,11 @@ end
   buf strbuf_to_str
 end
 
-#test_first_fault_kept ( -- ok:Int )
+#test_first_fault_kept ( -- ok:Bool )
   Fault_new -> [ fault ]
-  fault fault_raised 0 "no error yet" expect_eq
+  fault fault_raised not "no error yet" expect
   fault "first" :message 2 :line 5 :col fault_set
   fault "second" :message 3 :line 1 :col fault_set
-  fault fault_raised 1 "raised" expect_eq and
+  fault fault_raised "raised" expect and
   fault fault_text "2:5: first" "the first is kept" expect_eq and
 end

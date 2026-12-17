@@ -30,6 +30,7 @@ Each token pushes a value or takes values off the top of the stack and pushes it
 
 - Int: a 64-bit signed integer: `0`, `-7`, hex `0x1f`, binary `0b1011`, optionally with a leading `-` (`-0x10` is -16), up to 64 bits; a 64-bit literal is the bit pattern (`0xffffffffffffffff` is -1). A token such as `0x1g` is not a number (an `UnknownWordError`).
 - Character literal: one character between single quotes, its code: `'a'` is 97, `' '` 32; `'\n'` `'\t'` `'\r'` `'\0'` `'\\'` `'\''` are 10, 9, 13, 0, 92, 39. Write `'"'`, `'{'` and `'}'` as 34, 123 and 125 (a quote or brace starts a string or comment for the tools that read the source). `'name`, with no closing quote, is a word reference (section 2).
+- Bool: `true` and `false` (since v2.33).
 - Float: a 64-bit IEEE double. A literal with a point or an exponent is a Float: `0.0`, `3.14`, `-0.5`, `314e-2`.
 - String: `"Hi"` is a Block of character codes, `[ 72 105 ]`. A backslash starts one of the character literal's escapes: `\n` 10, `\t` 9, `\r` 13, `\0` 0, `\"` 34, `\\` 92; any other (`"\d"`, `"\x7f"`) is a `ParseError` naming its line and column (since v2.32; it was the character itself, so `"\d"` was silently `d`). A string may span lines; the line breaks are part of it.
 
@@ -38,6 +39,7 @@ Each token pushes a value or takes values off the top of the stack and pushes it
 | Tag | What it is |
 |---|---|
 | `Int` | 64-bit signed integer |
+| `Bool` | `true` or `false`: the result of a comparison and of `and` `or` `not`, and what `cond`, `when`, `unless`, `and_then`, `or_else`, `find`, `until`, `while` and `select` take (since v2.33; a flag was an Int). A Bool is not a number and a number is not a Bool: `flag bool_to_int` is 1 or 0, and an Int becomes a Bool by a comparison (`n 0 !=`); `=` between a Bool and a number is a `TypeError`. At run time a Bool is 1 or 0. |
 | `Float` | 64-bit double |
 | `Scalar` | a number of either kind, for a word that takes both (`print_float`, `abs`) |
 | `Block` | an ordered, typed, fixed-shape array or record (a string is one) |
@@ -52,8 +54,8 @@ Arithmetic on a File, `hread`/`hwrite` through it and `block_get`/`block_set` in
 ### Numbers
 
 - An Int or a Float fits where a Scalar is asked for. A Scalar does not fit where an Int or a Float is (it may be the other kind), and an Int is never a Float or the reverse: convert with `to_float`, `to_int` or `floor`.
-- `+ - * / min max` take two numbers of one kind and give that kind (`7 2 /` is the Int 3, `7.0 2.0 /` the Float 3.5). The comparisons take two numbers of one kind and give an Int flag. An Int with a Float is a `TypeError`: for a Float x write `x 2.0 *`, not `x 2 *`.
-- The remainder `\`, the bit words, indexes, counts, sizes, loop bounds and flags (`and`, `or`, `not`, a test's result) are Ints.
+- `+ - * / min max` take two numbers of one kind and give that kind (`7 2 /` is the Int 3, `7.0 2.0 /` the Float 3.5). The comparisons take two numbers of one kind and give a Bool. An Int with a Float is a `TypeError`: for a Float x write `x 2.0 *`, not `x 2 *`.
+- The remainder `mod`, the bit words, indexes, counts, sizes, loop bounds and flags (`and`, `or`, `not`, a test's result) are Ints.
 - A value whose kind the checker cannot know (a heap cell, a Block element) fits anywhere; its kind is checked when the program runs, and there an Int mixed with a Float gives a Float.
 
 Rejected: an Int and a Float in one operation (`TypeError`).
@@ -173,18 +175,18 @@ end
 3 hnew 0 2 clear_row
 ```
 
-`WARNING ArgumentOrder` marks a name passed in the position of another parameter of that name: two names swapped (`b a sub` where `sub` takes ( a b )), or one name in another's place (`data path f_write_file`, which takes ( path str )). It is not given for the operators (`+ - * / \ = < min bitand` ...), whose inputs ( left right ) name positions, nor, for one name in another's place, for a word's call to itself (`b a b \ gcd`). Give your words parameter names that say what each input holds, as the primitives and library do (`vec_set ( vec index value )`); label an argument (`path :str`) when the order is meant.
+`WARNING ArgumentOrder` marks a name passed in the position of another parameter of that name: two names swapped (`b a sub` where `sub` takes ( a b )), or one name in another's place (`data path f_write_file`, which takes ( path str )). It is not given for the operators (`+ - * / mod = < min bitand` ...), whose inputs ( left right ) name positions, nor, for one name in another's place, for a word's call to itself (`b a b mod gcd`). Give your words parameter names that say what each input holds, as the primitives and library do (`vec_set ( vec index value )`); label an argument (`path :str`) when the order is meant.
 
 ### Word parameters
 
 A word may take other words as its last inputs, each declared `Word(types--types)` with the types separated by commas and no spaces: `step:Word(Ptr,Int--)`. The inputs are bound by the implicit entry frame. In the body `step` calls the word passed, and `'step` passes it on to another word that takes a word parameter. A call passes word references written directly before it: `p 3 'add_step each_cell` (a primitive too: `'min`).
 
 - The effect of the word passed must match the declaration (`TypeError`), for a library word too.
-- A one-letter lowercase type is a type variable: it takes the type the passed word has there, and the call checks its value against it. With `vec_sort_by_ctx ( vec:Vec ctx:c less:Word(c,Unknown,Unknown--Int) -- )` and `#before ( graph:G left:Int right:Int -- f:Int )`, `rows g 'before vec_sort_by_ctx` needs g to be a G.
+- A one-letter lowercase type is a type variable: it takes the type the passed word has there, and the call checks its value against it. With `vec_sort_by_ctx ( vec:Vec ctx:c less:Word(c,Unknown,Unknown--Bool) -- )` and `#before ( graph:G left:Int right:Int -- f:Bool )`, `rows g 'before vec_sort_by_ctx` needs g to be a G.
 - A reference anywhere else, or a call without its references, is a `ParseError`.
 - Each distinct set of words passed compiles as an ordinary word, named like `each_cell<add_step>` in messages. There are no function values at run time: a word cannot be stored in a variable, a Block or the heap.
 - A word with word parameters that is never called is checked only for its names (an unknown word is an `UnknownWordError`) and draws `WARNING UnusedWordTemplate` (except in a program whose module's own test calls it).
-- A `less` word for a sort gives a flag that is 1 when its first value comes first: end it with `sort_cmp 0 <`, not `sort_cmp` (`WARNING ThreeWayLess`).
+- A `less` word for a sort gives a Bool, true when its first value comes first: `sort_cmp 0 <`, not `sort_cmp`, whose -1/0/1 is an Int and so a `TypeError` against `Word(..--Bool)`.
 
 ```scrooge
 #each_cell ( cells:Ptr count:Int step:Word(Ptr,Int--) -- )
@@ -201,13 +203,13 @@ p 2 hread print_int
 ### Private words, tests
 
 - In a module, a word whose name is `_` followed by a letter or digit (`#_step`) is visible only in that module's file; calling another module's one is an `UnknownWordError` that says it is private. In the program's own file `_` names are ordinary.
-- A word `#test_name ( -- ok:Int )` is a test. `scroogec_fast --test FILE` runs every test word FILE defines, prints `PASS` or `FAIL` for each, and exits 1 if any failed. No word may call a test (`TestWordCalled`); top-level code may. A word named `test_...` with another shape is a `ParseError`. A program's check and build leave out the tests of the modules it uses; check those with `--check-only MODULE`, `--test MODULE` or `--test --deep MAIN`.
-- In tests, use the util lexicon's `expect ( ok msg -- ok )`, `expect_eq ( got want msg -- ok )` and `expect_near ( got want tol msg -- ok )`, which return their flag and print what failed. Combine several checks with `and`, one `and` per check after the first, so the test leaves one flag. A test whose code must stop the program begins with `"msg" expect_stop` (and only there; comments before it are fine); the run's time limit and the rest are in section R 2.
+- A word `#test_name ( -- ok:Bool )` is a test. `scroogec_fast --test FILE` runs every test word FILE defines, prints `PASS` or `FAIL` for each, and exits 1 if any failed. No word may call a test (`TestWordCalled`); top-level code may. A word named `test_...` with another shape is a `ParseError`. A program's check and build leave out the tests of the modules it uses; check those with `--check-only MODULE`, `--test MODULE` or `--test --deep MAIN`.
+- In tests, use the util lexicon's `expect ( ok msg -- ok )`, `expect_eq ( got want msg -- ok )` and `expect_near ( got want tol msg -- ok )`, which return their Bool and print what failed. Combine several checks with `and`, one `and` per check after the first, so the test leaves one Bool. A test whose code must stop the program begins with `"msg" expect_stop` (and only there; comments before it are fine); the run's time limit and the rest are in section R 2.
 
 ```scrooge
 use "util"
 #sq ( x:Int -- y:Int ) x x * end
-#test_sq ( -- ok:Int )
+#test_sq ( -- ok:Bool )
   3 sq 9 "3 squared" expect_eq
   0 sq 0 = "0 squared" expect and
 end
@@ -221,7 +223,7 @@ Build programs from words that each do one job. A word of up to 60 tokens is fin
 
 ### cond
 
-`flag cond [ true-body ] else [ false-body ]`. The flag is an unbracketed expression and an Int: 0 is false, any other number true. A flag of another type (an enum value, a Block, a Float) is a `TypeError` here and for `when`, `unless`, `and_then` and `or_else`: compare an enum with a member (`cmd Cmd_open =`), test a Block's length (`b block_len 0 >`).
+`flag cond [ true-body ] else [ false-body ]`. The flag is an unbracketed expression and a Bool. A flag of another type (an Int, an enum value, a Block, a Float) is a `TypeError` here and for `when`, `unless`, `and_then` and `or_else`: compare a number (`n 0 !=`), compare an enum with a member (`cmd Cmd_open =`), test a Block's length (`b block_len 0 >`).
 
 - Both branches must have the same net stack effect, count and types (`ArityMismatch` otherwise). A branch whose terminal call is `abort`, `exit`, or a word of the program whose body always ends in one of them (a "die" word) is exempt: the other branch's effect is used.
 - The else-branch may be omitted: `flag cond [ body ]` is `flag cond [ body ] else [ ]`, so the body must leave the stack as it found it. A cond with both branches empty is a `ParseError`; one empty branch is allowed.
@@ -241,14 +243,14 @@ end
 Rejected: a cond flag that is a Block (`TypeError`).
 
 ```scrooge-rejected
-#nonempty ( b:Block -- f:Int )
-  b cond [ 1 ] else [ 0 ]
+#nonempty ( b:Block -- f:Bool )
+  b cond [ true ] else [ false ]
 end
 ```
 
 ### when, unless
 
-`a when [ body ]` runs the body when a is nonzero, `a unless [ body ]` when a is 0. The body's net effect must be 0 and nothing is left. An empty body is a `ParseError` (there is no early return, so the lines after it always run).
+`a when [ body ]` runs the body when a is true, `a unless [ body ]` when a is false. The body's net effect must be 0 and nothing is left. An empty body is a `ParseError` (there is no early return, so the lines after it always run).
 
 ```scrooge
 #report ( n:Int -- )
@@ -260,13 +262,13 @@ end
 
 ### and_then, or_else, select
 
-`a and_then [ b ]` is the value of b when a is nonzero, else 0; `a or_else [ b ]` is 1 when a is nonzero, else the value of b. b runs only when needed and must leave exactly one value. `and` and `or` evaluate both sides, so guard an access with `and_then` (`WARNING EagerGuard` marks `and`/`or` whose right side reads an element after a check). `vt vf flag select` is vt when flag is nonzero, else vf; both operands are always evaluated.
+`a and_then [ b ]` is the value of b when a is true, else false; `a or_else [ b ]` is true when a is, else the value of b. a is a Bool, and b runs only when needed and must leave exactly one Bool. `and` and `or` evaluate both sides, so guard an access with `and_then` (`WARNING EagerGuard` marks `and`/`or` whose right side reads an element after a check). `vt vf flag select` is vt when flag is true, else vf; both operands are always evaluated.
 
 ```scrooge
-#starts_with ( b:Block x:Int -- f:Int )
+#starts_with ( b:Block x:Int -- f:Bool )
   b block_len 0 > and_then [ b 0 block_get x = ]
 end
-nil 7 starts_with 10 20 1 select + print_int
+nil 7 starts_with bool_to_int 10 20 true select + print_int
 ```
 
 ### Counted loops
@@ -303,13 +305,13 @@ end
 
 ### find
 
-`n [find| i | c ]` leaves the first i in 0..n-1 for which c is true, or -1, and stops there (`10 [find| i | i i * 30 > ]` is 6). c leaves one flag and takes nothing from below it. Test "none matched" with `0 <` and "one matched" with `0 >=`; comparing the result directly with 0 by `=`, `!=`, `>` or `<=` is a `FindCompare` error (bind the index first to ask about index 0).
+`n [find| i | c ]` leaves the first i in 0..n-1 for which c is true, or -1, and stops there (`10 [find| i | i i * 30 > ]` is 6). c leaves one Bool and takes nothing from below it. Test "none matched" with `0 <` and "one matched" with `0 >=`; comparing the result directly with 0 by `=`, `!=`, `>` or `<=` is a `FindCompare` error (bind the index first to ask about index 0).
 
 ```scrooge
-#has_space ( text:Block -- f:Int )
+#has_space ( text:Block -- f:Bool )
   text block_len [find| i | text i block_get ' ' = ] 0 >=
 end
-"a b" has_space print_int
+"a b" has_space bool_to_int print_int
 ```
 
 ### Recursion
@@ -444,7 +446,7 @@ State_new -> [ s ]
 s 4 mark_cell
 s 4 State_grid s 0 State_rowm + print_int
 s State_raw :ptr State_rowm_off :start 9 :count 0 :value hfill
-s State_next hnull = print_int
+s State_next hnull = bool_to_int print_int
 ```
 
 ### Distinct types and enums
@@ -461,10 +463,10 @@ s State_next hnull = print_int
 ```scrooge
 #enum Kw select from where union end
 #record Tk kind Kw 1 Kw_select val Int 1 0 end
-#is_union ( t:Tk -- f:Int ) t Tk_kind Kw_union = end
+#is_union ( t:Tk -- f:Bool ) t Tk_kind Kw_union = end
 Tk_new -> [ t ]
 t Kw_union Tk_kind_set
-t is_union print_int
+t is_union bool_to_int print_int
 Kw_count print_int
 ```
 
@@ -473,7 +475,7 @@ Rejected: an Int compared with a Kw (`TypeError`).
 ```scrooge-rejected
 #enum Kw select from where union end
 #record Tk kind Kw 1 Kw_select val Int 1 0 end
-#bad ( t:Tk -- f:Int ) t Tk_val Kw_union = end
+#bad ( t:Tk -- f:Bool ) t Tk_val Kw_union = end
 ```
 
 ### Structs
@@ -508,9 +510,9 @@ The ones a program uses most, by group. `--lookup NAME` gives any word's signatu
 
 **Stack.** `dup ( v -- v v )`, `drop ( v -- )`, `swap ( a b -- b a )`, `rot ( a b c -- b c a )`, `over ( a b -- a b a )`. Their results are Unknown: prefer frame names.
 
-**Arithmetic.** `+ - * /` and `\` (remainder) ( left right -- result ). With two Ints, `/` rounds down and `\` is the matching remainder, with the divisor's sign: `-7 2 /` is -4, `-7 2 \` is 1, `7 -2 \` is -1 (C truncates instead). With Floats `/` divides as floats; `\` needs Ints. Division or remainder by 0 is fatal; Int `+ - *` wrap on overflow. `min max ( left right -- result )` and `abs ( number -- result )` keep the kind.
+**Arithmetic.** `+ - * /` and `mod` (remainder) ( left right -- result ). With two Ints, `/` rounds down and `mod` is the matching remainder, with the divisor's sign: `-7 2 /` is -4, `-7 2 mod` is 1, `7 -2 mod` is -1 (C truncates instead). With Floats `/` divides as floats; `mod` needs Ints. Division or remainder by 0 is fatal; Int `+ - *` wrap on overflow. `min max ( left right -- result )` and `abs ( number -- result )` keep the kind.
 
-**Compare and logic.** `= != < > <= >=` give an Int flag; two numbers compared are of one kind. `=` and `!=` also compare Blocks element by element (so strings), Ptrs by identity, and values of different kinds as unequal, but between a Block or Bytes and a value of another known kind they are a `TypeError`. `<` and `>` take numbers only; order Blocks and strings with `sort_cmp ( left right -- order )`, -1, 0 or 1 (numbers before Blocks, Blocks element by element, a prefix first). `and or ( left right -- flag )` are eager; `not ( flag -- result )`.
+**Compare and logic.** `= != < > <= >=` give a Bool; two numbers compared are of one kind. `=` and `!=` also compare Blocks element by element (so strings), Ptrs by identity, and values of different kinds as unequal, but between a Block or Bytes and a value of another known kind they are a `TypeError`. `<` and `>` take numbers only; order Blocks and strings with `sort_cmp ( left right -- order )`, -1, 0 or 1 (numbers before Blocks, Blocks element by element, a prefix first). `and or ( left right -- flag )` are eager; `not ( flag -- result )`.
 
 **Bits** (Ints). `bitand bitor bitxor ( left right -- result )`, `bitnot ( value -- result )`, `bitshl bitshr ( value shift -- result )`, value first (`1 k bitshl` is 2^k); `bitshr` is logical; a count of 64 or more gives 0, a negative count is fatal, and a literal count outside 0..63 before the shift is a `TypeError`. `bitcount bitctz bitclz ( value -- count )`; `bitctz`, `bitclz` of 0 are 64.
 
@@ -590,13 +592,13 @@ Warnings, on stderr after ACCEPT, never reject: `UnusedInput`, `UnusedName`, `Ar
 - Random numbers: `rand` ( -- number:Float ) is a pseudo-random float, uniform on [0, 1), with 53 random bits (xorshift64*). `seed` ( value:Int -- ) restarts the sequence from the integer value; every seed, 0 included, gives a different sequence. A program that never calls seed gets the sequence of "0 seed", so a run is reproducible unless the program seeds from something that varies (for example clock_ns). An integer in 0..n-1: "rand n to_float * to_int".
 - Stack Shufflers: `dup` ( value -- value value ) | `drop` ( value -- ) | `swap` ( first second -- second first ) | `rot` ( first second third -- second third first ) | `over` ( first second -- first second first ).
 - Block Build: `cons` ( block value -- result ), value in front | `pair` ( first second -- [first second] ) | `nil` ( -- [] ) | `block_len` ( block:Block -- length ) (a Bytes, Ints, Floats or Vec is a TypeError naming its own length word; since v1.97). | `block_slice` ( block:Block start:Int count:Int -- slice:Block ), the count elements from index start as a new Block (a range is a start and a count everywhere, v1.83); the range clamps to the Block, and a count <= 0 gives an empty Block. O(count).
-- Math: `+`, `-`, `*` | `/` | `\` (remainder). The operand pushed first is the left one: "a b -" is a - b, "a b /" is a / b, "a b \" is a mod b, whatever computed a and b. In a long expression, check which value is below which: "w lr v * -" is w - lr*v, but "lr v * w -" is lr*v - w, and both are accepted. With two integers, `/` rounds DOWN (floor; since v1.83) and `\` is the matching floored remainder, with the sign of the divisor ("-7 2 /" is -4 and "-7 2 \" is 1; "7 -2 /" is -4 and "7 -2 \" is -1), so a = b*(a/b) + a\b for every sign. C, and SQL engines such as SQLite, truncate instead (-7/2 is -3): write that as a word if you need it. With a float operand, `/` divides as floats; `\` needs integers. Division or remainder by 0 is a fatal error. Integer `+`, `-`, `*` wrap around on overflow (two's complement, 64-bit). An operand that is not a number (a Block, a Ptr) is a fatal error at run time.
+- Math: `+`, `-`, `*` | `/` | `mod` (remainder). The operand pushed first is the left one: "a b -" is a - b, "a b /" is a / b, "a b \" is a mod b, whatever computed a and b. In a long expression, check which value is below which: "w lr v * -" is w - lr*v, but "lr v * w -" is lr*v - w, and both are accepted. With two integers, `/` rounds DOWN (floor; since v1.83) and `mod` is the matching floored remainder, with the sign of the divisor ("-7 2 /" is -4 and "-7 2 \" is 1; "7 -2 /" is -4 and "7 -2 \" is -1), so a = b*(a/b) + a\b for every sign. C, and SQL engines such as SQLite, truncate instead (-7/2 is -3): write that as a word if you need it. With a float operand, `/` divides as floats; `mod` needs integers. Division or remainder by 0 is a fatal error. Integer `+`, `-`, `*` wrap around on overflow (two's complement, 64-bit). An operand that is not a number (a Block, a Ptr) is a fatal error at run time.
 - Bitwise (integer operands only): `bitand`, `bitor`, `bitxor` ( left:Int right:Int -- result:Int ), `bitshl`, `bitshr` ( value:Int shift:Int -- result:Int ). "x n bitshl" and "x n bitshr" shift the 64-bit pattern of x by n bits, the value first and the count second: "1 k bitshl" is 2 to the power k, and "k 1 bitshl" is 2k; `bitshr` is LOGICAL (zero-filling: "-8 1 bitshr" is 9223372036854775804; use `/` for an arithmetic shift). A count of 64 or more gives 0; a negative count is a fatal error (it is always a bug, e.g. "1 d 1 - bitshl" with d=0). A literal count outside 0..63 written before the shift ("e 65536 bitshr") is a TypeError: the count is a number of bits, not a power (since v1.92) | `bitnot` ( value:Int -- result:Int ) | `bitcount`, `bitctz`, `bitclz` ( value:Int -- count:Int ): the number of set bits, trailing zero bits and leading zero bits of the 64-bit pattern (a negative number has bit 63 set); `bitctz` and `bitclz` of 0 are 64.
-- Compare: `=`, `!=`, `>`, `<`, `>=`, `<=` (the last two primitives since v1.84), each giving an Int flag. Two numbers compared are of one kind (`x 0.0 >` for a Float x); `=` and `!=` also compare Blocks and Ptrs. `<` and `>` compare numbers; an operand that is not a number is a fatal error at run time. To order Blocks, use `sort_cmp` ( left:Unknown right:Unknown -- order:Int ): -1, 0 or 1 in `hsort`'s order (element by element, a shorter Block first when it is a prefix of the other, numbers before Blocks), so two strings compare in byte order ("\"ab\" \"b\" sort_cmp" is -1). `=` and `!=` accept any two values: numbers compare by value (an integer equals a float of the same value), Blocks element by element (the same length and every pair of elements equal, recursively; a string is a Block, so this compares strings), Ptrs by identity (the same allocation), and values of different kinds are unequal. Since v2.14, `=` or `!=` between a Block or a Bytes and a value of another known kind (a Block and an Int, a Bytes and a Block) is a TypeError: the result would never change; compare two Blocks, or a byte of a Bytes with a number. `>` and `<` compare numbers.
-- Logic: `and`, `or` ( left:Int right:Int -- flag:Int ) (eager, both operands evaluated) | `not` ( flag:Int -- result:Int ) (1 if flag is 0).
+- Compare: `=`, `!=`, `>`, `<`, `>=`, `<=` (the last two primitives since v1.84), each giving a Bool. Two numbers compared are of one kind (`x 0.0 >` for a Float x); `=` and `!=` also compare Blocks and Ptrs. `<` and `>` compare numbers; an operand that is not a number is a fatal error at run time. To order Blocks, use `sort_cmp` ( left:Unknown right:Unknown -- order:Int ): -1, 0 or 1 in `hsort`'s order (element by element, a shorter Block first when it is a prefix of the other, numbers before Blocks), so two strings compare in byte order ("\"ab\" \"b\" sort_cmp" is -1). `=` and `!=` accept any two values: numbers compare by value (an integer equals a float of the same value), Blocks element by element (the same length and every pair of elements equal, recursively; a string is a Block, so this compares strings), Ptrs by identity (the same allocation), and values of different kinds are unequal. Since v2.14, `=` or `!=` between a Block or a Bytes and a value of another known kind (a Block and an Int, a Bytes and a Block) is a TypeError: the result would never change; compare two Blocks, or a byte of a Bytes with a number. `>` and `<` compare numbers.
+- Logic: `and`, `or` ( left:Bool right:Bool -- flag:Bool ) (eager, both operands evaluated) | `not` ( flag:Bool -- result:Bool ) | `bool_to_int` ( flag:Bool -- number:Int ) (1 or 0) | `true`, `false` are literals.
 - I/O: `print_char` ( ch -- ) | `print_int` ( value:Int -- ) (a Float is a TypeError: convert it with to_int or floor, or use print_float) | `print_float` ( number:Scalar decimals:Int -- ), a number with 0 to 17 decimals, formatted as C's printf %.*f (so -0.5 with 0 decimals prints -0). Fixed-point and zero-padded integers: print_fixed and int_to_str_pad in the strings lexicon.
-- Files: `fopen` ( path:Block mode:Int -- fh:File ok:Int ) | `fclose` ( fh:File -- ok:Int ) | `fgetc` ( fh:File -- ch:Int ok:Int ) | `fputc` ( fh:File ch:Int -- ok:Int ) | `fread` ( fh:File count:Int -- str:Block ) | `fwrite` ( fh:File str:Block -- written:Int ) | `freadline` ( fh:File -- line:Block got:Int ) | `freadline_into` ( fh:File array:Bytes -- length:Int ), the next line into array from index 0 (newline consumed, not stored): its length, or -1 at the end of input; no Block per line, and a line longer than array is fatal (v1.84) | `fread_into` ( fh:File ptr:Ptr start:Int count:Int -- got:Int ) | `fwrite_from` ( fh:File ptr:Ptr start:Int count:Int -- written:Int ), the mirror of fread_into: the cells ptr[start..start+count) written as bytes in one call (each must hold an integer 0-255, else a fatal error) | `fflush` ( fh:File -- ok:Int ), writes out what is buffered for fh now (stdout is block-buffered when it is redirected to a file, so a long run's progress lines appear only when the buffer fills or the program ends, unless flushed; stderr is unbuffered) | `fseek` ( fh:File pos:Int -- ok:Int ) | `ftell` ( fh:File -- pos:Int ). See §12.
-- Command line and environment: `argc` ( -- count:Int ) | `argv` ( index:Int -- arg:Block ok:Int ) | `getenv` ( name:Block -- value:Block ok:Int ), read-only. See §13.
+- Files: `fopen` ( path:Block mode:Int -- fh:File ok:Bool ) | `fclose` ( fh:File -- ok:Bool ) | `fgetc` ( fh:File -- ch:Int ok:Bool ) | `fputc` ( fh:File ch:Int -- ok:Bool ) | `fread` ( fh:File count:Int -- str:Block ) | `fwrite` ( fh:File str:Block -- written:Int ) | `freadline` ( fh:File -- line:Block got:Bool ) | `freadline_into` ( fh:File array:Bytes -- length:Int ), the next line into array from index 0 (newline consumed, not stored): its length, or -1 at the end of input; no Block per line, and a line longer than array is fatal (v1.84) | `fread_into` ( fh:File ptr:Ptr start:Int count:Int -- got:Int ) | `fwrite_from` ( fh:File ptr:Ptr start:Int count:Int -- written:Int ), the mirror of fread_into: the cells ptr[start..start+count) written as bytes in one call (each must hold an integer 0-255, else a fatal error) | `fflush` ( fh:File -- ok:Int ), writes out what is buffered for fh now (stdout is block-buffered when it is redirected to a file, so a long run's progress lines appear only when the buffer fills or the program ends, unless flushed; stderr is unbuffered) | `fseek` ( fh:File pos:Int -- ok:Int ) | `ftell` ( fh:File -- pos:Int ). See §12.
+- Command line and environment: `argc` ( -- count:Int ) | `argv` ( index:Int -- arg:Block ok:Bool ) | `getenv` ( name:Block -- value:Block ok:Bool ), read-only. See §13.
 - Call place: `call_place` ( -- place:Block ), where the running word was called from (`t.sg line 4 (in #test_up)`) in an -O0 build, and so under --test; an empty Block in an optimised build (since v2.20).
 - Clock: `clock_ns` ( -- ns:Int ), nanoseconds from a monotonic clock. The epoch is arbitrary, so only the difference of two readings means anything: read it before and after the work and subtract.
 - Heap Arena: `hmark` ( -- mark:Int ) | `hrelease` ( mark:Int -- ) | `hsort` ( ptr:Ptr start:Int count:Int -- ): sorts the cells start to start+count-1 ascending, in place, stably. Numbers are ordered as `<` orders them; a Block is ordered element by element (a shorter Block first when it is a prefix of the other), so strings sort in byte order and rows column by column; every number sorts before every Block. A cell holding a Ptr (at any depth), or a range outside the allocation, is a fatal error. The util lexicon's block_sort uses the same order. See §5.
@@ -605,7 +607,7 @@ Warnings, on stderr after ACCEPT, never reject: `UnusedInput`, `UnusedName`, `Ar
 - Text of any value: `to_str` ( value:Unknown -- str:Block ) is the value written out as a string. Integers are written in decimal and floats so that they read back exactly and never look like integers (3.0). A Block is written as "[ 1 [ 2 3 ] ]", with every element. A Block of printable characters also carries its text as a comment, "[ 104 105 ] { \"hi\" }", so a string inside a row reads as one element. A Ptr is written as "Ptr#3(10 cells)". Use it for messages and tests: "x to_str str_print".
 - Compact arrays: Bytes, Ints and Floats are heap arrays of raw elements (1, 8 and 8 bytes each, against 16 for a Ptr's value cells), types of their own to the checker and Ptrs at run time, released by `hrelease` like any allocation. The array comes first. `bytes_new` / `ints_new` / `floats_new` ( count:Int -- array ) make one, all zeros; `bytes_len` / `ints_len` / `floats_len` ( array -- length:Int ); `bytes_get` / `ints_get` ( array index:Int -- value:Int ) and `floats_get` ( array index:Int -- value:Float ); `bytes_set` / `ints_set` ( array index:Int value:Int -- ) and `floats_set` ( array index:Int value:Scalar -- ), an Int converted; `bytes_fill` / `ints_fill` ( array start:Int count:Int value:Int -- ) and `floats_fill` ( array start:Int count:Int value:Scalar -- ); `bytes_move` / `ints_move` / `floats_move` ( src soff:Int dst doff:Int count:Int -- ), overlap-safe; `bytes_resize` / `ints_resize` / `floats_resize` ( array count:Int -- ) (v1.95, see `hresize` in §5). `bytes_read` ( fh:File array start count -- got:Int ) and `bytes_write` ( fh:File array start count -- written:Int ) stream a file; `bytes_to_block` ( array start count -- str:Block ) and `bytes_from_block` ( str:Block -- array ) convert strings; `ints_sort` / `floats_sort` ( array start count -- ) sort a range ascending. An index outside 0 .. len-1, a range past the end, a byte outside 0..255 or a float stored in an Ints stops the program with the word's name; hread and hwrite on a compact array stop too, and are TypeErrors when its type is known.
 - Kernels over compact arrays (v1.77), in C and vectorised: `floats_dot` ( left loff right roff count -- sum ), `floats_axpy` ( dst doff src soff count scale -- ) (dst += scale*src), `floats_add` ( dst doff src soff count -- ) (dst += src), `floats_mul` ( dst doff src soff count -- ) (dst *= src), `floats_scale` ( array start count scale -- ), `floats_sum` ( array start count -- sum:Float ), `floats_max` ( array start count -- largest:Float ) and `floats_argmax` ( array start count -- index:Int ), `floats_from_bytes` ( dst doff src soff count scale -- ) (dst = src * scale), `ints_sum` / `ints_max` / `ints_argmax` ( array start count -- sum / largest / index:Int ); every start, count and offset is an Int, and `floats_dot` gives a Float; and `bytes_be32` / `bytes_le32` and `bytes_be16` / `bytes_le16` ( array index -- value ), all unsigned (since v1.87 for the 32-bit ones: 0 .. 4294967295), to read binary headers. Every range is checked; an argmax or max of an empty range stops the program. A kernel is several times faster than the same loop written in Scrooge: write the inner loops of numeric code with them.
-- Library loops in C (v2.15): `block_fnv` ( block:Block start:Int count:Int seed:Int -- hash:Int done:Int ), `dict_probe` ( states:Ptr keys:Ptr from:Int mask:Int free:Int key:Unknown -- slot:Int found:Int ), `block_digits` ( block:Block start:Int count:Int -- value:Int done:Int ) and `block_rfind` ( block:Block start:Int stop:Int value:Unknown -- index:Int ) are the inner loops of the dict and strings lexicons (the dictionary's hash and probe, reading an integer from text, splitting text); a program uses those lexicons' words. `block_rfind` is the index of the last element in [start,stop) equal to value (compared as `=` compares), or -1. A range outside the Block stops the program naming the word.
+- Library loops in C (v2.15): `block_fnv` ( block:Block start:Int count:Int seed:Int -- hash:Int done:Int ), `dict_probe` ( states:Ptr keys:Ptr from:Int mask:Int free:Int key:Unknown -- slot:Int found:Bool ), `block_digits` ( block:Block start:Int count:Int -- value:Int done:Int ) and `block_rfind` ( block:Block start:Int stop:Int value:Unknown -- index:Int ) are the inner loops of the dict and strings lexicons (the dictionary's hash and probe, reading an integer from text, splitting text); a program uses those lexicons' words. `block_rfind` is the index of the last element in [start,stop) equal to value (compared as `=` compares), or -1. A range outside the Block stops the program naming the word.
 - Numbers and types: `to_int` ( number:Scalar -- result:Int ) truncates a float toward zero (an integer passes through; NaN, infinity or a float outside the 64-bit range is fatal); `float_to_str` ( number:Scalar decimals:Int -- str:Block ) is the text print_float would print (0-17 decimals); `type_of` ( value:Unknown -- kind:Int ) is 0 for an integer, 1 a float, 2 a Block, 3 a Ptr (a File handle is an integer); `str_to_float` ( chars:Block start:Int count:Int -- number:Float ok:Int ) reads the decimal number in that range (digits, sign, point, exponent and nothing else) as number and 1, or 0.0 and 0 (v1.84).
 - `hnull` ( -- ptr:Ptr ) is a Ptr that refers to nothing, for an absent link in a heap structure: it equals only another hnull (test with "p hnull ="), and hread/hwrite through it are fatal.
 - Exit: `exit` ( code:Int -- ) ends the program with that status (0-255), flushing stdout first; like `abort` it never returns, so a cond branch ending in it is exempt from branch matching.
@@ -618,40 +620,40 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
 - `util`:
   - `reverse ( block:Block -- reversed:Block )`: Reverses an immutable block.
   - `sum ( block:Block -- total:Unknown )`: Sums scalar elements.
-  - `contains ( block:Block target:Scalar -- flag:Bool )`: 1 if target present, else 0.
+  - `contains ( block:Block target:Scalar -- flag:Bool )`: true if target present.
   - `filter_eq ( block:Block target:Int -- filtered:Block )`: Keeps elements equal to target (order preserved).
   - `index_of ( block:Block target:Scalar -- idx:Int )`: First index equal to target, or -1.
   - `concat ( b1:Block b2:Block -- joined:Block )`: Concatenates two blocks; empty-safe.
   - `block_eq ( b1:Block b2:Block -- equal:Bool )`: Checks element-by-element equality of two blocks.
   - `insert_sorted ( val:Unknown blk:Block -- result:Block )`: Inserts a value into an already-sorted block, preserving order.
   - `block_sort ( blk:Block -- sorted:Block )`: Performs stable sorting on a block.
-  - `assert ( ok:Bool msg:Block -- )`: Stop the program with msg (via abort) unless ok is nonzero.
-  - `ex_is_text ( block:Block -- text:Bool )`: 1 when every element of block is a printable character, so to_str shows it in quotes, else 0.
-  - `expect ( ok:Bool msg:Block -- ok:Bool )`: For #test_ words: ok passes through; when it is 0, prints `  expected: msg`.
+  - `assert ( ok:Bool msg:Block -- )`: Stop the program with msg (via abort) unless ok is true.
+  - `ex_is_text ( block:Block -- text:Bool )`: true when every element of block is a printable character, so to_str shows it in quotes.
+  - `expect ( ok:Bool msg:Block -- ok:Bool )`: For #test_ words: ok passes through; when it is false, prints `  expected: msg`.
   - `expect_stop ( msg:Block -- )`: The first thing in a #test_ word whose code must stop the program (comments may come before it): --test runs that test alone and passes it when the program stops with msg in its output or its error output.
   - `expect_eq ( got:Unknown want:Unknown msg:Block -- ok:Bool )`: For #test_ words: got = want (any values, as `=`); when not, prints msg with both values.
   - `expect_near ( got:Scalar want:Scalar tol:Scalar msg:Block -- ok:Bool )`: For #test_ words: |got - want| <= tol; when not, prints msg, both values and tol.
 - `strings`: type StrBuf (a Ptr); StrBuf_of ( base:Ptr -- value:StrBuf ); StrBuf_raw ( value:StrBuf -- base:Ptr ).
   - `str_print ( str:Block -- )`: Prints a string (block of ASCII codes) to stdout.
-  - `is_digit ( ch:Int -- flag:Bool )`: 1 if char code is 0-9, else 0.
-  - `is_space ( ch:Int -- flag:Bool )`: 1 if char code is space, tab, newline, vertical tab, form feed or CR (32, 9 to 13; v2.26 added 11 and 12, as C isspace), else 0.
-  - `is_upper ( ch:Int -- flag:Bool )`: 1 if char code is A-Z, else 0.
-  - `is_lower ( ch:Int -- flag:Bool )`: 1 if char code is a-z, else 0.
-  - `is_alpha ( ch:Int -- flag:Bool )`: 1 if char code is an ASCII letter (A-Z, a-z), else 0.
-  - `is_alnum ( ch:Int -- flag:Bool )`: 1 if char code is an ASCII letter or digit, else 0.
-  - `is_ident_start ( ch:Int -- flag:Bool )`: 1 if char code may start a name: a letter or _ (95), else 0.
-  - `is_ident_char ( ch:Int -- flag:Bool )`: 1 if char code may continue a name: a letter, a digit or _, else 0.
-  - `is_print ( ch:Int -- flag:Bool )`: 1 if char code is printable ASCII, 32 (space) to 126, else 0.
-  - `is_hex_digit ( ch:Int -- flag:Bool )`: 1 if char code is 0-9, a-f or A-F, else 0.
-  - `hex_value ( ch:Int -- value:Int ok:Bool )`: The value 0 to 15 of a hex digit, either case; ok=0 (value 0) for any other character.
+  - `is_digit ( ch:Int -- flag:Bool )`: true if char code is 0-9.
+  - `is_space ( ch:Int -- flag:Bool )`: true if char code is space, tab, newline, vertical tab, form feed or CR (32, 9 to 13; v2.26 added 11 and 12, as C isspace).
+  - `is_upper ( ch:Int -- flag:Bool )`: true if char code is A-Z.
+  - `is_lower ( ch:Int -- flag:Bool )`: true if char code is a-z.
+  - `is_alpha ( ch:Int -- flag:Bool )`: true if char code is an ASCII letter (A-Z, a-z).
+  - `is_alnum ( ch:Int -- flag:Bool )`: true if char code is an ASCII letter or digit.
+  - `is_ident_start ( ch:Int -- flag:Bool )`: true if char code may start a name: a letter or _ (95).
+  - `is_ident_char ( ch:Int -- flag:Bool )`: true if char code may continue a name: a letter, a digit or _.
+  - `is_print ( ch:Int -- flag:Bool )`: true if char code is printable ASCII, 32 (space) to 126.
+  - `is_hex_digit ( ch:Int -- flag:Bool )`: true if char code is 0-9, a-f or A-F.
+  - `hex_value ( ch:Int -- value:Int ok:Bool )`: The value 0 to 15 of a hex digit, either case; ok is false (value 0) for any other character.
   - `hex_digit ( value:Int -- ch:Int )`: The lower-case hex digit (character code) of a value 0 to 15.
   - `int_to_str ( value:Int -- str:Block )`: Converts a signed integer to its digit-character block.
   - `int_to_str_pad ( value:Int width:Int -- str:Block )`: Decimal string zero-padded to width characters, the sign counted: -5 3 is -05.
   - `print_fixed ( value:Int decimals:Int -- )`: Print an integer as fixed point with decimals digits after the point: 12345 3 is 12.345.
   - `print_line ( value:Int -- )`: Prints an integer followed by a newline.
-  - `str_to_int ( chars:Block start:Int count:Int -- value:Int ok:Bool )`: Signed decimal parse of the count elements from start (a start and a count, as every range is). ok=0 when that range is empty, is a bare '-', or holds anything but digits after an optional leading '-' ("12ab" is ok=0, not 12). Past 19 digits the value wraps silently: check the length first when that matters.
-  - `fs_matches_at ( hay:Block needle:Block index:Int nlen:Int -- match:Bool )`: 1 if needle occurs in hay starting exactly at index.
-  - `find_sub ( hay:Block needle:Block start:Int -- pos:Int found:Bool )`: First index >= from where needle occurs in hay; found=0 if absent.
+  - `str_to_int ( chars:Block start:Int count:Int -- value:Int ok:Bool )`: Signed decimal parse of the count elements from start (a start and a count, as every range is). ok is false when that range is empty, is a bare '-', or holds anything but digits after an optional leading '-' ("12ab" is ok is false, not 12). Past 19 digits the value wraps silently: check the length first when that matters.
+  - `fs_matches_at ( hay:Block needle:Block index:Int nlen:Int -- match:Bool )`: true if needle occurs in hay starting exactly at index.
+  - `find_sub ( hay:Block needle:Block start:Int -- pos:Int found:Bool )`: First index >= from where needle occurs in hay; found is false if absent.
   - `strbuf_new ( cap:Int -- buf:StrBuf )`: A string builder with room for cap characters; it grows by doubling.
   - `strbuf_len ( buf:StrBuf -- length:Int )`: The number of characters in the builder.
   - `strbuf_add_char ( buf:StrBuf ch:Int -- )`: Append one character code (0..255).
@@ -669,10 +671,10 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `str_split ( str:Block ch:Int -- parts:Block )`: The pieces of str between the separator ch, in order, empty ones included.
   - `str_to_lower ( text:Block -- lower:Block )`: text with A-Z made a-z; any other byte as it is (ASCII). O(n).
   - `str_to_upper ( text:Block -- upper:Block )`: text with a-z made A-Z; any other byte as it is (ASCII). O(n).
-  - `str_eq_nocase ( left:Block right:Block -- equal:Bool )`: 1 when the two have the same letters, A-Z and a-z alike (SQL's COLLATE NOCASE), else 0.
+  - `str_eq_nocase ( left:Block right:Block -- equal:Bool )`: true when the two have the same letters, A-Z and a-z alike (SQL's COLLATE NOCASE).
   - `str_cmp_nocase ( left:Block right:Block -- order:Int )`: -1, 0 or 1 as sort_cmp gives for the lower-case forms: an order for text, case ignored.
-  - `str_starts_with ( text:Block prefix:Block -- flag:Bool )`: 1 when text begins with prefix, else 0; an empty prefix begins every text.
-  - `str_ends_with ( text:Block suffix:Block -- flag:Bool )`: 1 when text ends with suffix, else 0; an empty suffix ends every text.
+  - `str_starts_with ( text:Block prefix:Block -- flag:Bool )`: true when text begins with prefix; an empty prefix begins every text.
+  - `str_ends_with ( text:Block suffix:Block -- flag:Bool )`: true when text ends with suffix; an empty suffix ends every text.
   - `str_trim ( text:Block -- trimmed:Block )`: text without the spaces, tabs and line ends at either end (is_space).
 - `memory`:
   - `hclear ( ptr:Ptr start:Int size:Int -- )`: Set size cells from start to 0.
@@ -688,12 +690,12 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `nth_or_default ( arr:Block idx:Int default:Unknown -- val:Unknown )`: Safely indexes array with default fallback.
 - `bitset`:
   - `bs_add ( set:Int index:Int -- set:Int )`: Sets bit index.
-  - `bs_test ( set:Int index:Int -- present:Bool )`: 1 if bit index is set, else 0.
+  - `bs_test ( set:Int index:Int -- present:Bool )`: true if bit index is set.
   - `bs_union ( left:Int right:Int -- result:Int )`: Bitwise OR.
   - `bs_inter ( left:Int right:Int -- result:Int )`: Bitwise AND.
   - `bs_minus ( left:Int right:Int -- result:Int )`: left with right's bits cleared.
   - `bs_count ( set:Int -- count:Int )`: Number of members (set bits) of the set.
-  - `bs_first ( set:Int -- index:Int found:Bool )`: Lowest set bit; found=0 if set is empty.
+  - `bs_first ( set:Int -- index:Int found:Bool )`: Lowest set bit; found is false if set is empty.
 - `list`:
   - `lst_make ( initial_capacity:Int -- ptr:Ptr )`: A new growable list with room for initial_capacity elements before it grows.
   - `lst_get ( ptr:Ptr idx:Int -- val:Unknown )`: The element at index idx (0-based).
@@ -701,13 +703,13 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `lst_new_cap ( old_cap:Int -- new_cap:Int )`: Doubles a capacity (or 1 if 0).
   - `lst_grow ( ptr:Ptr -- )`: Reallocates the list's backing storage at double capacity, copying existing elements.
   - `lst_push ( ptr:Ptr val:Unknown -- )`: Grows the list (doubling capacity) when full; never silently drops.
-  - `lst_try_push ( ptr:Ptr val:Unknown -- ok:Bool )`: Does not grow; returns 0 when full instead of pushing.
+  - `lst_try_push ( ptr:Ptr val:Unknown -- ok:Bool )`: Does not grow; returns false when full instead of pushing (true when pushed).
 - `map`: type IntMap (a Ptr); IntMap_of ( base:Ptr -- value:IntMap ); IntMap_raw ( value:IntMap -- base:Ptr ).
   - `map_make ( buckets_size:Int -- table:IntMap )`: A new map from Scalar keys to values with buckets_size buckets (one key per bucket; see map_set).
   - `map_hash ( key:Int buckets_size:Int -- bucket_idx:Int )`: Computes the bucket index for a key.
-  - `map_find ( table:IntMap key:Int -- val:Unknown found:Bool )`: Looks up a key; found=0 (val=0) rather than a sentinel when absent.
+  - `map_find ( table:IntMap key:Int -- val:Unknown found:Bool )`: Looks up a key; found is false (val=0) rather than a sentinel when absent.
   - `map_get ( table:IntMap key:Int -- val:Unknown )`: Aborts when the key is absent; use map_find if absence is expected.
-  - `map_set ( table:IntMap key:Int val:Unknown -- ok:Bool )`: ok=0 if the write would clobber a different existing key at that bucket.
+  - `map_set ( table:IntMap key:Int val:Unknown -- ok:Bool )`: ok is false if the write would clobber a different existing key at that bucket.
 - `record`:
   - `rec_make ( size:Int -- ptr:Ptr )`: Allocate a record of size cells (all 0); fields are addressed by offset.
   - `rec_get ( ptr:Ptr field_offset:Int -- val:Unknown )`: Read the field at field_offset.
@@ -719,26 +721,26 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `f_stdin ( -- fh:File )`: The pre-opened standard input handle.
   - `f_stdout ( -- fh:File )`: The pre-opened standard output handle.
   - `f_stderr ( -- fh:File )`: The pre-opened standard error handle.
-  - `f_open_read ( path:Block -- fh:File ok:Bool )`: Opens a path for reading; ok=0 if it could not be opened.
-  - `f_open_write ( path:Block -- fh:File ok:Bool )`: Opens a path for writing, truncating it; ok=0 if it could not be opened.
-  - `f_open_append ( path:Block -- fh:File ok:Bool )`: Opens a path for appending; ok=0 if it could not be opened.
-  - `f_write_line ( fh:File str:Block -- ok:Bool )`: Writes a whole string followed by a newline; ok=0 if either write fell short.
+  - `f_open_read ( path:Block -- fh:File ok:Bool )`: Opens a path for reading; ok is false if it could not be opened.
+  - `f_open_write ( path:Block -- fh:File ok:Bool )`: Opens a path for writing, truncating it; ok is false if it could not be opened.
+  - `f_open_append ( path:Block -- fh:File ok:Bool )`: Opens a path for appending; ok is false if it could not be opened.
+  - `f_write_line ( fh:File str:Block -- ok:Bool )`: Writes a whole string followed by a newline; ok is false if either write fell short.
   - `f_chunk ( -- size:Int )`: Default read chunk size in characters, for a caller driving its own fread loop.
   - `f_next_chunk ( size:Int -- size:Int )`: Chunk growth policy: doubles, capped, so a whole-file read stays linear.
   - `f_read_all ( fh:File -- str:Block )`: Reads to end of input in geometrically growing chunks; one Block slot per character.
   - `f_read_all_bytes ( fh:File -- data:Bytes count:Int )`: Reads fh to its end into Bytes, one byte per element (f_read_all's Block takes 8): the array, trimmed to count. `f_stdin f_read_all_bytes` reads standard input.
-  - `f_read_bytes ( path:Block -- data:Bytes count:Int ok:Bool )`: The whole file at path as Bytes and its length; ok=0 (an empty array) if it could not be opened.
+  - `f_read_bytes ( path:Block -- data:Bytes count:Int ok:Bool )`: The whole file at path as Bytes and its length; ok is false (an empty array) if it could not be opened.
   - `f_fail ( message:Block -- )`: Writes the message and a newline to stderr and stops the program with exit status 1.
-  - `f_read_file ( path:Block -- str:Block ok:Bool )`: Opens, reads to end, closes; ok=0 (with an empty result) if the open or close failed.
-  - `f_write_file ( path:Block str:Block -- ok:Bool )`: Opens truncating, writes, closes; ok=0 if any step failed.
-  - `f_append_file ( path:Block str:Block -- ok:Bool )`: Opens for append, writes, closes; ok=0 if any step failed.
+  - `f_read_file ( path:Block -- str:Block ok:Bool )`: Opens, reads to end, closes; ok is false (with an empty result) if the open or close failed.
+  - `f_write_file ( path:Block str:Block -- ok:Bool )`: Opens truncating, writes, closes; ok is false if any step failed.
+  - `f_append_file ( path:Block str:Block -- ok:Bool )`: Opens for append, writes, closes; ok is false if any step failed.
   - `f_expand_home ( path:Block -- path:Block )`: A leading ~/ (or a lone ~) replaced by $HOME; any other path, or an unset HOME, unchanged.
 - `args`:
   - `arg_prog ( -- name:Block )`: The program as invoked, i.e. `0 argv`.
   - `arg_or ( index:Int default:Block -- arg:Block )`: The command-line argument at a C index, or default when there is none; removes the ok flag from the call site.
   - `arg_tail ( -- args:Block )`: Every command-line argument except the program name, in order, as a Block of Blocks (flags and their values included).
-  - `arg_find ( name:Block -- index:Int found:Bool )`: C index of the first argument equal to name, searching from 1; found=0 when absent.
-  - `arg_flag ( name:Block -- found:Bool )`: 1 when the flag appears among the command-line arguments, else 0.
+  - `arg_find ( name:Block -- index:Int found:Bool )`: C index of the first argument equal to name, searching from 1; found is false when absent.
+  - `arg_flag ( name:Block -- found:Bool )`: true when the flag appears among the command-line arguments.
   - `arg_value_or ( name:Block default:Block -- value:Block )`: The command-line argument after the flag, as text; default when the flag is absent or last.
   - `arg_int_or ( name:Block default:Int -- value:Int )`: The command-line argument after the flag as an Int (optional -, digits only); default when absent or not an integer.
   - `arg_float_or ( name:Block default:Float -- value:Float )`: The command-line argument after the flag as a Float ([-]digits[.digits], e.g. -lr 0.02); default when the flag is absent or its value is not a plain decimal.
@@ -773,7 +775,7 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `vec_le32 ( ptr:Ptr index:Int -- value:Int )`: The little-endian signed 32-bit integer in the four byte cells ptr[index..index+4).
 - `procinfo`:
   - `proc_line_num ( line:Block start:Int -- value:Int )`: The number in a /proc status line from index start on: digits only, other characters skipped.
-  - `proc_status_kb ( key:Block -- kb:Int ok:Bool )`: The value of a /proc/self/status field such as "VmRSS:" (kB); ok=0 when absent.
+  - `proc_status_kb ( key:Block -- kb:Int ok:Bool )`: The value of a /proc/self/status field such as "VmRSS:" (kB); ok is false when absent.
   - `proc_peak_kb ( -- kb:Int )`: Peak resident memory so far (VmHWM) in kB: the figure to report, not VmPeak.
   - `proc_rss_kb ( -- kb:Int )`: Resident memory now (VmRSS) in kB.
 - `dict`: type Dict (a Ptr); Dict_of ( base:Ptr -- value:Dict ); Dict_raw ( value:Dict -- base:Ptr ).
@@ -782,13 +784,13 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `dict_cap ( dict:Dict -- capacity:Int )`: The number of slots, for visiting them with dict_slot.
   - `dict_hash ( key:Unknown -- hash:Int )`: The hash of an integer, string or Block key (a Block's elements are hashed in turn); stops the program for a float or a Ptr key.
   - `dict_set ( dict:Dict key:Unknown value:Unknown -- )`: Stores value at key, replacing any value there. A key is an Int, a string or another Block (a #struct), compared by value; a Bytes, Ints, Floats, Vec, Dict, Float or File key is a TypeError (since v2.17): make Bytes a string with bytes_to_block.
-  - `dict_find ( dict:Dict key:Unknown -- value:Unknown found:Bool )`: The value at key and 1, or 0 0 when key is absent.
+  - `dict_find ( dict:Dict key:Unknown -- value:Unknown found:Bool )`: The value at key and true, or 0 and false when key is absent.
   - `dict_get ( dict:Dict key:Unknown -- value:Unknown )`: The value at key; stops the program when key is absent (use dict_find or dict_get_or when it may be).
   - `dict_get_or ( dict:Dict key:Unknown default:Unknown -- value:Unknown )`: The value at key, or default when key is absent.
-  - `dict_has ( dict:Dict key:Unknown -- flag:Bool )`: 1 when key is a key of the Dict.
+  - `dict_has ( dict:Dict key:Unknown -- flag:Bool )`: true when key is a key of the Dict.
   - `dict_add ( dict:Dict key:Unknown amount:Int -- )`: Adds amount to the number stored at key (0 when absent): counting.
-  - `dict_del ( dict:Dict key:Unknown -- found:Bool )`: Removes key; 1 if it was there.
-  - `dict_slot ( dict:Dict index:Int -- key:Unknown value:Unknown live:Bool )`: Slot index (0 <= index < dict_cap): its key, value and 1 when it holds one, else 0 0 0. `d dict_cap [times| i | d i dict_slot -> [ k v live ] live when [ ... ] ]`.
+  - `dict_del ( dict:Dict key:Unknown -- found:Bool )`: Removes key; true if it was there.
+  - `dict_slot ( dict:Dict index:Int -- key:Unknown value:Unknown live:Bool )`: Slot index (0 <= index < dict_cap): its key, value and true when it holds one, else 0 0 false. `d dict_cap [times| i | d i dict_slot -> [ k v live ] live when [ ... ] ]`.
   - `dict_keys ( dict:Dict -- keys:Block )`: Every key as a Block, in slot order (no particular order).
 - `bitread`: type BitIn (a Ptr); BitIn_of ( base:Ptr -- value:BitIn ); BitIn_raw ( value:BitIn -- base:Ptr ).
   - `br_from_bytes ( array:Bytes start:Int count:Int -- br:BitIn )`: A bit reader over the count bytes of a from start (the Bytes is not copied).
@@ -797,8 +799,8 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `br_drop ( br:BitIn count:Int -- )`: Consumes count bits; past the end the missing bits read as 0 and br_over becomes 1.
   - `br_get ( br:BitIn count:Int -- bits:Int )`: The next count bits (0 to 32) as an Int, consumed: the first bit read is bit 0 (DEFLATE order). Past the end: 0 bits and br_over is 1.
   - `br_align ( br:BitIn -- )`: Skips to the next byte boundary.
-  - `br_over ( br:BitIn -- flag:Bool )`: 1 when a read went past the end of the source (check it after a header or a block).
-  - `br_at_end ( br:BitIn -- flag:Bool )`: 1 when no bit is left.
+  - `br_over ( br:BitIn -- flag:Bool )`: true when a read went past the end of the source (check it after a header or a block).
+  - `br_at_end ( br:BitIn -- flag:Bool )`: true when no bit is left.
   - `br_pos ( br:BitIn -- position:Int )`: The whole bytes of the source consumed so far.
   - `br_bytes ( br:BitIn dst:Bytes off:Int count:Int -- got:Int )`: From the next byte boundary, up to count bytes into dst at off (a stored block, a trailer); got is less than count at the end of the source.
   - `br_rev ( bits:Int count:Int -- reversed:Int )`: The low count bits of bits in reverse order (a Huffman code packed from its top bit).
@@ -810,16 +812,16 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `atan ( value:Scalar -- angle:Float )`: The arctangent of value, in radians, in -pi/2 .. pi/2, within 3 units in the last place of C's libm.
   - `atan2 ( dy:Scalar dx:Scalar -- angle:Float )`: The angle of the point (dx, dy) from the positive x axis, in radians, in -pi .. pi (dy first, as C's atan2).
   - `div_trunc ( dividend:Int divisor:Int -- quotient:Int )`: The quotient rounded toward zero, as C and SQL divide (-7 2 gives -3; `/` floors, giving -4). A divisor of 0 stops the program.
-  - `mod_trunc ( dividend:Int divisor:Int -- remainder:Int )`: The remainder with the sign of the dividend, as C's % (-7 2 gives -1; `\` floors, giving 1).
+  - `mod_trunc ( dividend:Int divisor:Int -- remainder:Int )`: The remainder with the sign of the dividend, as C's % (-7 2 gives -1; `mod` floors, giving 1).
 - `bytes`:
   - `bytes_find ( data:Bytes start:Int stop:Int ch:Int -- at:Int )`: The first index in [start, stop) holding byte ch, or stop when there is none (a C memchr; with ch 10, the end of a line).
   - `bytes_count ( data:Bytes start:Int stop:Int ch:Int -- total:Int )`: How many bytes in [start, stop) are ch (with 10, the number of newlines).
   - `bytes_line_end ( data:Bytes start:Int stop:Int -- at:Int )`: The index of the newline ending the line that starts at start, or stop; the next line starts one after it (a CR before it is not removed).
   - `bytes_skip_space ( data:Bytes start:Int stop:Int -- at:Int )`: The first index from start that is not a space, tab or line end (32, 9 to 13, as is_space), or stop.
-  - `bytes_scan_int ( data:Bytes start:Int stop:Int -- value:Int next:Int ok:Bool )`: A signed decimal integer where it stands at start (optional '-', then digits up to stop or a non-digit): its value, the index after it, ok=0 (0, start) when there is no digit. No overflow check.
-  - `bytes_to_int ( data:Bytes start:Int count:Int -- value:Int ok:Bool )`: The count bytes from start as a signed decimal integer, as str_to_int reads a string: ok=0 when the range is empty, a bare '-', or holds anything but digits after an optional '-'.
+  - `bytes_scan_int ( data:Bytes start:Int stop:Int -- value:Int next:Int ok:Bool )`: A signed decimal integer where it stands at start (optional '-', then digits up to stop or a non-digit): its value, the index after it, ok is false (0, start) when there is no digit. No overflow check.
+  - `bytes_to_int ( data:Bytes start:Int count:Int -- value:Int ok:Bool )`: The count bytes from start as a signed decimal integer, as str_to_int reads a string: ok is false when the range is empty, a bare '-', or holds anything but digits after an optional '-'.
   - `bytes_cmp ( left:Bytes lstart:Int lcount:Int right:Bytes rstart:Int rcount:Int -- order:Int )`: -1, 0 or 1 as left[lstart, lstart+lcount) sorts before, equal to or after right[rstart, rstart+rcount): byte by byte, a prefix first (a C memcmp with lengths).
-  - `bytes_eq_block ( data:Bytes start:Int count:Int str:Block -- flag:Bool )`: 1 when the count bytes from start are the characters of the string str (a field against a keyword), else 0.
+  - `bytes_eq_block ( data:Bytes start:Int count:Int str:Block -- flag:Bool )`: true when the count bytes from start are the characters of the string str (a field against a keyword).
   - `bytes_put_le16 ( array:Bytes index:Int value:Int -- )`: Writes value's low 16 bits at array[index..index+2), low byte first (what bytes_le16 reads).
   - `bytes_put_be16 ( array:Bytes index:Int value:Int -- )`: Writes value's low 16 bits at array[index..index+2), high byte first (what bytes_be16 reads).
   - `bytes_put_le32 ( array:Bytes index:Int value:Int -- )`: Writes value's low 32 bits at array[index..index+4), low byte first (what bytes_le32 reads).
@@ -957,12 +959,12 @@ use "file"
 #count_lines_loop ( fh:File n:Int -- total:Int )
   fh n fh fgetc
   -> [ fh n ch ok ] ok not
-  cond [ n ] else [ fh n ch 10 = + count_lines_loop ]
+  cond [ n ] else [ fh n ch 10 = bool_to_int + count_lines_loop ]
 end
-#copy_file ( src:Block dst:Block -- ok:Int )
+#copy_file ( src:Block dst:Block -- ok:Bool )
   dst src f_read_file
   -> [ dst text ok ] ok not
-  cond [ 0 ] else [ dst text f_write_file ]
+  cond [ false ] else [ dst text f_write_file ]
 end
 ```
 
@@ -983,11 +985,11 @@ end
   primitives. The value is not a memory address and carries no length.
 - Open: `path mode fopen -> fh ok`. `path` is a Block of character codes (a
   string literal is exactly that). `mode` is 0 read, 1 write (truncating), 2
-  append. ok=0 means the open failed -- the file does not exist, permission
+  append. ok false means the open failed -- the file does not exist, permission
   was refused, or every openable handle is already in use -- and `fh` must not
   be used. Prefer `library/file.sg`'s named `f_open_read`/`f_open_write`/
   `f_open_append` over a bare mode integer.
-- Close: `fh fclose -> ok`. ok=0 means the handle was already closed, or names
+- Close: `fh fclose -> ok`. ok false means the handle was already closed, or names
   a standard stream (which this process does not own). Closing flushes.
 - Handles 0, 1 and 2 are pre-opened as stdin, stdout and stderr, so the same
   read and write words serve the standard streams; `file.sg` names them
@@ -998,7 +1000,7 @@ end
   read from stdin (so a prompt is visible), and at exit. A real file stays
   buffered until it is closed or the process exits normally.
 - Sequential read, two granularities:
-    `fh fgetc -> ch ok`        one character; ok=0 at end of input (ch=0)
+    `fh fgetc -> ch ok`        one character; ok false at end of input (ch=0)
     `fh n fread -> str`        up to n characters as a Block; `str block_len` is how
                                many were actually read, and an empty Block
                                means end of input
@@ -1016,16 +1018,16 @@ end
   other delimiter: a Scrooge-level per-character loop pays a word call and a
   `cons` copy per character.
 - Sequential write, the same two granularities:
-    `fh ch fputc -> ok`        one character; ok=0 on a write error
+    `fh ch fputc -> ok`        one character; ok false on a write error
     `fh str fwrite -> written` every character of str; written < `str block_len`
                                means the write failed part way
-- Partiality is always reported through an Int flag or a length, never by
+- Partiality is always reported through a Bool or a length, never by
   aborting -- the same convention as `lst_try_push`, `map_set` and
   `str_to_int`. Only an outright protocol violation is fatal: a non-File where
   a File is required, a closed handle, a non-Block path, a negative `fread`
   count, a negative `fseek` position, or a `fread_into` range outside the
   allocation. This mirrors `hread`/`hwrite`.
-- Position: `fh pos fseek -> ok` moves to an absolute byte offset (ok=0 when
+- Position: `fh pos fseek -> ok` moves to an absolute byte offset (ok false when
   the stream cannot seek, e.g. a pipe; a negative pos is fatal);
   `fh ftell -> pos` is the current offset, -1 when the stream has none.
 - Cost model: a file read into a Block costs one Block slot per character, and
@@ -1035,23 +1037,23 @@ end
   such input with `fread` a chunk at a time instead of accumulating it.
 - The number of simultaneously open handles is fixed and small (61 beyond the
   three standard streams). Close what you open; exhaustion surfaces as
-  `fopen`'s ok=0, not as a crash.
+  `fopen`'s ok false, not as a crash.
 
 ## 13. Command-line arguments
 
 - `argc ( -- n:Int )` is the number of command-line arguments, and
-  `argv ( i:Int -- arg:Block ok:Int )` is the i-th one as a Block of
+  `argv ( i:Int -- arg:Block ok:Bool )` is the i-th one as a Block of
   character codes. A string literal is exactly such a Block, so an argument
   compares and prints like any other string.
 - **The indexing is C's, exactly.** `0 argv` is the program as invoked; the
   first real argument is `1 argv`; `argc` counts both, so it is 1 for a
   program run with no arguments. Nothing is re-based: an index means the same
   thing here as in the `argc`/`argv` of the process itself.
-- ok=0 means there is no argument at that index (and the Block is empty). That
+- ok false means there is no argument at that index (and the Block is empty). That
   is the ordinary way to ask "was this argument supplied?", so it is a flag
   rather than an abort, exactly as with `fopen`/`fgetc` (§12). A negative index
-  is likewise ok=0, not an error. An argument that was supplied but is empty --
-  `prog ""` -- returns an empty Block with **ok=1**: present and empty is not
+  is likewise ok false, not an error. An argument that was supplied but is empty --
+  `prog ""` -- returns an empty Block with **ok true**: present and empty is not
   the same as absent.
 - Only a non-integer index is fatal, matching `hread`/`fread`.
 - Nothing is materialized up front. A program that never asks pays nothing;
@@ -1059,8 +1061,8 @@ end
   `arg_tail` is the word that deliberately materializes all of them.
 - Arguments are read-only. There is no way to alter them.
 - The environment is readable, not writable: `getenv` ( name:Block --
-  value:Block ok:Int ) has argv's shape, ok=0 and an empty Block for an
-  unset variable, ok=1 and the value (possibly empty) for a set one.
+  value:Block ok:Bool ) has argv's shape, ok false and an empty Block for an
+  unset variable, ok true and the value (possibly empty) for a set one.
   `library/file.sg`'s `f_expand_home` turns a leading `~/`, or a lone `~`,
   into $HOME, leaving any other path unchanged.
 - `library/args.sg` (§8) adds the words worth having on top: `arg_prog`,

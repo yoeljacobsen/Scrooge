@@ -23,9 +23,9 @@ use "util"
 { An operand is any argument that does not begin with '-'. An empty
   argument is an operand, not a flag: `args_demo ""` names a file whose
   path is the empty string, which f_read_file will then fail to open. }
-#is_flag ( arg:Block -- flag:Int )
+#is_flag ( arg:Block -- flag:Bool )
   arg block_len 0 >
-  cond [ arg 0 block_get '-' = ] else [ 0 ]
+  cond [ arg 0 block_get '-' = ] else [ false ]
 end
 
 #keep_step ( idx:Int acc:Block val:Block ctx:Int -- acc2:Block )
@@ -37,26 +37,26 @@ end
 end
 
 { One file: contents to stdout, or just its length when counting.
-  ok=0 means the file could not be read. }
-#emit_file ( path:Block counting:Int -- ok:Int )
+  ok is false when the file could not be read. }
+#emit_file ( path:Block counting:Bool -- ok:Bool )
   path counting path f_read_file
   -> [ path counting text ok ] ok
   cond [
     counting
-    cond [ path str_print 58 print_char 32 print_char text block_len print_line 1 ]
+    cond [ path str_print 58 print_char 32 print_char text block_len print_line true ]
     else [ f_stdout text fwrite text block_len = ]
   ] else [
     text drop
     f_stderr arg_prog fwrite drop
     f_stderr ": cannot read " fwrite drop
     f_stderr path f_write_line drop
-    0
+    false
   ]
 end
 
-#emit_step ( idx:Int acc:Int val:Block ctx:Int -- acc2:Int )
-  -> [ _ acc val ctx ]   { the position is not needed }
-  val ctx emit_file acc and
+#emit_step ( idx:Int acc:Bool val:Block counting:Bool -- acc2:Bool )
+  -> [ _ acc val counting ]   { the position is not needed }
+  val counting emit_file acc and
 end
 
 #main ( -- )
@@ -69,7 +69,7 @@ end
       cond [ f_stdin f_read_all block_len print_line ]
       else [ f_stdout f_stdin f_read_all fwrite drop ]
     ] else [
-      1 cfound files [fold| idx acc val ctx | idx acc val ctx emit_step ]
+      true cfound files [fold| idx acc val counting | idx acc val counting emit_step ]
       cond [ ] else [ "args_demo: some files could not be read" abort ]
     ]
 end
