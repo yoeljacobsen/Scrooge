@@ -2,6 +2,14 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.32
+
+From an audit of where agents were misled by habits from other languages (5,772 rejections and 253 friction logs): a difference the compiler names costs about one attempt, one it does not costs from half an hour to two hours. This release removes the silent ones it can.
+
+- **String escapes are those of a character literal, and no others:** `\n` `\t` `\r` `\0` `\\` `\"`. Any other, such as `"\d"` or `"\x7f"`, is a ParseError naming its line and column (it was silently the letter: `"\d"` was `d`). `"\0"` is the code 0, as `'\0'` is (it was the character `0`).
+- **A sort order word must leave 1 or 0:** `sort_by`, `vec_sort_by` and the `_ctx` forms stop the program, with a message naming `sort_cmp 0 <`, when the word leaves another value. A -1/0/1 comparison used to sort in a wrong order without a word.
+- **Messages:** `<>` names `!=`; `&&`, `||` and `!` name `and_then` and `or_else` for a short-circuit.
+
 ## What changed in v2.31
 
 From the v2.30 retest and an A/B round on v2.30 with and without `AGENTS.md`: the digest did not change the rejection rate, but runs with it wrote more helpers of four or more inputs and were rejected more often for unlabelled arguments in their calls; and a test that began with a comment could not be a stop test.

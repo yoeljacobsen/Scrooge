@@ -1,4 +1,4 @@
-# Scrooge Language Specification (v2.31)
+# Scrooge Language Specification (v2.32)
 
 Scrooge is a postfix, stack-based language written by LLM coding agents and checked statically: a program either passes the checker or is rejected.
 
@@ -31,7 +31,7 @@ Each token pushes a value or takes values off the top of the stack and pushes it
 - Int: a 64-bit signed integer: `0`, `-7`, hex `0x1f`, binary `0b1011`, optionally with a leading `-` (`-0x10` is -16), up to 64 bits; a 64-bit literal is the bit pattern (`0xffffffffffffffff` is -1). A token such as `0x1g` is not a number (an `UnknownWordError`).
 - Character literal: one character between single quotes, its code: `'a'` is 97, `' '` 32; `'\n'` `'\t'` `'\r'` `'\0'` `'\\'` `'\''` are 10, 9, 13, 0, 92, 39. Write `'"'`, `'{'` and `'}'` as 34, 123 and 125 (a quote or brace starts a string or comment for the tools that read the source). `'name`, with no closing quote, is a word reference (section 2).
 - Float: a 64-bit IEEE double. A literal with a point or an exponent is a Float: `0.0`, `3.14`, `-0.5`, `314e-2`.
-- String: `"Hi"` is a Block of character codes, `[ 72 105 ]`. A backslash escapes the next character: `\n` 10, `\t` 9, `\r` 13, `\"` 34, `\\` 92; any other `\c` is c itself (`"\0"` is the one character `0`). A string may span lines; the line breaks are part of it.
+- String: `"Hi"` is a Block of character codes, `[ 72 105 ]`. A backslash starts one of the character literal's escapes: `\n` 10, `\t` 9, `\r` 13, `\0` 0, `\"` 34, `\\` 92; any other (`"\d"`, `"\x7f"`) is a `ParseError` naming its line and column (since v2.32; it was the character itself, so `"\d"` was silently `d`). A string may span lines; the line breaks are part of it.
 
 ### Types
 
@@ -757,9 +757,9 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
   - `vec_from_block ( block:Block -- vec:Vec )`: A Vec holding the elements of block, in order.
   - `vec_to_block ( vec:Vec -- block:Block )`: The values as a Block, in order.
   - `vec_sort ( vec:Vec -- )`: Sorts the values ascending as hsort orders them (numbers by value, strings and rows element by element), stably. A Ptr value (a Vec, a Dict, hnull) stops the program: sort rows as Blocks or #struct values, and turn a NULL into a number first.
-  - `sort_by ( ptr:Ptr start:Int count:Int less:Word(Unknown,Unknown--Int) -- )`: Sorts the n cells of p from off, stably, in the order of the word passed: less ( a b -- f ) is nonzero when a must come before b, and 0 for equal elements (a flag, not a -1/0/1 comparison: `sort_cmp 0 <` is one). `p 0 n 'by_age sort_by`.
+  - `sort_by ( ptr:Ptr start:Int count:Int less:Word(Unknown,Unknown--Int) -- )`: Sorts the n cells of p from off, stably, in the order of the word passed: less ( a b -- f ) is 1 when a must come before b and 0 otherwise, equal elements included (a flag, not a -1/0/1 comparison: `sort_cmp 0 <` is one; any other value stops the program, since v2.32). `p 0 n 'by_age sort_by`.
   - `vec_sort_by ( v:Vec less:Word(Unknown,Unknown--Int) -- )`: Sorts the Vec as sort_by does: `v 'by_age vec_sort_by`.
-  - `sort_by_ctx ( ptr:Ptr start:Int count:Int ctx:c less:Word(c,Unknown,Unknown--Int) -- )`: sort_by with a context value the order needs (an ORDER BY's terms): less ( ctx a b -- f ) is nonzero when a must come before b, and 0 for equal elements (a flag, not a -1/0/1 comparison). Stable (v2.01).
+  - `sort_by_ctx ( ptr:Ptr start:Int count:Int ctx:c less:Word(c,Unknown,Unknown--Int) -- )`: sort_by with a context value the order needs (an ORDER BY's terms): less ( ctx a b -- f ) is 1 when a must come before b and 0 otherwise (a flag, not a -1/0/1 comparison; any other value stops the program, since v2.32). Stable (v2.01).
   - `vec_sort_by_ctx ( vec:Vec ctx:c less:Word(c,Unknown,Unknown--Int) -- )`: Sorts the Vec in place, stable (equal elements keep their order): `rows terms 'row_before vec_sort_by_ctx`, with #row_before ( terms left right -- f ), which takes the context first and returns a flag, nonzero when left must come before right (not -1/0/1; for equal elements return 0).
 - `numeric`:
   - `vec_dot ( left:Ptr loff:Int right:Ptr roff:Int count:Int -- sum:Float )`: The dot product of left[loff..loff+count) and right[roff..roff+count), as a float.

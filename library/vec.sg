@@ -95,7 +95,7 @@ end
 { and the right run is used up or its head is not less than the left's, so }
 { equal values keep their order }
 #_sort_left ( ptr:Ptr start:Int mid:Int hi:Int lpos:Int rpos:Int less:Word(Unknown,Unknown--Int) -- flag:Int )
-  lpos mid < and_then [ rpos hi < not or_else [ ptr start rpos + hread ptr start lpos + hread less not ] ]
+  lpos mid < and_then [ rpos hi < not or_else [ ptr start rpos + hread ptr start lpos + hread less -> [ f ] f 0 = f 1 = or not when [ "sort_by: the order word must leave 1 when a comes before b and 0 otherwise; it left another value (a -1/0/1 comparison? `a b sort_cmp 0 <` makes it a flag)" abort ] f not ] ]
 end
 
 { merges ptr[start+lo .. start+mid) and ptr[start+mid .. start+hi) into tmp[lo .. hi) }
@@ -136,7 +136,7 @@ end
 { ---- vec_sort_by_ctx`, with `#row_before ( terms:Block left:Block       ---- }
 { ---- right:Block -- f:Int )`. Stable; the same merge sort as sort_by.    ---- }
 #_sortc_left ( ptr:Ptr start:Int mid:Int hi:Int lpos:Int rpos:Int ctx:c less:Word(c,Unknown,Unknown--Int) -- flag:Int )
-  lpos mid < and_then [ rpos hi < not or_else [ ctx ptr start rpos + hread ptr start lpos + hread less not ] ]
+  lpos mid < and_then [ rpos hi < not or_else [ ctx ptr start rpos + hread ptr start lpos + hread less -> [ f ] f 0 = f 1 = or not when [ "sort_by: the order word must leave 1 when a comes before b and 0 otherwise; it left another value (a -1/0/1 comparison? `a b sort_cmp 0 <` makes it a flag)" abort ] f not ] ]
 end
 #_sortc_merge ( ptr:Ptr start:Int tmp:Ptr lo:Int mid:Int hi:Int ctx:c less:Word(c,Unknown,Unknown--Int) -- )
   lo mid hi lo - [times| k i j |
