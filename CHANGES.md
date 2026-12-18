@@ -2,9 +2,10 @@
 
 Newest first. The README says where to start; this file is the history.
 
-## Not yet released (planned for v2.34)
+## What changed in v2.34
 
 - **One branch word: `flag if [ t ] else [ e ]`** (breaking). The `else` is optional, and `flag not if [ b ]` runs b when flag is false. `cond`, `when` and `unless` are unknown words whose message names `if` (`--legacy-order` keeps them). In probe 6 (Qwen, 160 programs per card), the card with `cond`, `when` and `unless` drew `when` in 52 programs and `cond` in 6, and then the `else` that `when` does not take: 18 branch parse errors. With `if` alone: 1 to 2. A program moves over mechanically: `cond [` and `when [` become `if [`, and `unless [` becomes `not if [`.
+- **Factor's order is named.** `flag [ t ] [ f ] if` (5 of 160 programs in the v2.34 card probe) gets a message that says the branches come after `if`: `flag if [ t ] else [ f ]`.
 - **A stray `]` is reported where it is.** In a program of several modules, an extra `]` in one word made the checker read that word's body on through every later definition, the library's included, and the rejections named library words (`REJECT ParseError vec.sg line 138: #_sortc_left takes word parameters ...`) instead of the `]`. In the v2.33 small round one agent spent 89 rejections on it and rewrote working code around `sort_by_ctx`. Now the `]` is the error.
 - **Docs: one line, one step.** The cheat sheet and the digest (`--init`) teach a line discipline: in a word body, end each line that leaves values for a later line by binding them with `-> [ names ]`. In probe 4 (Qwen, 6 stack-heavy tasks x 8 samples) it doubled the bindings per program and halved first-try ArityMismatch (10 to 5); 34/48 passed after repairs against 32/48 without it. Stack checkpoints, tried in the same probe, do not ship: written with names they became a false friend (1/48 first try), and written as types only they did not help (26/48 against 28/48).
 
