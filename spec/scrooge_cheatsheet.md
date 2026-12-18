@@ -4,15 +4,7 @@ Postfix: every word takes its inputs from the stack and leaves its outputs there
 
 **Words.** `#name ( inputs -- outputs ) body end`, every parameter tagged: Int, Float, Scalar (either kind of number), Block (an immutable array; a string is a Block of character codes), Ptr (heap cells), File, Unknown, or a type the program declares. Inputs are names in the body, taken off the stack when the word starts (the stack is empty of them until a name is written): `#avg ( total:Int count:Int -- mean:Float ) total to_float count to_float / end`. **Name every word for what it does and every parameter for what it holds** (`put_cell ( cells row value )`, not `_pc ( t r v )`), as the primitives and the library do (`vec_set ( vec index value )`): on a stack the names are the only meaning a value carries, and labels, frame names, ArgumentOrder and every error message use them. The checker warns `ShortName` on a one-letter input of a word with three or more. The body must change the stack by outputs minus inputs, and leave the types the outputs declare; both are checked. Top-level code after the words runs the program: `main`.
 
-**Stack and names.** `dup drop swap over rot` exist, but prefer names: `-> [ a b ]` binds the top two values (a is the deeper one) until the end of the block. Every mention of a name pushes it again. A name is never also a word: an alias or input spelled like one of your words is an error (AliasShadowsWord, ParamNamedLikeWord). `x :name` labels a value with the parameter it is for, checked at the call: `p :ptr 0 :index 5 :value hwrite`; a label does not name the value (to use it again, `-> [ h ]`). A call with 4 or more inputs must have every argument labelled or passed by a matching name, except one whose type no other parameter has (the one Ptr or Float among Ints). A value of the same type as the container it goes into (a Vec pushed into a Vec) is labelled at any length: `vs v :value vec_push`.
-
-**One line, one step.** In a word body, end every line that leaves values for a later line by binding them with `-> [ names ]`, so that each line starts from an empty stack and every value has a name:
-```scrooge
-#scaled_diff ( big:Int small:Int factor:Int -- r:Int )
-  big small - -> [ diff ]
-  diff factor *
-end
-```
+**Stack and names.** `dup drop swap over rot` exist, but prefer names: `-> [ a b ]` binds the top two values (a is the deeper one) until the end of the block. Every mention of a name pushes it again. A name is never also a word: an alias or input spelled like one of your words is an error (AliasShadowsWord, ParamNamedLikeWord). `x :name` labels a value with the parameter it is for, checked at the call: `p :ptr 0 :index 5 :value hwrite`; a label does not name the value (to use it again, `-> [ h ]`). A call with 4 or more inputs must have every argument labelled or passed by a matching name, except one whose type no other parameter has (the one Ptr or Float among Ints). A value of the same type as the container it goes into (a Vec pushed into a Vec) is labelled at any length: `vs v :value vec_push`. **One line, one step:** in a word body, end every line that leaves values for a later line by binding them, so that each line starts from an empty stack and every value has a name: `big small - -> [ diff ]`, and on the next line `diff factor *`.
 
 | Construct | Stack effect | Notes |
 |---|---|---|
