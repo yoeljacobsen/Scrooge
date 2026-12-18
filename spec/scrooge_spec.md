@@ -39,7 +39,7 @@ Each token pushes a value or takes values off the top of the stack and pushes it
 | Tag | What it is |
 |---|---|
 | `Int` | 64-bit signed integer |
-| `Bool` | `true` or `false`: the result of a comparison and of `and` `or` `not`, and what `cond`, `when`, `unless`, `and_then`, `or_else`, `find`, `until`, `while` and `select` take (since v2.33; a flag was an Int). A Bool is not a number and a number is not a Bool: `flag bool_to_int` is 1 or 0, and an Int becomes a Bool by a comparison (`n 0 !=`); `=` between a Bool and a number is a `TypeError`. At run time a Bool is 1 or 0. |
+| `Bool` | `true` or `false`: the result of a comparison and of `and` `or` `not`, and what `if`, `and_then`, `or_else`, `find`, `until`, `while` and `select` take (since v2.33; a flag was an Int). A Bool is not a number and a number is not a Bool: `flag bool_to_int` is 1 or 0, and an Int becomes a Bool by a comparison (`n 0 !=`); `=` between a Bool and a number is a `TypeError`. At run time a Bool is 1 or 0. |
 | `Float` | 64-bit double |
 | `Scalar` | a number of either kind, for a word that takes both (`print_float`, `abs`) |
 | `Block` | an ordered, typed, fixed-shape array or record (a string is one) |
@@ -123,11 +123,11 @@ A frame `-> [ ... ]` at the start of a body is the entry frame and must bind exa
 
 ### Scope
 
-A frame's scope runs to the end of the enclosing block: in `-> [ x ] A B` both A and B, and any later frame, see `x`; consecutive sibling frames inherit names they do not shadow, and a trailing `cond` sees the active names. A cond branch ends at its `]`, and nothing after it can reach inside. A loop or map/fold body is the same for each iteration.
+A frame's scope runs to the end of the enclosing block: in `-> [ x ] A B` both A and B, and any later frame, see `x`; consecutive sibling frames inherit names they do not shadow, and a trailing `if` sees the active names. An if branch ends at its `]`, and nothing after it can reach inside. A loop or map/fold body is the same for each iteration.
 
 A name has one meaning in a body, so these are errors:
 
-- `AliasRebindsOuter`: a frame inside a loop or map/fold body, or inside a cond, when, unless, and_then or or_else branch, that binds a name bound before it. In a loop the value would be new for one iteration and the outer one would never change: carry the value as loop state (section 3). In a branch, let both branches leave the value and bind it after the cond: `x 3 > cond [ 1 ] else [ m ] -> [ m2 ]`. `_` is exempt.
+- `AliasRebindsOuter`: a frame inside a loop or map/fold body, or inside a if, and_then or or_else branch, that binds a name bound before it. In a loop the value would be new for one iteration and the outer one would never change: carry the value as loop state (section 3). In a branch, let both branches leave the value and bind it after the if: `x 3 > if [ 1 ] else [ m ] -> [ m2 ]`. `_` is exempt.
 - `AliasShadowsWord`: a frame name spelled like one of the program's own words that its file can call (its own, or one of a module it uses).
 - `ParamNamedLikeWord`: an input named like a word the body calls.
 
@@ -217,44 +217,44 @@ end
 
 ### Small words
 
-Build programs from words that each do one job. A word of up to 60 tokens is fine when it does one job; where it does two, make each a word named after what it does. `WARNING LargeWord` marks a word over 60 tokens or with more than 3 nested conds and loops; a data literal or a string counts as one token, an argument label (`:name`) as none, a cond ladder (`a cond [ .. ] else [ b cond [ .. ] else [ .. ] ]`) as one level, and a `#test_` word has only the nesting limit. A small word that does not recurse is compiled in place and costs no call.
+Build programs from words that each do one job. A word of up to 60 tokens is fine when it does one job; where it does two, make each a word named after what it does. `WARNING LargeWord` marks a word over 60 tokens or with more than 3 nested conds and loops; a data literal or a string counts as one token, an argument label (`:name`) as none, a if ladder (`a if [ .. ] else [ b if [ .. ] else [ .. ] ]`) as one level, and a `#test_` word has only the nesting limit. A small word that does not recurse is compiled in place and costs no call.
 
 ## 3. Control flow and loops
 
-### cond
+### if
 
-`flag cond [ true-body ] else [ false-body ]`. The flag is an unbracketed expression and a Bool. A flag of another type (an Int, an enum value, a Block, a Float) is a `TypeError` here and for `when`, `unless`, `and_then` and `or_else`: compare a number (`n 0 !=`), compare an enum with a member (`cmd Cmd_open =`), test a Block's length (`b block_len 0 >`).
+`flag if [ true-body ] else [ false-body ]` is the only branch (since v2.34; `cond`, `when` and `unless` are unknown words whose message names `if`, except under `--legacy-order`). The flag is an unbracketed expression and a Bool. A flag of another type (an Int, an enum value, a Block, a Float) is a `TypeError` here and for `and_then` and `or_else`: compare a number (`n 0 !=`), compare an enum with a member (`cmd Cmd_open =`), test a Block's length (`b block_len 0 >`).
 
 - Both branches must have the same net stack effect, count and types (`ArityMismatch` otherwise). A branch whose terminal call is `abort`, `exit`, or a word of the program whose body always ends in one of them (a "die" word) is exempt: the other branch's effect is used.
-- The else-branch may be omitted: `flag cond [ body ]` is `flag cond [ body ] else [ ]`, so the body must leave the stack as it found it. A cond with both branches empty is a `ParseError`; one empty branch is allowed.
-- The cond ends with its last `]`. An `else` anywhere else is a `ParseError`. `end` closes only a definition: an `end` written to close a cond ends the word there, and the error names the `]` it should have been.
-- A choice among several cases is a ladder: `a cond [ .. ] else [ b cond [ .. ] else [ .. ] ]`.
+- The else-branch may be omitted: `flag if [ body ]` is `flag if [ body ] else [ ]`, so the body must leave the stack as it found it. An if with both branches empty is a `ParseError`; one empty branch is allowed.
+- The if ends with its last `]`. An `else` anywhere else is a `ParseError`. `end` closes only a definition: an `end` written to close an if ends the word there, and the error names the `]` it should have been.
+- A choice among several cases is a ladder: `a if [ .. ] else [ b if [ .. ] else [ .. ] ]`.
 
 ```scrooge
 #sign ( n:Int -- s:Int )
-  n 0 < cond [ -1 ] else [ n 0 > cond [ 1 ] else [ 0 ] ]
+  n 0 < if [ -1 ] else [ n 0 > if [ 1 ] else [ 0 ] ]
 end
 #safe_div ( a:Int b:Int -- r:Int )
-  b 0 = cond [ "divide by zero" abort ] else [ a b / ]
+  b 0 = if [ "divide by zero" abort ] else [ a b / ]
 end
 -5 sign 7 2 safe_div + print_int
 ```
 
-Rejected: a cond flag that is a Block (`TypeError`).
+Rejected: an if flag that is a Block (`TypeError`).
 
 ```scrooge-rejected
 #nonempty ( b:Block -- f:Bool )
-  b cond [ true ] else [ false ]
+  b if [ true ] else [ false ]
 end
 ```
 
-### when, unless
+### if without else
 
-`a when [ body ]` runs the body when a is true, `a unless [ body ]` when a is false. The body's net effect must be 0 and nothing is left. An empty body is a `ParseError` (there is no early return, so the lines after it always run).
+`a if [ body ]` runs the body when a is true, `a not if [ body ]` when a is false. The body's net effect must be 0 and nothing is left. An empty body is a `ParseError` (there is no early return, so the lines after it always run).
 
 ```scrooge
 #report ( n:Int -- )
-  n 0 < when [ "negative" abort ]
+  n 0 < if [ "negative" abort ]
   n print_int
 end
 3 report
@@ -316,11 +316,11 @@ end
 
 ### Recursion
 
-Other loops are words that call themselves. A call in terminal position (the word's last call, or the last call of a cond, when or unless branch that ends the word) is a jump that keeps no memory per trip. Words that call each other in terminal position form a loop too when every word of the cycle takes its state as inputs; a cycle through a word without inputs nests one call per trip and draws `WARNING MutualRecursion`. Any other call nests one level, and the program stops at 65,536 nested calls with `Fatal: Max frames exceeded`: keep a recursion as deep as the input on a Vec instead.
+Other loops are words that call themselves. A call in terminal position (the word's last call, or the last call of a if branch that ends the word) is a jump that keeps no memory per trip. Words that call each other in terminal position form a loop too when every word of the cycle takes its state as inputs; a cycle through a word without inputs nests one call per trip and draws `WARNING MutualRecursion`. Any other call nests one level, and the program stops at 65,536 nested calls with `Fatal: Max frames exceeded`: keep a recursion as deep as the input on a Vec instead.
 
 ```scrooge
 #fact_iter ( n:Int acc:Int -- r:Int )
-  n 0 = cond [ acc ] else [ n 1 - n acc * fact_iter ]
+  n 0 = if [ acc ] else [ n 1 - n acc * fact_iter ]
 end
 5 1 fact_iter print_int
 ```
@@ -491,7 +491,7 @@ p Pt_x q Pt_x + print_int
 
 ## 6. Bracketed values are data
 
-A `[ ... ]` written as a value (anything but a cond branch, a when/unless/region body, a loop or a map/fold) is a data literal. It may hold only literals (numbers, strings, `nil`) and other such `[ ... ]`, nested to any depth: `[ 1 [ 2 3 ] "ab" nil ]`. Anything else inside (a word, a name, a binding, a cond) is a `ParseError`. Build a Block from computed values with `cons` or `pair`, or `block_set` on a literal of the right shape. Cond branches and loop and map/fold bodies are code and nest freely.
+A `[ ... ]` written as a value (anything but an if branch, an if or region body, a loop or a map/fold) is a data literal. It may hold only literals (numbers, strings, `nil`) and other such `[ ... ]`, nested to any depth: `[ 1 [ 2 3 ] "ab" nil ]`. Anything else inside (a word, a name, a binding, an if) is a `ParseError`. Build a Block from computed values with `cons` or `pair`, or `block_set` on a literal of the right shape. Cond branches and loop and map/fold bodies are code and nest freely.
 
 ```scrooge
 #make_pair ( x:Int y:Int -- p:Block ) x y pair end
@@ -552,11 +552,11 @@ A REJECT lists every error, in source order, and exits with status 1 (ACCEPT: 0)
 
 | Error | Given for |
 |---|---|
-| `ArityMismatch` | a body's net effect against its signature, an entry frame's count against the inputs, unequal cond branches, a frame or loop body taking values from below its reach |
+| `ArityMismatch` | a body's net effect against its signature, an entry frame's count against the inputs, unequal if branches, a frame or loop body taking values from below its reach |
 | `TypeError` | a wrong argument type at a call; Int with Float, or Scalar where Int or Float is taken; a distinct type used as another; `block_get` into a Ptr, number or File; an unknown tag |
 | `ArgumentLabel` | a label naming another parameter; an unchecked argument of a call of 4 or more inputs; an unlabelled value of its container's distinct type (section 2) |
 | `UnknownWordError` | a call to a word that does not exist here (or is private to another module) |
-| `ParseError` | unbalanced brackets, a signature without parentheses, code in a data literal, `->` without `[ names ]`, a malformed `cond`, a stray `else`, an `end` outside a definition or inside an open `[`, a definition with no `end`, and the other forms named in sections 2 to 6 |
+| `ParseError` | unbalanced brackets, a signature without parentheses, code in a data literal, `->` without `[ names ]`, a malformed `if`, a stray `else`, an `end` outside a definition or inside an open `[`, a definition with no `end`, and the other forms named in sections 2 to 6 |
 | `ReservedWordIdentifierError` | a reserved word (section 10) as a frame name, a result name, an input the body mentions, or a definition's name |
 | `DuplicateWordError` | a definition with the name of a primitive or of another program word (one named like a used lexicon's word shadows it, with `WARNING ShadowsLibrary`, since v2.26) |
 | `AliasRebindsOuter`, `AliasShadowsWord`, `ParamNamedLikeWord` | section 2, scope |
@@ -572,15 +572,15 @@ Warnings, on stderr after ACCEPT, never reject: `UnusedInput`, `UnusedName`, `Ar
 
 ## 10. Hard rules
 
-- Reserved words, never a parameter name or frame alias: `use lexicon and or not cond else map fold select nil end when unless and_then or_else until while region`, and every primitive whose name is a word (`dup`, `hnew`, `print_int`, `bytes_get`, `call_place`, ...) except `block_get` and `block_set`. The full list is in section R 10. Since v2.29 fourteen of them, names that read as nouns, may name an input, a result, a frame name or a loop's names: `min` `max` `pair` `over` `exp` `log` `seed` `exit` `trace` `pow` `abs` `sqrt` `floor` `rand`. In that scope the name is the value, so the primitive cannot be called there (`#clamp ( value:Int min:Int max:Int -- v:Int )` reads its bounds; a body that meant the primitive `min` gets an ArityMismatch that says so). No word may be named like any of them.
+- Reserved words, never a parameter name or frame alias: `use lexicon and or not if cond else map fold select nil end when unless and_then or_else until while region`, and every primitive whose name is a word (`dup`, `hnew`, `print_int`, `bytes_get`, `call_place`, ...) except `block_get` and `block_set`. The full list is in section R 10. Since v2.29 fourteen of them, names that read as nouns, may name an input, a result, a frame name or a loop's names: `min` `max` `pair` `over` `exp` `log` `seed` `exit` `trace` `pow` `abs` `sqrt` `floor` `rand`. In that scope the name is the value, so the primitive cannot be called there (`#clamp ( value:Int min:Int max:Int -- v:Int )` reads its bounds; a body that meant the primitive `min` gets an ArityMismatch that says so). No word may be named like any of them.
 - Never shadow your own words or imported lexicon words with a definition or a frame name.
-- A `cond` condition is never in brackets.
-- `cond` branches match in count and type, except a branch whose terminal call is `abort`, `exit` or a word that always ends in one; an omitted else counts as `[ ]`.
+- An `if` condition is never in brackets.
+- `if` branches match in count and type, except a branch whose terminal call is `abort`, `exit` or a word that always ends in one; an omitted else counts as `[ ]`.
 - A `[ ... ]` value contains only literals and other such values.
 - `block_get`/`block_set` only on a Block, never on a Ptr or a number.
 - `block_set` never changes a Block's shape or a slot's type.
 - No pointer arithmetic (`ptr 1 +`).
-- `and`/`or` are eager: guard risky reads with `cond` or `and_then`, not `and`/`or`.
+- `and`/`or` are eager: guard risky reads with `if` or `and_then`, not `and`/`or`.
 
 # Part II: the reference
 
@@ -610,8 +610,8 @@ Warnings, on stderr after ACCEPT, never reject: `UnusedInput`, `UnusedName`, `Ar
 - Library loops in C (v2.15): `block_fnv` ( block:Block start:Int count:Int seed:Int -- hash:Int done:Int ), `dict_probe` ( states:Ptr keys:Ptr from:Int mask:Int free:Int key:Unknown -- slot:Int found:Bool ), `block_digits` ( block:Block start:Int count:Int -- value:Int done:Int ) and `block_rfind` ( block:Block start:Int stop:Int value:Unknown -- index:Int ) are the inner loops of the dict and strings lexicons (the dictionary's hash and probe, reading an integer from text, splitting text); a program uses those lexicons' words. `block_rfind` is the index of the last element in [start,stop) equal to value (compared as `=` compares), or -1. A range outside the Block stops the program naming the word.
 - Numbers and types: `to_int` ( number:Scalar -- result:Int ) truncates a float toward zero (an integer passes through; NaN, infinity or a float outside the 64-bit range is fatal); `float_to_str` ( number:Scalar decimals:Int -- str:Block ) is the text print_float would print (0-17 decimals); `type_of` ( value:Unknown -- kind:Int ) is 0 for an integer, 1 a float, 2 a Block, 3 a Ptr (a File handle is an integer); `str_to_float` ( chars:Block start:Int count:Int -- number:Float ok:Bool ) reads the decimal number in that range (digits, sign, point, exponent and nothing else) as number and true, or 0.0 and false (v1.84).
 - `hnull` ( -- ptr:Ptr ) is a Ptr that refers to nothing, for an absent link in a heap structure: it equals only another hnull (test with "p hnull ="), and hread/hwrite through it are fatal.
-- Exit: `exit` ( code:Int -- ) ends the program with that status (0-255), flushing stdout first; like `abort` it never returns, so a cond branch ending in it is exempt from branch matching.
-- Abort: `abort` ( Block -- ), never returns. Prints "ABORT: " and then its Block argument to stderr as characters and terminates the process with exit status 1. A program whose error lines have a format of their own writes them itself ("f_stderr msg fwrite drop 1 exit"). A cond branch whose terminal call is `abort`, `exit`, or a word of the program whose body always ends in one of them (a "die" helper) is exempt from the "branches MUST match in count and type" rule (§10): the checker unifies on the OTHER branch's stack effect/type instead, since the aborting branch never produces a value.
+- Exit: `exit` ( code:Int -- ) ends the program with that status (0-255), flushing stdout first; like `abort` it never returns, so an if branch ending in it is exempt from branch matching.
+- Abort: `abort` ( Block -- ), never returns. Prints "ABORT: " and then its Block argument to stderr as characters and terminates the process with exit status 1. A program whose error lines have a format of their own writes them itself ("f_stderr msg fwrite drop 1 exit"). An if branch whose terminal call is `abort`, `exit`, or a word of the program whose body always ends in one of them (a "die" helper) is exempt from the "branches MUST match in count and type" rule (§10): the checker unifies on the OTHER branch's stack effect/type instead, since the aborting branch never produces a value.
 
 ## R8. The library lexicons
 
@@ -871,31 +871,31 @@ Import at file top; names resolve only for imported lexicons. A lexicon may decl
 
 ## R9. Static checks and error classes, in full
 
-A name has one meaning in a body, so three errors reject a name that would have two: `AliasRebindsOuter`, a frame inside a loop or map/fold body that binds a name already bound outside it (§2 Scope; it would be a new name for one iteration, and the outer one would never change: carry the value on the stack below the loop instead), or, since v2.05, inside a cond, when, unless, and_then or or_else branch that binds a name bound before the branch (it would last until the branch's `]`: let both branches leave the value and bind it after the cond, `x 3 > cond [ 1 ] else [ m ] -> [ m2 ]`; the discard name `_` is exempt, in a loop body too since v2.07), `AliasShadowsWord`, a frame alias spelled like one of the program's own words that its file can call, its own or one of a module it uses (until the end of the block the name would be the value, and the word could not be called; since v2.11 a word of a module the file does not use is not hidden, so it does not count), and `ParamNamedLikeWord`, an input named like a word that the body calls (the name would be the call, not the input); rename the alias or the input. These hold in the program's own files; a library word's input and frame names are its own, so a program word spelled like one of them (`#key` beside `use "dict"`) leaves the library word unchanged (since v2.08; before, the library word called it). Warnings (on stderr after ACCEPT, never a rejection): `MutualRecursion` for a loop written as a cycle of tail calls (§3), `ForBounds` (since v2.07) for `n 1 [for|`, a literal upper bound of 1 or less after a computed lower bound (§3), `LargeWord` for a word over 60 tokens or with more than 3 nested conds and loops (a `#test_` word: the nesting only, since v2.14; §2 Small words), `UnusedInput` (since v2.11) for an input that the entry frame binds and the body never reads (bind it to `_` in a written entry frame, `-> [ id _ ]`, when it is not needed), `UnusedWordTemplate` for a word with word parameters that is never called (§2 Word parameters), `NotATest` (since v2.16) for a word named `_test_...` with a test's shape that nothing calls (only `test_...` words are tests), `LikelySwapped` (since v2.17) for a call whose container parameter (Vec, Dict, Ints, Floats, Bytes) gets a value of unknown kind while a parameter that takes any value gets that container (`3 value_of keys vec_push`: two arguments in the wrong order, which would fail only at run time), `SimilarWords` for two or more words of 8 or more tokens that are the same apart from one or two called words (one word taking the difference as a word parameter would do, §2 Word parameters), `ShortName` (since v1.96) for a word of three or more inputs with a one-letter input name (the names are what labels, frame names, ArgumentOrder and error messages use: name each input for what it holds), and `AllocInLoop` (since v1.91) for a word called on every trip of a loop (a times/for/find loop, a map or fold, or a word that calls itself) that allocates heap memory (`hnew`, `bytes_new`, `ints_new`, `floats_new`, a record's `_new`, `vec_new`, `dict_new`, ...) nothing frees, with the chain of calls that reaches the allocation (code that ends the program, a branch ending in `abort`, `exit` or a die word, runs once and is not counted, since v1.92): allocate once before the loop, or put `region [ ]` around one trip's work (§5). Since v1.99 a word every call of which runs inside a region (directly, or through words that are) draws no AllocInLoop: the region frees what it allocated; calls from `#test_` words do not count. An ArityMismatch names the call where the stack runs out, with the inputs it takes, the values it found (named when they come from the word's inputs) and the deepest inputs, which are the missing ones: "The stack runs out at `pa` (line 6), which takes 3 values ( label:Block v:Int n:Int ) and finds 2 ( v:Int n:Int ): the missing one is the deepest, ( label:Block )"; top-level code is checked the same way from an empty stack, so a top-level call with too few arguments is rejected rather than stopping the program with `Fatal: Stack underflow`. When a body leaves more values than its signature gives, the message lists the values left with the line that pushed each: "At the end the stack holds ( z:Z from line 9, Scalar from line 10 ) and the signature gives ( b:Int ): 1 of these is left over" (here a field word took the field's record, not `z`).
+A name has one meaning in a body, so three errors reject a name that would have two: `AliasRebindsOuter`, a frame inside a loop or map/fold body that binds a name already bound outside it (§2 Scope; it would be a new name for one iteration, and the outer one would never change: carry the value on the stack below the loop instead), or, since v2.05, inside a if, and_then or or_else branch that binds a name bound before the branch (it would last until the branch's `]`: let both branches leave the value and bind it after the if, `x 3 > if [ 1 ] else [ m ] -> [ m2 ]`; the discard name `_` is exempt, in a loop body too since v2.07), `AliasShadowsWord`, a frame alias spelled like one of the program's own words that its file can call, its own or one of a module it uses (until the end of the block the name would be the value, and the word could not be called; since v2.11 a word of a module the file does not use is not hidden, so it does not count), and `ParamNamedLikeWord`, an input named like a word that the body calls (the name would be the call, not the input); rename the alias or the input. These hold in the program's own files; a library word's input and frame names are its own, so a program word spelled like one of them (`#key` beside `use "dict"`) leaves the library word unchanged (since v2.08; before, the library word called it). Warnings (on stderr after ACCEPT, never a rejection): `MutualRecursion` for a loop written as a cycle of tail calls (§3), `ForBounds` (since v2.07) for `n 1 [for|`, a literal upper bound of 1 or less after a computed lower bound (§3), `LargeWord` for a word over 60 tokens or with more than 3 nested conds and loops (a `#test_` word: the nesting only, since v2.14; §2 Small words), `UnusedInput` (since v2.11) for an input that the entry frame binds and the body never reads (bind it to `_` in a written entry frame, `-> [ id _ ]`, when it is not needed), `UnusedWordTemplate` for a word with word parameters that is never called (§2 Word parameters), `NotATest` (since v2.16) for a word named `_test_...` with a test's shape that nothing calls (only `test_...` words are tests), `LikelySwapped` (since v2.17) for a call whose container parameter (Vec, Dict, Ints, Floats, Bytes) gets a value of unknown kind while a parameter that takes any value gets that container (`3 value_of keys vec_push`: two arguments in the wrong order, which would fail only at run time), `SimilarWords` for two or more words of 8 or more tokens that are the same apart from one or two called words (one word taking the difference as a word parameter would do, §2 Word parameters), `ShortName` (since v1.96) for a word of three or more inputs with a one-letter input name (the names are what labels, frame names, ArgumentOrder and error messages use: name each input for what it holds), and `AllocInLoop` (since v1.91) for a word called on every trip of a loop (a times/for/find loop, a map or fold, or a word that calls itself) that allocates heap memory (`hnew`, `bytes_new`, `ints_new`, `floats_new`, a record's `_new`, `vec_new`, `dict_new`, ...) nothing frees, with the chain of calls that reaches the allocation (code that ends the program, a branch ending in `abort`, `exit` or a die word, runs once and is not counted, since v1.92): allocate once before the loop, or put `region [ ]` around one trip's work (§5). Since v1.99 a word every call of which runs inside a region (directly, or through words that are) draws no AllocInLoop: the region frees what it allocated; calls from `#test_` words do not count. An ArityMismatch names the call where the stack runs out, with the inputs it takes, the values it found (named when they come from the word's inputs) and the deepest inputs, which are the missing ones: "The stack runs out at `pa` (line 6), which takes 3 values ( label:Block v:Int n:Int ) and finds 2 ( v:Int n:Int ): the missing one is the deepest, ( label:Block )"; top-level code is checked the same way from an empty stack, so a top-level call with too few arguments is rejected rather than stopping the program with `Fatal: Stack underflow`. When a body leaves more values than its signature gives, the message lists the values left with the line that pushed each: "At the end the stack holds ( z:Z from line 9, Scalar from line 10 ) and the signature gives ( b:Int ): 1 of these is left over" (here a field word took the field's record, not `z`).
 A REJECT lists every error found, in source order, and the compiler exits with status 1 (ACCEPT: 0); a build that is rejected removes any earlier binary at the output path, so a stale program is never left to be run by mistake. Words with a stack-effect error are not type-checked, but every other word is, in the same run.
 Static checker enforces:
-- `ArityMismatch`: Signature vs body net effect mismatch, signature vs frame input count mismatch, or unequal cond branches.
+- `ArityMismatch`: Signature vs body net effect mismatch, signature vs frame input count mismatch, or unequal if branches.
 - `ArgumentLabel`: A label naming a parameter other than the one its value is passed as, or a call with --labels-required or more inputs (default 4) whose arguments are not all labelled or passed by matching names, or (since v2.04) a value of the same distinct type as the container it goes into, unlabelled (§2).
 - `NothingRuns` (an error since v2.04): a build of a file that defines words but has no top-level code, so the program would run nothing. `--check-only` accepts such a file (a module has no top-level code), but since v2.14 warns when it defines `#main` and nothing calls it.
 - `TypeError`: A distinct type (`#type`, `#enum`, §5) used as another type, compared with another type, or left as a result declared another type; tagged parameter call-site type mismatch (one error per call: each parameter that does not match, by name, then what the callee takes and what the top of the stack holds, deepest first, and, when the same kinds of values are there in another order, "check the order of the arguments"), `block_get` indexing into a `Ptr`, a number or a `File`, an Int and a Float in one operation, a Float or Scalar where an Int is taken or the reverse (§1 Numbers), or a signature declaring an unrecognized type tag (§2).
 - `UnknownWordError`: Invocation of an undeclared word or primitive, in a word body or in top-level code. When a library lexicon defines the word, the message names it and the `use` line to add.
-- `ParseError`: Unterminated brackets, missing signature parentheses, a `[ ... ]` value containing code (§6), a frame with no `[ names ]` after `->`, a malformed `cond`, a `?` (gone since v1.99) or a stray `else` that no `cond` claims, an `end` outside any definition (every one is reported, and one after `] end` says that `end` closes only a definition), an `end` inside an open `[`, or a definition with no `end`. Cond-related ParseErrors report `line L col C` and name the cond they concern.
+- `ParseError`: Unterminated brackets, missing signature parentheses, a `[ ... ]` value containing code (§6), a frame with no `[ names ]` after `->`, a malformed `if`, a `?` (gone since v1.99) or a stray `else` that no `cond` claims, an `end` outside any definition (every one is reported, and one after `] end` says that `end` closes only a definition), an `end` inside an open `[`, or a definition with no `end`. Cond-related ParseErrors report `line L col C` and name the if they concern.
 - `ReservedWordIdentifierError`: Reserved word used as a parameter name (an input whose name is a primitive or a reserved word and which the body mentions, since that mention is the primitive; a result so named, since v2.11), a frame alias, or the name of a `#word` definition (when it is not a primitive; see `DuplicateWordError`).
 - `DuplicateWordError`: Local `#word` definition shadowing a builtin primitive, or a duplicate local word definition. (A definition named like a `use`-imported lexicon word is the program's own since v2.26: `WARNING ShadowsLibrary` names the lexicon's word, and that lexicon's own words still call theirs. A lexicon template, a word with word parameters such as `sort_by`, and a lexicon type's `T_of`/`T_raw` cannot be shadowed.)
 
 ## R10. Hard rules and the reserved words
 
-- Reserved words (never use one as a parameter name or frame alias): use lexicon and or not bool_to_int cond else map fold select nil cons pair end dup drop swap rot over block_len seed rand exp log pow sqrt floor abs max min to_float bitand bitor bitxor bitshl bitshr bitnot hnew hread hwrite print_char print_int abort hmark hrelease fopen fclose fgetc fputc fread fwrite argc argv clock_ns block_slice bitcount bitctz bitclz hsort print_float getenv freadline fread_into fseek ftell trace hmove hfill exit to_int float_to_str type_of hnull when unless and_then or_else sort_cmp fwrite_from fflush to_str bytes_new bytes_len bytes_get bytes_set bytes_fill bytes_move block_fnv dict_probe block_digits block_rfind ints_new ints_len ints_get ints_set ints_fill ints_move floats_new floats_len floats_get floats_set floats_fill floats_move bytes_read bytes_write bytes_to_block bytes_from_block ints_sort floats_sort floats_dot floats_axpy floats_add floats_mul floats_scale floats_sum floats_max floats_argmax floats_from_bytes ints_sum ints_max ints_argmax bytes_be32 bytes_le32 bytes_be16 bytes_le16 until while region str_to_float freadline_into hresize bytes_resize ints_resize floats_resize call_place.
+- Reserved words (never use one as a parameter name or frame alias): use lexicon and or not bool_to_int if cond else map fold select nil cons pair end dup drop swap rot over block_len seed rand exp log pow sqrt floor abs max min to_float bitand bitor bitxor bitshl bitshr bitnot hnew hread hwrite print_char print_int abort hmark hrelease fopen fclose fgetc fputc fread fwrite argc argv clock_ns block_slice bitcount bitctz bitclz hsort print_float getenv freadline fread_into fseek ftell trace hmove hfill exit to_int float_to_str type_of hnull when unless and_then or_else sort_cmp fwrite_from fflush to_str bytes_new bytes_len bytes_get bytes_set bytes_fill bytes_move block_fnv dict_probe block_digits block_rfind ints_new ints_len ints_get ints_set ints_fill ints_move floats_new floats_len floats_get floats_set floats_fill floats_move bytes_read bytes_write bytes_to_block bytes_from_block ints_sort floats_sort floats_dot floats_axpy floats_add floats_mul floats_scale floats_sum floats_max floats_argmax floats_from_bytes ints_sum ints_max ints_argmax bytes_be32 bytes_le32 bytes_be16 bytes_le16 until while region str_to_float freadline_into hresize bytes_resize ints_resize floats_resize call_place.
 - Since v2.29 fourteen of them may name a value (an input, a result, a frame name, a loop's names), the primitive then being out of reach in that scope: `min` `max` `pair` `over` `exp` `log` `seed` `exit` `trace` `pow` `abs` `sqrt` `floor` `rand`.
 - The old Block-access spellings (`at`, `array_at`, `arr_at`, `list_at`, `block_at`, `array_get`, `list_get`, `record_get`, `array_set`, `list_set`, `record_set`; §4) are not reserved: they may name an input, a frame value or a loop's index or carried value, but not a word (a DuplicateWordError).
 - Never shadow your own word names or imported lexicon words with a local definition or alias.
-- `cond` condition expression MUST NOT be enclosed in brackets `[ ... ]`.
-- `cond` branches MUST match in count and type, except when exactly one branch's terminal call is `abort` (or `exit`, or a word that always ends in one of them): that branch is exempt, and the other branch's effect/type is used (§7). An omitted else-branch counts as `[ ]`.
+- The `if` condition expression MUST NOT be enclosed in brackets `[ ... ]`.
+- `if` branches MUST match in count and type, except when exactly one branch's terminal call is `abort` (or `exit`, or a word that always ends in one of them): that branch is exempt, and the other branch's effect/type is used (§7). An omitted else-branch counts as `[ ]`.
 - A `[ ... ]` value contains only literals and other such values (§6).
 - `block_get`/`block_set` only on a `Block`; never on a `Ptr` or a number.
 - `block_set` may replace a slot's value only with a value of the SAME type — never change shape or type. Enforced by Track 2 wherever both the slot's current type and the incoming value's type are statically known; unchecked when either is `Unknown`.
 - Pointers are opaque — no pointer arithmetic (`ptr 1 +`).
-- `and`/`or` are eager — guard risky paths with `cond`, not `and`/`or`.
+- `and`/`or` are eager — guard risky paths with `if`, not `and`/`or`.
 
 ## 11. Worked examples
 
@@ -924,7 +924,7 @@ Tail-recursive loop:
 ```scrooge
 #fact_iter ( n:Int acc:Int -- r:Int )
   n 0 =
-  cond [ acc ] else [ n 1 - n acc * fact_iter ]
+  if [ acc ] else [ n 1 - n acc * fact_iter ]
 end
 #fact ( n:Int -- r:Int )
   n 1 fact_iter
@@ -945,11 +945,11 @@ Typed-heap-wrapper (confines the `hread` type-erasure boundary to one named word
 end
 ```
 
-Abort on an unreachable branch (per §7/§10, the aborting branch is exempt from the cond stack-effect match):
+Abort on an unreachable branch (per §7/§10, the aborting branch is exempt from the if stack-effect match):
 ```scrooge
 #safe_div ( a:Int b:Int -- r:Int )
   b 0 =
-  cond [ [ 68 105 118 32 98 121 32 122 101 114 111 ] abort ] else [ a b / ]
+  if [ [ 68 105 118 32 98 121 32 122 101 114 111 ] abort ] else [ a b / ]
 end
 ```
 
@@ -959,12 +959,12 @@ use "file"
 #count_lines_loop ( fh:File n:Int -- total:Int )
   fh n fh fgetc
   -> [ fh n ch ok ] ok not
-  cond [ n ] else [ fh n ch 10 = bool_to_int + count_lines_loop ]
+  if [ n ] else [ fh n ch 10 = bool_to_int + count_lines_loop ]
 end
 #copy_file ( src:Block dst:Block -- ok:Bool )
   dst src f_read_file
   -> [ dst text ok ] ok not
-  cond [ false ] else [ dst text f_write_file ]
+  if [ false ] else [ dst text f_write_file ]
 end
 ```
 
@@ -1083,7 +1083,7 @@ use "strings"
 end
 #main ( -- )
   arg_tail -> [ args ] args block_len 0 =
-  cond [ "Hello, world" str_print 10 print_char ] else [
+  if [ "Hello, world" str_print 10 print_char ] else [
     0 args [fold| idx acc val _ | idx acc val 0 :ctx greet_step ] drop
   ]
 end

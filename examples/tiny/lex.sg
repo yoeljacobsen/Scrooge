@@ -35,14 +35,14 @@ end
 #lex_peek ( lexer:Lexer offset:Int -- char:Int )
   lexer Lexer_text -> [ text ]
   lexer Lexer_pos offset + -> [ at ]
-  at text block_len < cond [ text at block_get ] else [ 0 ]
+  at text block_len < if [ text at block_get ] else [ 0 ]
 end
 
 #lex_at_end ( lexer:Lexer -- flag:Bool ) lexer 0 lex_peek 0 = end
 
 { one character on, keeping the line and column }
 #lex_advance ( lexer:Lexer -- )
-  lexer 0 lex_peek '\n' = cond [
+  lexer 0 lex_peek '\n' = if [
     lexer 1 Lexer_line_add
     lexer 1 Lexer_col_set ] else [ lexer 1 Lexer_col_add ]
   lexer 1 Lexer_pos_add
@@ -69,7 +69,7 @@ end
 { spaces and comments, up to the next token or the end }
 #skip_space ( lexer:Lexer -- )
   lexer Lexer_text block_len [times| i | until [ lexer at_space not ]
-    lexer 0 lex_peek '#' = cond [ lexer skip_comment ] else [ lexer lex_advance ] ]
+    lexer 0 lex_peek '#' = if [ lexer skip_comment ] else [ lexer lex_advance ] ]
 end
 
 { ---- one token ---- }
@@ -82,10 +82,10 @@ end
 
 
 #keyword_kind ( text:Block -- kind:Tok )
-  text "print" = cond [ Tok_kw_print ] else [
-  text "if" = cond [ Tok_kw_if ] else [
-  text "else" = cond [ Tok_kw_else ] else [
-  text "while" = cond [ Tok_kw_while ] else [ Tok_word ] ] ] ]
+  text "print" = if [ Tok_kw_print ] else [
+  text "if" = if [ Tok_kw_if ] else [
+  text "else" = if [ Tok_kw_else ] else [
+  text "while" = if [ Tok_kw_while ] else [ Tok_word ] ] ] ]
 end
 
 { a word, or a keyword when it is spelled like one }
@@ -115,7 +115,7 @@ end
 
 #lex_symbol ( lexer:Lexer -- )
   lexer Tok_symbol start_token -> [ token ]
-  lexer 0 lex_peek lexer 1 lex_peek is_two_char_symbol cond [ 2 ] else [ 1 ] -> [ size ]
+  lexer 0 lex_peek lexer 1 lex_peek is_two_char_symbol if [ 2 ] else [ 1 ] -> [ size ]
   token lexer Lexer_text lexer Lexer_pos size block_slice Token_text_set
   size [times| i | lexer lex_advance ]
 end
@@ -128,9 +128,9 @@ end
 { the token at the cursor; ok is false when no token starts here }
 #lex_token ( lexer:Lexer fault:Fault -- ok:Bool )
   lexer 0 lex_peek -> [ char ]
-  char is_digit cond [ lexer lex_number true ] else [
-  char is_ident_start cond [ lexer lex_word true ] else [
-  lexer at_symbol_start cond [ lexer lex_symbol true ] else [
+  char is_digit if [ lexer lex_number true ] else [
+  char is_ident_start if [ lexer lex_word true ] else [
+  lexer at_symbol_start if [ lexer lex_symbol true ] else [
   lexer fault unexpected_char false ] ] ]
 end
 

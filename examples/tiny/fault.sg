@@ -14,7 +14,7 @@ end
 
 { keep the first error and its place; later calls change nothing }
 #fault_set ( fault:Fault message:Block line:Int col:Int -- )
-  fault Fault_line 0 = when [
+  fault Fault_line 0 = if [
     fault message Fault_message_set
     fault line Fault_line_set
     fault col Fault_col_set ]

@@ -3,7 +3,7 @@
 { ---- parsed into a tree of nodes and evaluated.                       ---- }
 { ----   - node kinds are an #enum, and one record holds every kind:     ---- }
 { ----     a kind field and fields named for what they hold             ---- }
-{ ----   - dispatch is one cond ladder on the enum's members            ---- }
+{ ----   - dispatch is one if ladder on the enum's members              ---- }
 { ----   - a parse step returns ( node ok ); the first error is kept     ---- }
 { ----     with its position in the parser's record                     ---- }
 { ----   - values are returned on the stack, never kept on a stack of    ---- }
@@ -51,17 +51,17 @@ end
 { ( result ok ): ok is false when a division by zero was asked for }
 #eval_node ( node:Node -- result:Int ok:Bool )
   node Node_kind -> [ kind ]
-  kind Kind_number = cond [ node Node_value true ] else [
+  kind Kind_number = if [ node Node_value true ] else [
   node Node_left eval_node -> [ left left_ok ]
   node Node_right eval_node -> [ right right_ok ]
-  left_ok right_ok and cond [ kind left right apply_operator ] else [ 0 false ] ]
+  left_ok right_ok and if [ kind left right apply_operator ] else [ 0 false ] ]
 end
 
 #apply_operator ( kind:Kind left:Int right:Int -- result:Int ok:Bool )
-  kind Kind_add = cond [ left right + true ] else [
-  kind Kind_sub = cond [ left right - true ] else [
-  kind Kind_mul = cond [ left right * true ] else [
-  right 0 = cond [ 0 false ] else [ left right div_trunc true ] ] ] ]
+  kind Kind_add = if [ left right + true ] else [
+  kind Kind_sub = if [ left right - true ] else [
+  kind Kind_mul = if [ left right * true ] else [
+  right 0 = if [ 0 false ] else [ left right div_trunc true ] ] ] ]
 end
 
 { ---- parsing: a cursor record, ( node ok ) from every step -------------- }
@@ -83,14 +83,14 @@ end
 #peek ( parser:Parser -- char:Int )
   parser Parser_text -> [ text ]
   parser Parser_pos -> [ pos ]
-  pos text block_len < cond [ text pos block_get ] else [ 0 ]
+  pos text block_len < if [ text pos block_get ] else [ 0 ]
 end
 
 #advance ( parser:Parser -- ) parser 1 Parser_pos_add end
 
 { Keep the first error and where it happened; later ones are its echoes. }
 #fail ( parser:Parser message:Block -- node:Node ok:Bool )
-  parser Parser_error_pos 0 < when [
+  parser Parser_error_pos 0 < if [
     parser message Parser_error_set
     parser parser Parser_pos Parser_error_pos_set ]
   hnull Node_of false
@@ -98,7 +98,7 @@ end
 
 { digits at the cursor, as a number node }
 #parse_number ( parser:Parser -- node:Node ok:Bool )
-  parser peek is_digit not cond [ parser "a number was expected" fail ] else [
+  parser peek is_digit not if [ parser "a number was expected" fail ] else [
   0 1000 [times| i total | until [ parser peek is_digit not ]
     parser peek '0' - total 10 * + parser advance ]
   number_node true ]
@@ -106,20 +106,20 @@ end
 
 { a number, or an expression in parentheses }
 #parse_atom ( parser:Parser -- node:Node ok:Bool )
-  parser peek '(' = cond [
+  parser peek '(' = if [
     parser advance
     parser parse_sum -> [ inner ok ]
-    ok not cond [ inner false ] else [
-    parser peek ')' = cond [ parser advance inner true ] else [ parser "')' was expected" fail ] ]
+    ok not if [ inner false ] else [
+    parser peek ')' = if [ parser advance inner true ] else [ parser "')' was expected" fail ] ]
   ] else [ parser parse_number ]
 end
 
 { the operator kind for a character, and whether it is one of the two asked for }
 #operator_of ( char:Int -- kind:Kind found:Bool )
-  char '+' = cond [ Kind_add true ] else [
-  char '-' = cond [ Kind_sub true ] else [
-  char '*' = cond [ Kind_mul true ] else [
-  char '/' = cond [ Kind_div true ] else [ Kind_number false ] ] ] ]
+  char '+' = if [ Kind_add true ] else [
+  char '-' = if [ Kind_sub true ] else [
+  char '*' = if [ Kind_mul true ] else [
+  char '/' = if [ Kind_div true ] else [ Kind_number false ] ] ] ]
 end
 
 #is_product_operator ( char:Int -- flag:Bool ) char '*' = char '/' = or end
@@ -130,15 +130,15 @@ end
   sums and products share this code (section 1, "Share a skeleton"). }
 #parse_level ( parser:Parser operand:Word(Parser--Node,Bool) is_operator:Word(Int--Bool) -- node:Node ok:Bool )
   parser operand -> [ first ok ]
-  ok not cond [ first false ] else [ parser first 'operand 'is_operator parse_chain ]
+  ok not if [ first false ] else [ parser first 'operand 'is_operator parse_chain ]
 end
 
 #parse_chain ( parser:Parser left:Node operand:Word(Parser--Node,Bool) is_operator:Word(Int--Bool) -- node:Node ok:Bool )
-  parser peek is_operator not cond [ left true ] else [
+  parser peek is_operator not if [ left true ] else [
   parser peek operator_of -> [ kind _ ]   { found: is_operator has just said yes }
   parser advance
   parser operand -> [ right ok ]
-  ok not cond [ right false ] else [ parser kind left right operator_node 'operand 'is_operator parse_chain ] ]
+  ok not if [ right false ] else [ parser kind left right operator_node 'operand 'is_operator parse_chain ] ]
 end
 
 #parse_product ( parser:Parser -- node:Node ok:Bool ) parser 'parse_atom 'is_product_operator parse_level end
@@ -147,8 +147,8 @@ end
 { the whole text must be one expression }
 #parse_all ( parser:Parser -- node:Node ok:Bool )
   parser parse_sum -> [ node ok ]
-  ok not cond [ node false ] else [
-  parser peek 0 = cond [ node true ] else [ parser "an operator was expected" fail ] ]
+  ok not if [ node false ] else [
+  parser peek 0 = if [ node true ] else [ parser "an operator was expected" fail ] ]
 end
 
 { ---- the top: one call per step ------------------------------------------ }
@@ -159,9 +159,9 @@ end
   region [
     text parser_on -> [ parser ]
     parser parse_all -> [ node parsed ]
-    parsed not cond [ 0 1 ] else [
+    parsed not if [ 0 1 ] else [
     node eval_node -> [ result evaluated ]
-    evaluated not cond [ 0 2 ] else [ result 0 ] ] ]
+    evaluated not if [ 0 2 ] else [ result 0 ] ] ]
 end
 
 { the error message and position, for the program's error line }
@@ -174,15 +174,15 @@ end
 
 #report ( text:Block -- )
   text calculate -> [ result status ]
-  status 0 = cond [ result print_int 10 print_char ] else [
-  status 2 = cond [ "division by zero" str_print 10 print_char ] else [
+  status 0 = if [ result print_int 10 print_char ] else [
+  status 2 = if [ "division by zero" str_print 10 print_char ] else [
   text syntax_error -> [ message pos ]
   "syntax error at " str_print pos print_int ": " str_print message str_print 10 print_char ] ]
 end
 
 #main ( -- )
   1 "" arg_or -> [ text ]
-  text block_len 0 = cond [ "usage: calc EXPRESSION" str_print 10 print_char ] else [ text report ]
+  text block_len 0 = if [ "usage: calc EXPRESSION" str_print 10 print_char ] else [ text report ]
 end
 
 main

@@ -43,7 +43,7 @@ end
 { ---- CRC-32 (IEEE, as gzip, zip and PNG use it) ---- }
 #type Crc32 Ptr end
 #_crc_entry ( index:Int -- entry:Int )
-  index 8 [times| k acc | acc 1 bitand 0 != cond [ acc 1 bitshr 3988292384 bitxor ] else [ acc 1 bitshr ] ]
+  index 8 [times| k acc | acc 1 bitand 0 != if [ acc 1 bitshr 3988292384 bitxor ] else [ acc 1 bitshr ] ]
 end
 { a CRC-32 at its start; crc32_add feeds it bytes, crc32_value reads it }
 #crc32_new ( -- crc:Crc32 )
@@ -108,16 +108,16 @@ end
   md5 md5_reset md5
 end
 #_md5_f ( step:Int sb:Int sc:Int sd:Int -- fval:Int )
-  step 16 < cond [ sb sc bitand sb bitnot sd bitand bitor ] else [
-  step 32 < cond [ sd sb bitand sd bitnot sc bitand bitor ] else [
-  step 48 < cond [ sb sc bitxor sd bitxor ] else [
+  step 16 < if [ sb sc bitand sb bitnot sd bitand bitor ] else [
+  step 32 < if [ sd sb bitand sd bitnot sc bitand bitor ] else [
+  step 48 < if [ sb sc bitxor sd bitxor ] else [
     sc sb sd bitnot _h_u32 bitor bitxor ] ] ]
   _h_u32
 end
 #_md5_g ( step:Int -- index:Int )
-  step 16 < cond [ step ] else [
-  step 32 < cond [ step 5 * 1 + 15 bitand ] else [
-  step 48 < cond [ step 3 * 5 + 15 bitand ] else [ step 7 * 15 bitand ] ] ]
+  step 16 < if [ step ] else [
+  step 32 < if [ step 5 * 1 + 15 bitand ] else [
+  step 48 < if [ step 3 * 5 + 15 bitand ] else [ step 7 * 15 bitand ] ] ]
 end
 #_md5_step ( md5:Md5 step:Int sa:Int sb:Int sc:Int sd:Int -- na:Int nb:Int nc:Int nd:Int )
   sa step sb sc sd _md5_f + md5 5 _md5_cell step ints_get + md5 4 _md5_cell step _md5_g ints_get + _h_u32
@@ -141,7 +141,7 @@ end
   md5 2 _md5_cell -> [ pos ]
   md5 1 _md5_cell pos byte bytes_set
   md5 3 md5 3 _md5_cell 1 + _md5_put
-  pos 63 = cond [ md5 2 0 _md5_put md5 _md5_block ] else [ md5 2 pos 1 + _md5_put ]
+  pos 63 = if [ md5 2 0 _md5_put md5 _md5_block ] else [ md5 2 pos 1 + _md5_put ]
 end
 { feeds data[start, start+count) to md5 }
 #md5_add ( md5:Md5 data:Bytes start:Int count:Int -- )
@@ -151,7 +151,7 @@ end
 #md5_add_str ( md5:Md5 str:Block -- )
   str block_len [times| i | md5 str i block_get _md5_byte ]
 end
-#_md5_hex_digit ( nibble:Int -- ch:Int ) nibble 10 < cond [ 48 nibble + ] else [ 87 nibble + ] end
+#_md5_hex_digit ( nibble:Int -- ch:Int ) nibble 10 < if [ 48 nibble + ] else [ 87 nibble + ] end
 { the four state words, low byte first, as 32 hex digits }
 #_md5_state_hex ( st:Ints -- digest:Block )
   32 bytes_new -> [ out ]

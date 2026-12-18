@@ -5,7 +5,7 @@
   misses Int 1 0
 end
 #note ( counter:Counter found:Bool -- )
-  found cond [ counter 1 Counter_hits_add ] else [ counter 1 Counter_misses_add ]
+  found if [ counter 1 Counter_hits_add ] else [ counter 1 Counter_misses_add ]
 end
 #main ( -- )
   Counter_new -> [ c ]

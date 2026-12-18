@@ -32,12 +32,12 @@ end
 { true when a byte is ready in the buffer, reading the file when it is empty }
 #_br_more ( br:BitIn -- ok:Bool )
   br BitIn_raw -> [ h ]
-  h 1 hread h 2 hread < cond [ true ] else [
-    h 5 hread 0 = cond [ false ] else [
+  h 1 hread h 2 hread < if [ true ] else [
+    h 5 hread 0 = if [ false ] else [
       h 8 hread :fh h 0 hread :array 0 :start h 0 hread bytes_len :count bytes_read -> [ got ]
       h 1 0 hwrite
       h 2 got 0 max hwrite
-      got 0 > not when [ h 5 0 hwrite ]
+      got 0 > not if [ h 5 0 hwrite ]
       got 0 >
     ]
   ]
@@ -56,21 +56,21 @@ end
 { read ahead to at least 57 bits, or to the end of the source }
 #_br_fill ( br:BitIn -- )
   br BitIn_raw -> [ h ]
-  8 [times| k | until [ h 4 hread 56 > ] br _br_more when [ br _br_take ] ]
+  8 [times| k | until [ h 4 hread 56 > ] br _br_more if [ br _br_take ] ]
 end
 
 { the next n bits (0 .. 32), not consumed }
 #br_peek ( br:BitIn count:Int -- bits:Int )
   br BitIn_raw -> [ h ]
-  h 4 hread count < when [ br _br_fill ]
+  h 4 hread count < if [ br _br_fill ]
   h 3 hread 1 count bitshl 1 - bitand
 end
 
 { consume n bits; past the end, the missing bits read as 0 and br_over is 1 }
 #br_drop ( br:BitIn count:Int -- )
   br BitIn_raw -> [ h ]
-  h 4 hread count < when [ br _br_fill ]
-  h 4 hread count < when [ h 6 1 hwrite ]
+  h 4 hread count < if [ br _br_fill ]
+  h 4 hread count < if [ h 6 1 hwrite ]
   h 3 h 3 hread count bitshr hwrite
   h 4 h 4 hread count - 0 max hwrite
 end
@@ -93,7 +93,7 @@ end
 
 { bytes from the bits read ahead, one at a time }
 #_br_drain ( br:BitIn dst:Bytes off:Int count:Int done:Int -- got:Int )
-  done count < br BitIn_raw 4 hread 8 < not and cond [
+  done count < br BitIn_raw 4 hread 8 < not and if [
     dst off done + br 8 br_get bytes_set
     br :br dst :dst off :off count :count done 1 + :done _br_drain
   ] else [ done ]
@@ -109,7 +109,7 @@ end
 
 { bytes straight from the buffer, a buffer at a time }
 #_br_bulk ( br:BitIn dst:Bytes off:Int count:Int done:Int -- got:Int )
-  done count < br _br_more and cond [
+  done count < br _br_more and if [
     br BitIn_raw -> [ h ]
     count done - h 2 hread h 1 hread - min -> [ m ]
     br :br dst :dst off done + :dpos m :count _br_copy

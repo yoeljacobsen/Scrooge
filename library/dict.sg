@@ -25,7 +25,7 @@
 #_kind_int ( -- kind:Int ) 0 end
 #_kind_block ( -- kind:Int ) 2 end
 
-#_dict_pow2 ( p:Int n:Int -- q:Int ) p n < cond [ p 2 * n _dict_pow2 ] else [ p ] end
+#_dict_pow2 ( p:Int n:Int -- q:Int ) p n < if [ p 2 * n _dict_pow2 ] else [ p ] end
 
 #_dict_alloc ( c:Int -- d:Dict )
   6 hnew -> [ h ]
@@ -52,7 +52,7 @@ end
 { string or row field of a #struct) by its own hash, a float by its text }
 #_dict_hash_elem ( c:Unknown -- x:Int )
   c type_of -> [ t ]
-  t _kind_int = cond [ c ] else [ t _kind_block = cond [ c _dict_hash_str ] else [ c to_str _dict_hash_str ] ]
+  t _kind_int = if [ c ] else [ t _kind_block = if [ c _dict_hash_str ] else [ c to_str _dict_hash_str ] ]
 end
 
 { FNV-1a over a Block's elements: a string's characters, or a struct's fields.
@@ -73,8 +73,8 @@ end
 
 #dict_hash ( key:Unknown -- hash:Int )
   key type_of -> [ t ]
-  t _kind_block = cond [ key _dict_hash_str ]
-  else [ t _kind_int = cond [ key _dict_hash_int ] else [ "dict: a key must be an integer, a string or another Block (a #struct)" abort ] ]
+  t _kind_block = if [ key _dict_hash_str ]
+  else [ t _kind_int = if [ key _dict_hash_int ] else [ "dict: a key must be an integer, a string or another Block (a #struct)" abort ] ]
 end
 
 { the probe path in the runtime. `dict_probe` walks the states and keys arrays   }
@@ -95,9 +95,9 @@ end
 #_dict_put ( dict:Dict key:Unknown value:Unknown -- )
   dict key _dict_slot -> [ s found ]
   dict _dict_vals s value hwrite
-  found unless [
+  found not if [
     dict _dict_keys s key hwrite
-    dict _dict_states s hread _slot_empty = when [ dict Dict_raw 1 dict _dict_used 1 + hwrite ]
+    dict _dict_states s hread _slot_empty = if [ dict Dict_raw 1 dict _dict_used 1 + hwrite ]
     dict _dict_states s _slot_live hwrite
     dict Dict_raw 0 dict dict_len 1 + hwrite
   ]
@@ -109,8 +109,8 @@ end
 { before a region can grow inside it; the copy of the old entries is    }
 { released at the end }
 #_dict_make_room ( d:Dict -- )
-  d _dict_used 1 + 4 * d dict_cap 3 * > when [
-    d dict_len 1 + 4 * d dict_cap 2 * > cond [ d dict_cap 2 * ] else [ d dict_cap ] -> [ c ]
+  d _dict_used 1 + 4 * d dict_cap 3 * > if [
+    d dict_len 1 + 4 * d dict_cap 2 * > if [ d dict_cap 2 * ] else [ d dict_cap ] -> [ c ]
     region [ d c _dict_rehash ]
   ]
 end
@@ -121,7 +121,7 @@ end
   d _dict_vals n _dict_copy -> [ vs ]
   d _dict_states n _dict_copy -> [ st ]
   d c _dict_empty
-  n [times| i | st i hread _slot_live = when [ d ks i hread vs i hread _dict_put ] ]
+  n [times| i | st i hread _slot_live = if [ d ks i hread vs i hread _dict_put ] ]
 end
 
 { d with c slots, all empty }
@@ -152,16 +152,16 @@ end
 { the value of k and 1, or 0 0 when k is absent }
 #dict_find ( dict:Dict key:Unknown -- value:Unknown found:Bool )
   dict key _dict_slot -> [ s found ]
-  found cond [ dict _dict_vals s hread true ] else [ 0 false ]
+  found if [ dict _dict_vals s hread true ] else [ 0 false ]
 end
 
 { stops the program when k is absent; dict_find or dict_get_or when it may be }
 #dict_get ( dict:Dict key:Unknown -- value:Unknown )
-  dict key dict_find unless [ "dict_get: the key is not in the Dict" abort ]
+  dict key dict_find not if [ "dict_get: the key is not in the Dict" abort ]
 end
 
 #dict_get_or ( dict:Dict key:Unknown default:Unknown -- value:Unknown )
-  dict key dict_find cond [ ] else [ drop default ]
+  dict key dict_find if [ ] else [ drop default ]
 end
 
 #dict_has ( dict:Dict key:Unknown -- flag:Bool ) dict key _dict_slot swap drop end
@@ -172,7 +172,7 @@ end
 { removes k; true if it was there }
 #dict_del ( dict:Dict key:Unknown -- found:Bool )
   dict key _dict_slot -> [ s found ]
-  found when [
+  found if [
     dict _dict_states s _slot_deleted hwrite
     dict _dict_keys s 0 hwrite
     dict _dict_vals s 0 hwrite
@@ -183,22 +183,22 @@ end
 
 { slot i, 0 <= i < dict_cap: its key and value and true when it holds one, }
 { else 0 0 false. To visit every entry: }
-{ `d dict_cap [times| i | d i dict_slot -> [ k v live ] live when [ ... ] ]` }
+{ `d dict_cap [times| i | d i dict_slot -> [ k v live ] live if [ ... ] ]` }
 #dict_slot ( dict:Dict index:Int -- key:Unknown value:Unknown live:Bool )
-  dict _dict_states index hread _slot_live = cond [ dict _dict_keys index hread dict _dict_vals index hread true ] else [ 0 0 false ]
+  dict _dict_states index hread _slot_live = if [ dict _dict_keys index hread dict _dict_vals index hread true ] else [ 0 0 false ]
 end
 
 { every key, in slot order (no particular order) }
 #dict_keys ( dict:Dict -- keys:Block )
-  nil dict dict_cap [times| i keys | dict i dict_slot -> [ k v live ] live cond [ keys k cons ] else [ keys ] ]
+  nil dict dict_cap [times| i keys | dict i dict_slot -> [ k v live ] live if [ keys k cons ] else [ keys ] ]
 end
 { the fold across the odd elements: `block_fnv` carries each run of integers and
   answers how far it got, so the walk costs one call per run, not one per byte }
 #_dict_hash_walk ( acc:Int key:Block at:Int -- acc:Int )
   key block_len at - -> [ n ]
-  n 0 <= cond [ acc ] else [
+  n 0 <= if [ acc ] else [
     key :block at :start n :count acc :seed block_fnv -> [ h done ]
-    done n = cond [ h ] else [
+    done n = if [ h ] else [
       at done + -> [ odd ]
       key odd block_get -> [ c ]
       h c _dict_hash_elem bitxor 16777619 * 0xffffffff bitand -> [ h2 ]

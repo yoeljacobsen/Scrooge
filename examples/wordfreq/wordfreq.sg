@@ -23,33 +23,33 @@ use "vec"
 
 { a letter, folded to lower case; 0 for anything else }
 #_letter ( char:Int -- letter:Int )
-  char is_upper cond [ char 32 + ] else [ char is_lower cond [ char ] else [ 0 ] ]
+  char is_upper if [ char 32 + ] else [ char is_lower if [ char ] else [ 0 ] ]
 end
 
 { end the word being built, if any, and count it }
 #_flush ( tally:Dict buf:StrBuf -- )
-  buf strbuf_len 0 > when [ tally buf strbuf_to_str 1 dict_add buf strbuf_clear ]
+  buf strbuf_len 0 > if [ tally buf strbuf_to_str 1 dict_add buf strbuf_clear ]
 end
 
 { every word of one line }
 #count_line ( tally:Dict buf:StrBuf line:Block -- )
   line block_len [times| i |
     line i block_get _letter -> [ l ]
-    l 0 = cond [ tally buf _flush ] else [ buf l strbuf_add_char ]
+    l 0 = if [ tally buf _flush ] else [ buf l strbuf_add_char ]
   ]
   tally buf _flush
 end
 
 #_lines ( tally:Dict buf:StrBuf fh:File -- )
   fh freadline -> [ line got ]
-  got when [ tally buf line count_line tally buf fh _lines ]
+  got if [ tally buf line count_line tally buf fh _lines ]
 end
 
 { ---- the table ---- }
 
 #_add_slot ( tally:Dict rows:Vec slot:Int -- )
   tally slot dict_slot -> [ k n live ]
-  live when [ rows k n _row vec_push ]
+  live if [ rows k n _row vec_push ]
 end
 
 #table ( tally:Dict -- rows:Vec )
@@ -88,7 +88,7 @@ end
 
 #main ( -- )
   1 "" arg_or f_open_read -> [ fh ok ]
-  ok not when [ "cannot open the file" stop_with ]
+  ok not if [ "cannot open the file" stop_with ]
   1024 dict_new -> [ d ]
   d 64 strbuf_new fh _lines
   d table "-n" 10 arg_int_or show

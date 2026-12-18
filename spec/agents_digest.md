@@ -13,7 +13,7 @@ This file is read by your coding agent at every request and again after its cont
 5 [find| i | i 3 = ] print_int 32 print_char 5 [find| i | i 9 = ] print_int 10 print_char
 ```
 Prints `10 9 3 -1`
-3. **Branches.** `flag cond [ t ] else [ e ]`, where flag is a **Bool**: a comparison, `and` `or` `not`, `true` `false`. A number is not a Bool (`n 0 !=`) and a Bool is not a number (`flag bool_to_int` is 1 or 0). Both branches have the same net effect; with no `else`, the branch is net 0. There is no `if`, `?` or `end` for a branch.
+3. **Branches.** `flag if [ t ] else [ e ]`, where flag is a **Bool**: a comparison, `and` `or` `not`, `true` `false`. A number is not a Bool (`n 0 !=`) and a Bool is not a number (`flag bool_to_int` is 1 or 0). Both branches have the same net effect; with no `else`, the branch is net 0, and `flag not if [ b ]` runs b when flag is false. `if` is the only branch word (no `cond`, `when` or `unless`), and a branch ends with its `]` (no `then`, `?` or `end`).
 4. **A frame takes its values off the stack.** `-> [ x y ]` pops two values; a word that must leave them pushes them again by name.
 ```scrooge
 #pair_of ( -- a:Int b:Int ) 3 4 -> [ x y ] x 10 * y end

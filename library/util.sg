@@ -13,7 +13,7 @@ end
 #feq_step ( idx:Int acc:Block val:Scalar ctx:Scalar -- acc:Block )
   -> [ _ acc val ctx ]
   val ctx =
-  cond [ acc val cons ] else [ acc ]
+  if [ acc val cons ] else [ acc ]
 end
 #filter_eq ( block:Block target:Int -- filtered:Block )
   nil target block [fold| idx acc val ctx | idx acc val ctx feq_step ]
@@ -21,7 +21,7 @@ end
 end
 #idx_step ( idx:Int acc:Int val:Scalar ctx:Scalar -- acc:Int )
   acc -1 = val ctx = and
-  cond [ idx ] else [ acc ]
+  if [ idx ] else [ acc ]
 end
 #index_of ( block:Block target:Scalar -- idx:Int )
   -1 target block [fold| idx acc val ctx | idx acc val ctx idx_step ]
@@ -46,11 +46,11 @@ end
 #insert_sort_step ( idx:Int acc:Block val:Unknown ctx:Unknown -- acc:Block )
   -> [ _ acc val ctx ]
   acc 0 block_get
-  cond [
+  if [
     acc 1 block_get val cons acc 0 block_get swap pair
   ] else [
     ctx val <
-    cond [
+    if [
       acc 1 block_get ctx cons val cons 1 swap pair
     ] else [
       acc 1 block_get val cons 0 swap pair
@@ -60,7 +60,7 @@ end
 #insert_sorted ( val:Unknown blk:Block -- result:Block )
   [ 0 nil ] val blk [fold| idx acc elem x | idx acc elem :val x :ctx insert_sort_step ]
   -> [ res_pair ] res_pair 0 block_get 0 =
-  cond [ res_pair 1 block_get val cons ] else [ res_pair 1 block_get ]
+  if [ res_pair 1 block_get val cons ] else [ res_pair 1 block_get ]
   reverse
 end
 { block_sort was an insertion sort that rebuilt its result on every insert:
@@ -74,7 +74,7 @@ end
   ptr idx val hwrite acc
 end
 #bsort_collect_loop ( ptr:Ptr index:Int acc:Block -- sorted:Block )
-  index 0 = cond [ acc ] else [ ptr index 1 - acc ptr index 1 - hread cons bsort_collect_loop ]
+  index 0 = if [ acc ] else [ ptr index 1 - acc ptr index 1 - hread cons bsort_collect_loop ]
 end
 #block_sort ( blk:Block -- sorted:Block )
   hmark -> [ m ]
@@ -91,16 +91,16 @@ end
 { ---- prints msg to stderr and exits nonzero; a true flag costs one ---- }
 { ---- test. For looking at a value while debugging, see `trace`.   ---- }
 #assert ( ok:Bool msg:Block --  )
-  ok cond [ ] else [ msg abort ]
+  ok if [ ] else [ msg abort ]
 end
 { ---- Test helpers, for #test_ words run by `scroogec_fast --test`: each     ---- }
 { ---- returns its flag, so several combine with `and`, and prints the      ---- }
 { ---- message (and the values) when it fails.                              ---- }
 #ex_say_step ( s:Block --  ) 0 s [fold| i acc c _ | c print_char acc ] drop end
 #ex_scalar_step ( x:Unknown --  )
-  x type_of 0 = cond [ x print_int ] else [
-    x type_of 1 = cond [ x 6 print_float ] else [
-      x type_of 2 = cond [ "[..]" ex_say_step ] else [ "(a Ptr)" ex_say_step ]
+  x type_of 0 = if [ x print_int ] else [
+    x type_of 1 = if [ x 6 print_float ] else [
+      x type_of 2 = if [ "[..]" ex_say_step ] else [ "(a Ptr)" ex_say_step ]
     ]
   ]
 end
@@ -111,24 +111,24 @@ end
 end
 { v2.13: a Block inside a Block is printed with its elements, not as [..] }
 #ex_inner_step ( block:Block --  )
-  block ex_is_text cond [ 34 print_char block ex_say_step 34 print_char ] else [
+  block ex_is_text if [ 34 print_char block ex_say_step 34 print_char ] else [
     "[ " ex_say_step 0 block [fold| i acc e _ | e ex_scalar_step 32 print_char acc ] drop "]" ex_say_step
   ]
 end
 #ex_elem_step ( x:Unknown --  )
-  x type_of 2 = cond [ x ex_inner_step ] else [ x ex_scalar_step ]
+  x type_of 2 = if [ x ex_inner_step ] else [ x ex_scalar_step ]
 end
 #ex_block_step ( block:Block --  )
-  block ex_is_text cond [ 34 print_char block ex_say_step 34 print_char ] else [
+  block ex_is_text if [ 34 print_char block ex_say_step 34 print_char ] else [
     "[ " ex_say_step 0 block [fold| i acc e _ | e ex_elem_step 32 print_char acc ] drop "]" ex_say_step
   ]
 end
 #ex_num_step ( x:Unknown --  )
-  x type_of 2 = cond [ x ex_block_step ] else [ x ex_scalar_step ]
+  x type_of 2 = if [ x ex_block_step ] else [ x ex_scalar_step ]
 end
 #expect ( ok:Bool msg:Block -- ok:Bool )
   call_place -> [ place ]
-  ok cond [ ] else [ "  " ex_say_step place ex_place_step "expected: " ex_say_step msg ex_say_step 10 print_char ] ok
+  ok if [ ] else [ "  " ex_say_step place ex_place_step "expected: " ex_say_step msg ex_say_step 10 print_char ] ok
 end
 { ---- expect_stop: the first thing in a #test_ word whose code must stop ---- }
 { ---- the program; --test runs it alone and passes it when the program   ---- }
@@ -143,12 +143,12 @@ end
 { ---- ex_place_step: where a failed check is, "t.sg line 4 (in #test_up): " ---- }
 { ---- (the place call_place gives in --test and -O0 builds; v2.20)          ---- }
 #ex_place_step ( place:Block -- )
-  place block_len 0 > cond [ place ex_say_step ": " ex_say_step ] else [ ]
+  place block_len 0 > if [ place ex_say_step ": " ex_say_step ] else [ ]
 end
 #expect_eq ( got:Unknown want:Unknown msg:Block -- ok:Bool )
   call_place -> [ place ]
   got want = -> [ ok ]
-    ok cond [ ] else [
+    ok if [ ] else [
       "  " ex_say_step place ex_place_step msg ex_say_step ": got " ex_say_step got ex_num_step
       ", want " ex_say_step want ex_num_step 10 print_char
     ] ok
@@ -156,7 +156,7 @@ end
 #expect_near ( got:Scalar want:Scalar tol:Scalar msg:Block -- ok:Bool )
   call_place -> [ place ]
   got want - abs tol > not -> [ ok ]
-    ok cond [ ] else [
+    ok if [ ] else [
       "  " ex_say_step place ex_place_step msg ex_say_step ": got " ex_say_step got ex_num_step
       ", want " ex_say_step want ex_num_step " within " ex_say_step tol ex_num_step 10 print_char
     ] ok

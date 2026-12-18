@@ -30,7 +30,7 @@ end
 { count bytes (at most the buffer) into the buffer, or stop: the file is cut short }
 #_read ( wav:Wav count:Int -- )
   wav Wav_fh :fh wav Wav_buf :array 0 :start count :count bytes_read -> [ got ]
-  got count < when [ wav "the file ends too early" _fail ]
+  got count < if [ wav "the file ends too early" _fail ]
 end
 
 { the Int at offset off of the buffer }
@@ -39,12 +39,12 @@ end
 
 { skip count bytes, a buffer at a time }
 #_skip ( wav:Wav count:Int -- )
-  count 0 > when [ count 4096 min -> [ k ] wav k _read wav count k - _skip ]
+  count 0 > if [ count 4096 min -> [ k ] wav k _read wav count k - _skip ]
 end
 
 #_check_riff ( wav:Wav -- )
   wav 12 _read
-  wav 0 _u32 ID_RIFF = wav 8 _u32 ID_WAVE = and not when [ wav "not a RIFF WAVE file" _fail ]
+  wav 0 _u32 ID_RIFF = wav 8 _u32 ID_WAVE = and not if [ wav "not a RIFF WAVE file" _fail ]
 end
 
 { a chunk's body: size bytes and a pad byte when size is odd }
@@ -54,12 +54,12 @@ end
 #_find ( wav:Wav id:Int -- size:Int )
   wav 8 _read
   wav 4 _u32 -> [ size ]
-  wav 0 _u32 id = cond [ size ] else [ wav size _skip_body wav id _find ]
+  wav 0 _u32 id = if [ size ] else [ wav size _skip_body wav id _find ]
 end
 
-#_check_pcm ( wav:Wav -- ) wav 0 _u16 1 = not when [ wav "not PCM (format tag is not 1)" _fail ] end
-#_check_bits ( wav:Wav -- ) wav Wav_bits 16 = not when [ wav "only 16-bit samples are read" _fail ] end
-#_check_chans ( wav:Wav -- ) wav Wav_chans 0 = when [ wav "no channels" _fail ] end
+#_check_pcm ( wav:Wav -- ) wav 0 _u16 1 = not if [ wav "not PCM (format tag is not 1)" _fail ] end
+#_check_bits ( wav:Wav -- ) wav Wav_bits 16 = not if [ wav "only 16-bit samples are read" _fail ] end
+#_check_chans ( wav:Wav -- ) wav Wav_chans 0 = if [ wav "no channels" _fail ] end
 
 { the fields of the 16 bytes of a `fmt ` chunk in the buffer }
 #_fmt_fields ( wav:Wav -- )
@@ -72,14 +72,14 @@ end
 
 #_read_fmt ( wav:Wav -- )
   wav ID_FMT _find -> [ size ]
-  size 16 < when [ wav "the fmt chunk is too short" _fail ]
+  size 16 < if [ wav "the fmt chunk is too short" _fail ]
   wav 16 _read wav _fmt_fields
   wav size 16 - _skip_body
 end
 
 #_open ( path:Block -- fh:File )
   path f_open_read -> [ fh ok ]
-  ok not when [ path "cannot open the file" stop_at ]
+  ok not if [ path "cannot open the file" stop_at ]
   fh
 end
 
@@ -106,7 +106,7 @@ end
 { sample index (0-based) of the buffer, a signed 16-bit value }
 #wav_sample ( wav:Wav index:Int -- sample:Int )
   wav index 2 * _u16 -> [ u ]
-  u 32768 < cond [ u ] else [ u 65536 - ]
+  u 32768 < if [ u ] else [ u 65536 - ]
 end
 
 #wav_close ( wav:Wav -- ) wav Wav_fh fclose drop end

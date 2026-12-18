@@ -5,7 +5,7 @@ use "file"
 use "util"
 
 
-{ never returns, so a cond branch ending in it needs no matching value }
+{ never returns, so an if branch ending in it needs no matching value }
 #stop_at ( path:Block reason:Block -- )
   "wavstat: " path concat ": " concat reason concat f_fail
 end

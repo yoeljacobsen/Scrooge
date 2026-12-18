@@ -85,7 +85,7 @@ end
 #f_read_all_loop ( fh:File acc:Block size:Int -- str:Block )
   fh acc size fh size fread
   -> [ fh acc size chunk ] chunk block_len 0 =
-  cond [ acc ] else [ fh acc chunk f_cat_loop size f_next_chunk f_read_all_loop ]
+  if [ acc ] else [ fh acc chunk f_cat_loop size f_next_chunk f_read_all_loop ]
 end
 #f_read_all ( fh:File -- str:Block )
   fh nil f_chunk f_read_all_loop
@@ -99,9 +99,9 @@ end
   65536 bytes_new -> [ data ]
   0 0 0 4611686018427387904 [for| i used done |
     until [ done 0 != ]
-    used data bytes_len = when [ data used 2 * bytes_resize ]
+    used data bytes_len = if [ data used 2 * bytes_resize ]
     fh :fh data :array used :start data bytes_len used - :count bytes_read -> [ got ]
-    got 0 = cond [ used 1 ] else [ used got + 0 ]
+    got 0 = if [ used 1 ] else [ used got + 0 ]
   ] drop -> [ count ]
   data count bytes_resize
   data count
@@ -109,7 +109,7 @@ end
 { the file at path as Bytes; ok is false (an empty array) when it cannot be opened }
 #f_read_bytes ( path:Block -- data:Bytes count:Int ok:Bool )
   path f_open_read -> [ fh ok ]
-  ok cond [ fh f_read_all_bytes fh fclose ] else [ 0 bytes_new 0 false ]
+  ok if [ fh f_read_all_bytes fh fclose ] else [ 0 bytes_new 0 false ]
 end
 { ---- Stop with a message (v2.26: 66 of 162 programs wrote their own     ---- }
 { ---- `die`): the message and a newline to stderr, then exit status 1.   ---- }
@@ -131,17 +131,17 @@ end
 #f_read_file ( path:Block -- str:Block ok:Bool )
   path f_open_read
   -> [ fh ok ] ok not
-  cond [ nil false ] else [ fh f_read_all fh fclose ]
+  if [ nil false ] else [ fh f_read_all fh fclose ]
 end
 #f_write_file ( path:Block str:Block -- ok:Bool )
   str path f_open_write
   -> [ str fh ok ] ok not
-  cond [ false ] else [ fh str fwrite str block_len = fh fclose and ]
+  if [ false ] else [ fh str fwrite str block_len = fh fclose and ]
 end
 #f_append_file ( path:Block str:Block -- ok:Bool )
   str path f_open_append
   -> [ str fh ok ] ok not
-  cond [ false ] else [ fh str fwrite str block_len = fh fclose and ]
+  if [ false ] else [ fh str fwrite str block_len = fh fclose and ]
 end
 
 { ---- Home-directory expansion (GAPS_TASK_PLAN.md G4) ---- }
@@ -151,19 +151,19 @@ end
   unchanged. Self-contained like every lexicon, so it joins with its own
   loop rather than util's concat. }
 #feh_cat_loop ( left:Block right:Block index:Int -- ab:Block )
-  index 0 = cond [ right ] else [ left right left index 1 - block_get cons index 1 - feh_cat_loop ]
+  index 0 = if [ right ] else [ left right left index 1 - block_get cons index 1 - feh_cat_loop ]
 end
 #feh_join_check ( path:Block -- path:Block )
   "HOME" getenv -> [ home ok ]
-    ok cond [ home path 1 path block_len 1 - block_slice home block_len feh_cat_loop ] else [ path ]
+    ok if [ home path 1 path block_len 1 - block_slice home block_len feh_cat_loop ] else [ path ]
 end
 #feh_tilde_check ( path:Block -- path:Block )
-  path block_len 1 = cond [ path feh_join_check ] else [
-    path 1 block_get 47 = cond [ path feh_join_check ] else [ path ]
+  path block_len 1 = if [ path feh_join_check ] else [
+    path 1 block_get 47 = if [ path feh_join_check ] else [ path ]
   ]
 end
 #f_expand_home ( path:Block -- path:Block )
-  path block_len 0 = cond [ path ] else [
-    path 0 block_get 126 = cond [ path feh_tilde_check ] else [ path ]
+  path block_len 0 = if [ path ] else [
+    path 0 block_get 126 = if [ path feh_tilde_check ] else [ path ]
   ]
 end

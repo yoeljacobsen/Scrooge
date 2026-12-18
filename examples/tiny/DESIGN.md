@@ -41,8 +41,8 @@ Each module has `#test_` words that start from source text (`parse_text`, `run_t
 ## The shapes to copy
 
 - **A tree with kinds.** `Kind` is an `#enum`; one `#record Node` holds every kind, and each field means one thing for every kind that uses it (the list is at the top of `ast.sg`). No field is read by a kind that does not set it, and an `if` with no `else` gets an empty block, so the evaluator never tests for a missing node.
-- **Dispatch on an enum.** `eval`, `exec_kind`, `parse_statement` and `parse_atom` are one cond ladder on the kind each, one word per case. No code compares a kind or an operator with a number.
-- **Errors with a position.** Every rule returns `( node ok )` or `( value ok )`; the first error sets the `Fault` at its token or node and each caller returns at once (`ok 0 = cond [ node 0 ] else [ ... ]`, or `node ok and_then [ ... ]`). The fault keeps the first error only.
+- **Dispatch on an enum.** `eval`, `exec_kind`, `parse_statement` and `parse_atom` are one if ladder on the kind each, one word per case. No code compares a kind or an operator with a number.
+- **Errors with a position.** Every rule returns `( node ok )` or `( value ok )`; the first error sets the `Fault` at its token or node and each caller returns at once (`ok 0 = if [ node 0 ] else [ ... ]`, or `node ok and_then [ ... ]`). The fault keeps the first error only.
 - **Loops that stop early.** A counted loop with `until [ ]`: `1 items vec_len [times| i ok | until [ ok 0 = ] ... ]`. A `while` is a loop over `Flow` (`again`, `finished`, `failed`), bounded by the step limit.
 - **A region per unit of work.** `run_file_text` runs the whole program inside `region [ ]`: tokens, nodes, the Dict and the output buffer are freed at its end, and only the two Blocks (output, error) leave it.
 - **Tests from source text.** `parse_text` gives the tree as text (`{(print (+ 1 (* 2 3)))}`), `run_text` the output and the error, so a test reads like the language.

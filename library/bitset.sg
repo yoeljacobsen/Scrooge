@@ -30,5 +30,5 @@ end
   bitcount
 end
 #bs_first ( set:Int -- index:Int found:Bool )
-  set 0 = cond [ 0 false ] else [ set bitctz true ]
+  set 0 = if [ 0 false ] else [ set bitctz true ]
 end

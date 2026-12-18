@@ -37,7 +37,7 @@ end
 #current ( parser:Parser -- token:Token ) parser Parser_tokens parser Parser_pos vec_get end
 
 #next_token ( parser:Parser -- )
-  parser Parser_pos 1 + parser Parser_tokens vec_len < when [ parser 1 Parser_pos_add ]
+  parser Parser_pos 1 + parser Parser_tokens vec_len < if [ parser 1 Parser_pos_add ]
 end
 
 #at_kind ( parser:Parser kind:Tok -- flag:Bool ) parser current Token_kind kind = end
@@ -52,8 +52,8 @@ end
 { the token as an error message names it }
 #token_description ( token:Token -- text:Block )
   token Token_kind -> [ kind ]
-  kind Tok_eof = cond [ "the end of the text" ] else [
-  kind Tok_number = cond [ "the number " token Token_value int_to_str concat ] else [
+  kind Tok_eof = if [ "the end of the text" ] else [
+  kind Tok_number = if [ "the number " token Token_value int_to_str concat ] else [
   "`" token Token_text concat "`" concat ] ]
 end
 
@@ -70,7 +70,7 @@ end
 
 { passes the symbol, or fails: `;` was expected, found ... }
 #skip_symbol ( parser:Parser symbol:Block -- ok:Bool )
-  parser symbol at_symbol cond [ parser next_token true ] else [
+  parser symbol at_symbol if [ parser next_token true ] else [
     parser "`" symbol concat "`" concat fail_expected -> [ _ ok ] ok ]
 end
 
@@ -106,17 +106,17 @@ end
 
 #parse_atom ( parser:Parser -- node:Node ok:Bool )
   parser current Token_kind -> [ kind ]
-  kind Tok_number = cond [ parser number_node ] else [
-  kind Tok_word = cond [ parser variable_node ] else [
-  parser "(" at_symbol cond [ parser parse_group ] else [
-  parser "-" at_symbol cond [ parser parse_negate ] else [
+  kind Tok_number = if [ parser number_node ] else [
+  kind Tok_word = if [ parser variable_node ] else [
+  parser "(" at_symbol if [ parser parse_group ] else [
+  parser "-" at_symbol if [ parser parse_negate ] else [
   parser "an expression" fail_expected ] ] ] ]
 end
 
 { the operator at the cursor, and found false when there is none }
 #current_op ( parser:Parser -- op:Op found:Bool )
   parser current -> [ token ]
-  token Token_kind Tok_symbol = cond [ token Token_text op_of ] else [ Op_add false ]
+  token Token_kind Tok_symbol = if [ token Token_text op_of ] else [ Op_add false ]
 end
 
 { One level of binary operators: operands joined by the operators is_level
@@ -124,17 +124,17 @@ end
   parameters, so the three levels share this code. }
 #parse_level ( parser:Parser operand:Word(Parser--Node,Bool) is_level:Word(Op--Bool) -- node:Node ok:Bool )
   parser operand -> [ first ok ]
-  ok cond [ parser first 'operand 'is_level parse_chain ] else [ first false ]
+  ok if [ parser first 'operand 'is_level parse_chain ] else [ first false ]
 end
 
 #parse_chain ( parser:Parser left:Node operand:Word(Parser--Node,Bool) is_level:Word(Op--Bool) -- node:Node ok:Bool )
   parser current_op -> [ op found ]
-  found and_then [ op is_level ] not cond [ left true ] else [
+  found and_then [ op is_level ] not if [ left true ] else [
     Kind_binary parser current node_at -> [ node ]
     parser next_token
     parser operand -> [ right ok ]
     node op Node_op_set node left Node_left_set node right Node_right_set
-    ok cond [ parser node 'operand 'is_level parse_chain ] else [ node false ] ]
+    ok if [ parser node 'operand 'is_level parse_chain ] else [ node false ] ]
 end
 
 #parse_product ( parser:Parser -- node:Node ok:Bool ) parser 'parse_atom 'is_product_op parse_level end
@@ -155,7 +155,7 @@ end
   Kind_assign parser current node_at -> [ node ]
   node parser current Token_text Node_name_set
   parser next_token
-  parser "=" skip_symbol not cond [ node false ] else [
+  parser "=" skip_symbol not if [ node false ] else [
     parser parse_expr -> [ value ok ]
     node value Node_expr_set
     node ok and_then [ parser ";" skip_symbol ] ]
@@ -164,9 +164,9 @@ end
 { after an if's block: `else` and a block or another if, or nothing (an
   empty block) }
 #parse_else ( parser:Parser -- other:Node ok:Bool )
-  parser Tok_kw_else at_kind not cond [ Kind_block parser current node_at true ] else [
+  parser Tok_kw_else at_kind not if [ Kind_block parser current node_at true ] else [
     parser next_token
-    parser Tok_kw_if at_kind cond [ parser parse_if ] else [ parser parse_block ] ]
+    parser Tok_kw_if at_kind if [ parser parse_if ] else [ parser parse_block ] ]
 end
 
 #parse_if ( parser:Parser -- node:Node ok:Bool )
@@ -174,10 +174,10 @@ end
   parser next_token
   parser parse_expr -> [ test test_ok ]
   node test Node_test_set
-  test_ok not cond [ node false ] else [
+  test_ok not if [ node false ] else [
     parser parse_block -> [ body body_ok ]
     node body Node_body_set
-    body_ok not cond [ node false ] else [
+    body_ok not if [ node false ] else [
       parser parse_else -> [ other other_ok ]
       node other Node_other_set
       node other_ok ] ]
@@ -188,7 +188,7 @@ end
   parser next_token
   parser parse_expr -> [ test test_ok ]
   node test Node_test_set
-  test_ok not cond [ node false ] else [
+  test_ok not if [ node false ] else [
     parser parse_block -> [ body body_ok ]
     node body Node_body_set
     node body_ok ]
@@ -196,11 +196,11 @@ end
 
 #parse_statement ( parser:Parser -- node:Node ok:Bool )
   parser current Token_kind -> [ kind ]
-  kind Tok_kw_print = cond [ parser parse_print ] else [
-  kind Tok_kw_if = cond [ parser parse_if ] else [
-  kind Tok_kw_while = cond [ parser parse_while ] else [
-  kind Tok_word = cond [ parser parse_assign ] else [
-  parser "{" at_symbol cond [ parser parse_block ] else [
+  kind Tok_kw_print = if [ parser parse_print ] else [
+  kind Tok_kw_if = if [ parser parse_if ] else [
+  kind Tok_kw_while = if [ parser parse_while ] else [
+  kind Tok_word = if [ parser parse_assign ] else [
+  parser "{" at_symbol if [ parser parse_block ] else [
   parser "a statement" fail_expected ] ] ] ] ]
 end
 
@@ -216,7 +216,7 @@ end
 
 #parse_block ( parser:Parser -- node:Node ok:Bool )
   Kind_block parser current node_at -> [ node ]
-  parser "{" skip_symbol not cond [ node false ] else [
+  parser "{" skip_symbol not if [ node false ] else [
     parser node parse_items -> [ ok ]
     node ok and_then [ parser "}" skip_symbol ] ]
 end
@@ -226,7 +226,7 @@ end
   tokens fault parser_on -> [ parser ]
   Kind_block parser current node_at -> [ program ]
   parser program parse_items -> [ ok ]
-  program ok and_then [ parser Tok_eof at_kind cond [ true ] else [ parser "a statement" fail_expected -> [ _ failed ] failed ] ]
+  program ok and_then [ parser Tok_eof at_kind if [ true ] else [ parser "a statement" fail_expected -> [ _ failed ] failed ] ]
 end
 
 { ---- tests: source text in, the tree as text out ---- }
@@ -235,9 +235,9 @@ end
 #parse_text ( text:Block -- tree:Block )
   Fault_new -> [ fault ]
   text fault lex -> [ tokens lexed ]
-  lexed not cond [ fault fault_text ] else [
+  lexed not if [ fault fault_text ] else [
     tokens fault parse_program -> [ program parsed ]
-    parsed cond [ program node_text ] else [ fault fault_text ] ]
+    parsed if [ program node_text ] else [ fault fault_text ] ]
 end
 
 #test_precedence ( -- ok:Bool )

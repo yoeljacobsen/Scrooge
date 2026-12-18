@@ -37,30 +37,30 @@ end
 { ---- expressions: ( value ok ) ---- }
 
 #arithmetic ( op:Op left:Int right:Int -- value:Int )
-  op Op_add = cond [ left right + ] else [
-  op Op_sub = cond [ left right - ] else [
-  op Op_mul = cond [ left right * ] else [
-  op Op_div = cond [ left right / ] else [ left right mod ] ] ] ]
+  op Op_add = if [ left right + ] else [
+  op Op_sub = if [ left right - ] else [
+  op Op_mul = if [ left right * ] else [
+  op Op_div = if [ left right / ] else [ left right mod ] ] ] ]
 end
 
 #compare ( op:Op left:Int right:Int -- flag:Bool )
-  op Op_eq = cond [ left right = ] else [
-  op Op_ne = cond [ left right != ] else [
-  op Op_lt = cond [ left right < ] else [
-  op Op_le = cond [ left right <= ] else [
-  op Op_gt = cond [ left right > ] else [ left right >= ] ] ] ] ]
+  op Op_eq = if [ left right = ] else [
+  op Op_ne = if [ left right != ] else [
+  op Op_lt = if [ left right < ] else [
+  op Op_le = if [ left right <= ] else [
+  op Op_gt = if [ left right > ] else [ left right >= ] ] ] ] ]
 end
 
 #apply_op ( machine:Machine node:Node left:Int right:Int -- value:Int ok:Bool )
   node Node_op -> [ op ]
-  op is_comparison_op cond [ op left right compare bool_to_int true ] else [
-  op Op_div = op Op_rem = or right 0 = and cond [ machine node "division by zero" fail_at ] else [
+  op is_comparison_op if [ op left right compare bool_to_int true ] else [
+  op Op_div = op Op_rem = or right 0 = and if [ machine node "division by zero" fail_at ] else [
   op left right arithmetic true ] ]
 end
 
 #eval_variable ( machine:Machine node:Node -- value:Int ok:Bool )
   machine Machine_variables node Node_name dict_find -> [ value found ]
-  found cond [ value true ] else [ machine node "`" node Node_name concat "` has no value" concat fail_at ]
+  found if [ value true ] else [ machine node "`" node Node_name concat "` has no value" concat fail_at ]
 end
 
 #eval_negate ( machine:Machine node:Node -- value:Int ok:Bool )
@@ -70,29 +70,29 @@ end
 
 #eval_binary ( machine:Machine node:Node -- value:Int ok:Bool )
   machine node Node_left eval -> [ left left_ok ]
-  left_ok not cond [ 0 false ] else [
+  left_ok not if [ 0 false ] else [
     machine node Node_right eval -> [ right right_ok ]
-    right_ok not cond [ 0 false ] else [ machine node left right apply_op ] ]
+    right_ok not if [ 0 false ] else [ machine node left right apply_op ] ]
 end
 
 #eval ( machine:Machine node:Node -- value:Int ok:Bool )
   node Node_kind -> [ kind ]
-  kind Kind_number = cond [ node Node_value true ] else [
-  kind Kind_variable = cond [ machine node eval_variable ] else [
-  kind Kind_negate = cond [ machine node eval_negate ] else [ machine node eval_binary ] ] ]
+  kind Kind_number = if [ node Node_value true ] else [
+  kind Kind_variable = if [ machine node eval_variable ] else [
+  kind Kind_negate = if [ machine node eval_negate ] else [ machine node eval_binary ] ] ]
 end
 
 { ---- statements: ok ---- }
 
 #exec_assign ( machine:Machine node:Node -- ok:Bool )
   machine node Node_expr eval -> [ value ok ]
-  ok when [ machine Machine_variables node Node_name value dict_set ]
+  ok if [ machine Machine_variables node Node_name value dict_set ]
   ok
 end
 
 #exec_print ( machine:Machine node:Node -- ok:Bool )
   machine node Node_expr eval -> [ value ok ]
-  ok when [
+  ok if [
     machine Machine_output -> [ output ]
     output value strbuf_add_int
     output '\n' strbuf_add_char ]
@@ -101,8 +101,8 @@ end
 
 #exec_if ( machine:Machine node:Node -- ok:Bool )
   machine node Node_test eval -> [ value ok ]
-  ok not cond [ false ] else [
-  value 0 != cond [ machine node Node_body exec ] else [ machine node Node_other exec ] ]
+  ok not if [ false ] else [
+  value 0 != if [ machine node Node_body exec ] else [ machine node Node_other exec ] ]
 end
 
 { what one trip of a while leaves: go on, stop because the test was 0, or
@@ -111,9 +111,9 @@ end
 
 #while_trip ( machine:Machine node:Node -- flow:Flow )
   machine node Node_test eval -> [ value ok ]
-  ok not cond [ Flow_failed ] else [
-  value 0 = cond [ Flow_finished ] else [
-  machine node Node_body exec cond [ Flow_again ] else [ Flow_failed ] ] ]
+  ok not if [ Flow_failed ] else [
+  value 0 = if [ Flow_finished ] else [
+  machine node Node_body exec if [ Flow_again ] else [ Flow_failed ] ] ]
 end
 
 { the step limit ends a loop that never ends, so the loop's own bound is
@@ -130,16 +130,16 @@ end
 
 #exec_kind ( machine:Machine node:Node -- ok:Bool )
   node Node_kind -> [ kind ]
-  kind Kind_assign = cond [ machine node exec_assign ] else [
-  kind Kind_print_stmt = cond [ machine node exec_print ] else [
-  kind Kind_if_stmt = cond [ machine node exec_if ] else [
-  kind Kind_while_stmt = cond [ machine node exec_while ] else [ machine node exec_block ] ] ] ]
+  kind Kind_assign = if [ machine node exec_assign ] else [
+  kind Kind_print_stmt = if [ machine node exec_print ] else [
+  kind Kind_if_stmt = if [ machine node exec_if ] else [
+  kind Kind_while_stmt = if [ machine node exec_while ] else [ machine node exec_block ] ] ] ]
 end
 
 { every statement counts one step, a block included }
 #exec ( machine:Machine node:Node -- ok:Bool )
   machine 1 Machine_steps_add
-  machine Machine_steps step_limit > cond [
+  machine Machine_steps step_limit > if [
     machine node "the program ran more than " step_limit int_to_str concat " steps" concat fail_at -> [ _ ok ] ok
   ] else [ machine node exec_kind ]
 end
@@ -150,9 +150,9 @@ end
   the fault set when the text did not lex, parse or run }
 #run_source ( source:Block fault:Fault -- output:Block ok:Bool )
   source fault lex -> [ tokens lexed ]
-  lexed not cond [ "" false ] else [
+  lexed not if [ "" false ] else [
     tokens fault parse_program -> [ program parsed ]
-    parsed not cond [ "" false ] else [
+    parsed not if [ "" false ] else [
       Machine_new -> [ machine ]
       machine fault Machine_fault_set
       machine program exec -> [ ran ]
@@ -165,7 +165,7 @@ end
 #run_text ( source:Block -- result:Block )
   Fault_new -> [ fault ]
   source fault run_source -> [ output ok ]
-  ok cond [ output ] else [ output "error " concat fault fault_text concat ]
+  ok if [ output ] else [ output "error " concat fault fault_text concat ]
 end
 
 #test_arithmetic ( -- ok:Bool )

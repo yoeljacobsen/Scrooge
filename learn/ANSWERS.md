@@ -6,7 +6,7 @@
 
 **03_loops**: `10`, `64`. The loop's carried value is named after the index (`[times| i total |`) and the body leaves the next value: 0+1+2+3+4. `until [ c ]` is tested before each trip: 1, 2, 4, ..., 64 is the first over 50. Spec section 3.
 
-**04_cond**: `small`, `medium`, `large`, `2`. A cond ladder is `else [ next cond [ ... ] else [ ... ] ]`; `vt vf flag select` gives vf when the flag is 0. Spec section 3.
+**04_if**: `small`, `medium`, `large`, `2`. An if ladder is `else [ next if [ ... ] else [ ... ] ]`; `vt vf flag select` gives vf when the flag is false. Spec section 3.
 
 **05_numbers**: `-3`, `3`, `2.25`, `-3`. Int `/` rounds down (-9 / 4 is -2.25, down to -3) and `mod` is the matching remainder (-9 - (-3 x 4) = 3); a Float division needs two Floats; `floor` rounds down. Spec sections 1 and 7.
 

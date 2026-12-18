@@ -33,7 +33,7 @@ end
 
 { room for at least n values }
 #vec_reserve ( vec:Vec count:Int -- )
-  vec vec_cap count < when [
+  vec vec_cap count < if [
     vec vec_cap 2 * count max -> [ c ]
     vec vec_data c hresize
     vec Vec_raw 1 c hwrite
@@ -47,22 +47,22 @@ end
 end
 
 #vec_get ( vec:Vec index:Int -- value:Unknown )
-  index 0 < index vec vec_len < not or when [ "vec_get: the index is outside 0 .. vec_len - 1" abort ]
+  index 0 < index vec vec_len < not or if [ "vec_get: the index is outside 0 .. vec_len - 1" abort ]
   vec vec_data index hread
 end
 
 #vec_set ( vec:Vec index:Int value:Unknown -- )
-  index 0 < index vec vec_len < not or when [ "vec_set: the index is outside 0 .. vec_len - 1" abort ]
+  index 0 < index vec vec_len < not or if [ "vec_set: the index is outside 0 .. vec_len - 1" abort ]
   vec vec_data index value hwrite
 end
 
 #vec_last ( vec:Vec -- value:Unknown )
-  vec vec_len 0 = when [ "vec_last: the Vec is empty" abort ]
+  vec vec_len 0 = if [ "vec_last: the Vec is empty" abort ]
   vec vec_data vec vec_len 1 - hread
 end
 
 #vec_pop ( vec:Vec -- value:Unknown )
-  vec vec_len 0 = when [ "vec_pop: the Vec is empty" abort ]
+  vec vec_len 0 = if [ "vec_pop: the Vec is empty" abort ]
   vec vec_len 1 - -> [ n ]
   vec Vec_raw 0 n hwrite
   vec vec_data n hread
@@ -95,14 +95,14 @@ end
 { and the right run is used up or its head is not less than the left's, so }
 { equal values keep their order }
 #_sort_left ( ptr:Ptr start:Int mid:Int hi:Int lpos:Int rpos:Int less:Word(Unknown,Unknown--Bool) -- flag:Bool )
-  lpos mid < and_then [ rpos hi < not or_else [ ptr start rpos + hread ptr start lpos + hread less -> [ f ] f bool_to_int -> [ k ] k 0 = k 1 = or not when [ "sort_by: the order word must leave true when a comes before b and false otherwise; it left another value (a -1/0/1 comparison? `a b sort_cmp 0 <` makes it a Bool)" abort ] f not ] ]
+  lpos mid < and_then [ rpos hi < not or_else [ ptr start rpos + hread ptr start lpos + hread less -> [ f ] f bool_to_int -> [ k ] k 0 = k 1 = or not if [ "sort_by: the order word must leave true when a comes before b and false otherwise; it left another value (a -1/0/1 comparison? `a b sort_cmp 0 <` makes it a Bool)" abort ] f not ] ]
 end
 
 { merges ptr[start+lo .. start+mid) and ptr[start+mid .. start+hi) into tmp[lo .. hi) }
 #_sort_merge ( ptr:Ptr start:Int tmp:Ptr lo:Int mid:Int hi:Int less:Word(Unknown,Unknown--Bool) -- )
   lo mid hi lo - [times| k i j |
     ptr start mid hi i :lpos j :rpos 'less _sort_left
-    cond [ tmp lo k + ptr start i + hread hwrite i 1 + j ]
+    if [ tmp lo k + ptr start i + hread hwrite i 1 + j ]
     else [ tmp lo k + ptr start j + hread hwrite i j 1 + ]
   ]
   drop drop
@@ -120,7 +120,7 @@ end
 #sort_by ( ptr:Ptr start:Int count:Int less:Word(Unknown,Unknown--Bool) -- )
   hmark -> [ mk ]
   count 1 max hnew -> [ t ]
-  1 64 [times| k w | w count < cond [ ptr start count t :tmp w :width 'less _sort_pass w 2 * ] else [ w ] ]
+  1 64 [times| k w | w count < if [ ptr start count t :tmp w :width 'less _sort_pass w 2 * ] else [ w ] ]
   drop
   mk hrelease
 end
@@ -136,12 +136,12 @@ end
 { ---- vec_sort_by_ctx`, with `#row_before ( terms:Block left:Block       ---- }
 { ---- right:Block -- f:Bool )`. Stable; the same merge sort as sort_by.    ---- }
 #_sortc_left ( ptr:Ptr start:Int mid:Int hi:Int lpos:Int rpos:Int ctx:c less:Word(c,Unknown,Unknown--Bool) -- flag:Bool )
-  lpos mid < and_then [ rpos hi < not or_else [ ctx ptr start rpos + hread ptr start lpos + hread less -> [ f ] f bool_to_int -> [ k ] k 0 = k 1 = or not when [ "sort_by: the order word must leave true when a comes before b and false otherwise; it left another value (a -1/0/1 comparison? `a b sort_cmp 0 <` makes it a Bool)" abort ] f not ] ]
+  lpos mid < and_then [ rpos hi < not or_else [ ctx ptr start rpos + hread ptr start lpos + hread less -> [ f ] f bool_to_int -> [ k ] k 0 = k 1 = or not if [ "sort_by: the order word must leave true when a comes before b and false otherwise; it left another value (a -1/0/1 comparison? `a b sort_cmp 0 <` makes it a Bool)" abort ] f not ] ]
 end
 #_sortc_merge ( ptr:Ptr start:Int tmp:Ptr lo:Int mid:Int hi:Int ctx:c less:Word(c,Unknown,Unknown--Bool) -- )
   lo mid hi lo - [times| k i j |
     ptr start mid hi i :lpos j :rpos ctx 'less _sortc_left
-    cond [ tmp lo k + ptr start i + hread hwrite i 1 + j ]
+    if [ tmp lo k + ptr start i + hread hwrite i 1 + j ]
     else [ tmp lo k + ptr start j + hread hwrite i j 1 + ]
   ]
   drop drop
@@ -156,7 +156,7 @@ end
 #sort_by_ctx ( ptr:Ptr start:Int count:Int ctx:c less:Word(c,Unknown,Unknown--Bool) -- )
   hmark -> [ mk ]
   count 1 max hnew -> [ t ]
-  1 64 [times| k w | w count < cond [ ptr start count t :tmp w :width ctx 'less _sortc_pass w 2 * ] else [ w ] ]
+  1 64 [times| k w | w count < if [ ptr start count t :tmp w :width ctx 'less _sortc_pass w 2 * ] else [ w ] ]
   drop
   mk hrelease
 end

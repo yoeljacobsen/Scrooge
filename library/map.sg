@@ -27,7 +27,7 @@ end
   key table IntMap_raw 0 hread map_hash
   -> [ data_ptr key bucket_idx ]
     data_ptr bucket_idx hread key =
-    cond [
+    if [
       data_ptr bucket_idx 1 + hread
       true
     ] else [
@@ -42,7 +42,7 @@ end
   key table IntMap_raw 0 hread map_hash
   -> [ data_ptr key bucket_idx ]
     data_ptr bucket_idx hread key =
-    cond [
+    if [
       data_ptr bucket_idx 1 + hread
     ] else [
       [ 75 101 121 32 110 111 116 32 102 111 117 110 100 ] abort
@@ -68,7 +68,7 @@ end
     data_ptr bucket_idx hread
   -> [ val data_ptr key bucket_idx existing_key ]
     existing_key key = existing_key 0 = or
-  cond [
+  if [
     data_ptr bucket_idx key hwrite
     data_ptr bucket_idx 1 + val hwrite
     true

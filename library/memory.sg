@@ -3,7 +3,7 @@
 end
 #hclear_loop ( ptr:Ptr idx:Int stop_idx:Int --  )
   idx stop_idx <
-  cond [ ptr idx stop_idx hclear_step hclear_loop ] else [ ]
+  if [ ptr idx stop_idx hclear_step hclear_loop ] else [ ]
 end
 #hclear ( ptr:Ptr start:Int size:Int --  )
   ptr start start size + hclear_loop
@@ -13,7 +13,7 @@ end
 end
 #hfill_loop ( val:Scalar ptr:Ptr idx:Int stop_idx:Int --  )
   idx stop_idx <
-  cond [ val ptr idx stop_idx hfill_step hfill_loop ] else [ ]
+  if [ val ptr idx stop_idx hfill_step hfill_loop ] else [ ]
 end
 #hloop_fill ( ptr:Ptr start:Int count:Int val:Int --  )
   val ptr start :idx start count + :stop_idx hfill_loop
@@ -23,7 +23,7 @@ end
 end
 #hadd_loop ( val:Scalar ptr:Ptr idx:Int stop_idx:Int --  )
   idx stop_idx <
-  cond [ val ptr idx stop_idx hadd_step hadd_loop ] else [ ]
+  if [ val ptr idx stop_idx hadd_step hadd_loop ] else [ ]
 end
 #hloop_add ( ptr:Ptr start:Int count:Int val:Int --  )
   val ptr start :idx start count + :stop_idx hadd_loop
@@ -33,9 +33,9 @@ end
 { ---- 65,536 cells with `Fatal: Max frames exceeded`.                   ---- }
 #h_find_val_loop ( ptr:Ptr size:Int val:Scalar current_idx:Int -- index:Int )
   current_idx size =
-  cond [ -1 ] else [
+  if [ -1 ] else [
     ptr current_idx hread val =
-    cond [ current_idx ] else [ ptr size val current_idx 1 + :current_idx h_find_val_loop ]
+    if [ current_idx ] else [ ptr size val current_idx 1 + :current_idx h_find_val_loop ]
   ]
 end
 #h_find_val ( ptr:Ptr size:Int val:Scalar -- index:Int )

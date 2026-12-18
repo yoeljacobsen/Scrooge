@@ -25,12 +25,12 @@ use "util"
   path is the empty string, which f_read_file will then fail to open. }
 #is_flag ( arg:Block -- flag:Bool )
   arg block_len 0 >
-  cond [ arg 0 block_get '-' = ] else [ false ]
+  if [ arg 0 block_get '-' = ] else [ false ]
 end
 
 #keep_step ( idx:Int acc:Block val:Block ctx:Int -- acc2:Block )
   -> [ _ acc val _ ]   { the position and the context are not needed }
-  val is_flag cond [ acc ] else [ acc val cons ]
+  val is_flag if [ acc ] else [ acc val cons ]
 end
 #operands ( args:Block -- files:Block )
   nil args [fold| idx acc val _ | idx acc val 0 :ctx keep_step ] reverse
@@ -41,9 +41,9 @@ end
 #emit_file ( path:Block counting:Bool -- ok:Bool )
   path counting path f_read_file
   -> [ path counting text ok ] ok
-  cond [
+  if [
     counting
-    cond [ path str_print 58 print_char 32 print_char text block_len print_line true ]
+    if [ path str_print 58 print_char 32 print_char text block_len print_line true ]
     else [ f_stdout text fwrite text block_len = ]
   ] else [
     text drop
@@ -63,14 +63,14 @@ end
   "-c" arg_find -> [ cpos cfound ]
     cpos drop
     arg_tail operands -> [ files ] files block_len 0 =
-    cond [
+    if [
       { no operands: behave as a filter on standard input }
       cfound
-      cond [ f_stdin f_read_all block_len print_line ]
+      if [ f_stdin f_read_all block_len print_line ]
       else [ f_stdout f_stdin f_read_all fwrite drop ]
     ] else [
       true cfound files [fold| idx acc val counting | idx acc val counting emit_step ]
-      cond [ ] else [ "args_demo: some files could not be read" abort ]
+      if [ ] else [ "args_demo: some files could not be read" abort ]
     ]
 end
 main

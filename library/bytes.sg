@@ -21,13 +21,13 @@
 #bytes_find ( data:Bytes start:Int stop:Int ch:Int -- at:Int )
   stop start stop [for| i found |
     until [ found stop != ]
-    data i bytes_get ch = cond [ i ] else [ found ]
+    data i bytes_get ch = if [ i ] else [ found ]
   ]
 end
 { how many of the bytes in [start, stop) are ch }
 #bytes_count ( data:Bytes start:Int stop:Int ch:Int -- total:Int )
   0 start stop [for| i seen |
-    data i bytes_get ch = cond [ seen 1 + ] else [ seen ]
+    data i bytes_get ch = if [ seen 1 + ] else [ seen ]
   ]
 end
 { the index of the newline (10) ending the line that starts at start, or stop;
@@ -43,7 +43,7 @@ end
 #bytes_skip_space ( data:Bytes start:Int stop:Int -- at:Int )
   start start stop [for| i pos |
     until [ pos i != ]
-    data i bytes_get _bs_blank cond [ i 1 + ] else [ pos ]
+    data i bytes_get _bs_blank if [ i 1 + ] else [ pos ]
   ]
 end
 
@@ -57,15 +57,15 @@ end
   0 start start stop [for| i acc pos |
     until [ pos i != ]
     data i bytes_get -> [ c ]
-    c 48 >= c 57 <= and cond [ acc 10 * c 48 - + i 1 + ] else [ acc pos ]
+    c 48 >= c 57 <= and if [ acc 10 * c 48 - + i 1 + ] else [ acc pos ]
   ]
 end
 #bytes_scan_int ( data:Bytes start:Int stop:Int -- value:Int next:Int ok:Bool )
   start stop < and_then [ data start bytes_get 45 = ] -> [ neg ]
-  neg cond [ start 1 + ] else [ start ] -> [ from ]
+  neg if [ start 1 + ] else [ start ] -> [ from ]
   data from :start stop _bs_digits -> [ magnitude after ]
   after from > -> [ ok ]
-  ok cond [ neg cond [ 0 magnitude - ] else [ magnitude ] after true ] else [ 0 start false ]
+  ok if [ neg if [ 0 magnitude - ] else [ magnitude ] after true ] else [ 0 start false ]
 end
 { the count bytes from start as a signed decimal integer, as str_to_int reads
   a string: ok=0 when the range is empty, a bare '-', or holds anything else }
@@ -82,7 +82,7 @@ end
     until [ diff 0 != ]
     left lstart k + bytes_get -> [ x ]
     right rstart k + bytes_get -> [ y ]
-    x y < cond [ -1 ] else [ x y > cond [ 1 ] else [ 0 ] ]
+    x y < if [ -1 ] else [ x y > if [ 1 ] else [ 0 ] ]
   ]
 end
 { -1, 0 or 1 as the bytes of left[lstart, lstart+lcount) sort before, equal or
@@ -90,11 +90,11 @@ end
   that is a prefix of the other first (as sort_cmp and str_cmp_nocase answer) }
 #bytes_cmp ( left:Bytes lstart:Int lcount:Int right:Bytes rstart:Int rcount:Int -- order:Int )
   left lstart right rstart lcount rcount min :common _bs_first_diff -> [ first ]
-  first 0 != cond [ first ] else [ lcount rcount < cond [ -1 ] else [ lcount rcount > cond [ 1 ] else [ 0 ] ] ]
+  first 0 != if [ first ] else [ lcount rcount < if [ -1 ] else [ lcount rcount > if [ 1 ] else [ 0 ] ] ]
 end
 { true when the count bytes from start are the characters of the string str }
 #bytes_eq_block ( data:Bytes start:Int count:Int str:Block -- flag:Bool )
-  count str block_len = cond [
+  count str block_len = if [
     1 count [times| k same |
       until [ same 0 = ]
       data start k + bytes_get str k block_get =

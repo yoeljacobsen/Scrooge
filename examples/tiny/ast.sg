@@ -54,24 +54,24 @@ end
 { the operator a symbol stands for, and found false when it is no operator }
 #op_of ( symbol:Block -- op:Op found:Bool )
   symbol arithmetic_op_of -> [ op found ]
-  found cond [ op true ] else [ symbol comparison_op_of ]
+  found if [ op true ] else [ symbol comparison_op_of ]
 end
 
 #arithmetic_op_of ( symbol:Block -- op:Op found:Bool )
-  symbol "+" = cond [ Op_add true ] else [
-  symbol "-" = cond [ Op_sub true ] else [
-  symbol "*" = cond [ Op_mul true ] else [
-  symbol "/" = cond [ Op_div true ] else [
-  symbol "%" = cond [ Op_rem true ] else [ Op_add false ] ] ] ] ]
+  symbol "+" = if [ Op_add true ] else [
+  symbol "-" = if [ Op_sub true ] else [
+  symbol "*" = if [ Op_mul true ] else [
+  symbol "/" = if [ Op_div true ] else [
+  symbol "%" = if [ Op_rem true ] else [ Op_add false ] ] ] ] ]
 end
 
 #comparison_op_of ( symbol:Block -- op:Op found:Bool )
-  symbol "==" = cond [ Op_eq true ] else [
-  symbol "!=" = cond [ Op_ne true ] else [
-  symbol "<" = cond [ Op_lt true ] else [
-  symbol "<=" = cond [ Op_le true ] else [
-  symbol ">" = cond [ Op_gt true ] else [
-  symbol ">=" = cond [ Op_ge true ] else [ Op_add false ] ] ] ] ] ]
+  symbol "==" = if [ Op_eq true ] else [
+  symbol "!=" = if [ Op_ne true ] else [
+  symbol "<" = if [ Op_lt true ] else [
+  symbol "<=" = if [ Op_le true ] else [
+  symbol ">" = if [ Op_gt true ] else [
+  symbol ">=" = if [ Op_ge true ] else [ Op_add false ] ] ] ] ] ]
 end
 
 { the three levels of binary operators, from the loosest }
@@ -86,22 +86,22 @@ end
 { and a block as its statements in braces: {(= x 1) (print x)}             }
 
 #arithmetic_symbol ( op:Op -- symbol:Block )
-  op Op_add = cond [ "+" ] else [
-  op Op_sub = cond [ "-" ] else [
-  op Op_mul = cond [ "*" ] else [
-  op Op_div = cond [ "/" ] else [ "%" ] ] ] ]
+  op Op_add = if [ "+" ] else [
+  op Op_sub = if [ "-" ] else [
+  op Op_mul = if [ "*" ] else [
+  op Op_div = if [ "/" ] else [ "%" ] ] ] ]
 end
 
 #comparison_symbol ( op:Op -- symbol:Block )
-  op Op_eq = cond [ "==" ] else [
-  op Op_ne = cond [ "!=" ] else [
-  op Op_lt = cond [ "<" ] else [
-  op Op_le = cond [ "<=" ] else [
-  op Op_gt = cond [ ">" ] else [ ">=" ] ] ] ] ]
+  op Op_eq = if [ "==" ] else [
+  op Op_ne = if [ "!=" ] else [
+  op Op_lt = if [ "<" ] else [
+  op Op_le = if [ "<=" ] else [
+  op Op_gt = if [ ">" ] else [ ">=" ] ] ] ] ]
 end
 
 #op_symbol ( op:Op -- symbol:Block )
-  op is_comparison_op cond [ op comparison_symbol ] else [ op arithmetic_symbol ]
+  op is_comparison_op if [ op comparison_symbol ] else [ op arithmetic_symbol ]
 end
 
 { `(head a b)`: the head, then each part, in parentheses. cons puts a value }
@@ -116,30 +116,30 @@ end
   block Node_items -> [ items ]
   buf "{" strbuf_add
   items vec_len [times| i |
-    i 0 > when [ buf " " strbuf_add ]
+    i 0 > if [ buf " " strbuf_add ]
     buf items i vec_get write_node ]
   buf "}" strbuf_add
 end
 
 #write_expression ( buf:StrBuf node:Node -- )
   node Node_kind -> [ kind ]
-  kind Kind_number = cond [ buf node Node_value strbuf_add_int ] else [
-  kind Kind_variable = cond [ buf node Node_name strbuf_add ] else [
-  kind Kind_negate = cond [ buf "-" [ ] node Node_left cons write_form ] else [
+  kind Kind_number = if [ buf node Node_value strbuf_add_int ] else [
+  kind Kind_variable = if [ buf node Node_name strbuf_add ] else [
+  kind Kind_negate = if [ buf "-" [ ] node Node_left cons write_form ] else [
   buf node Node_op op_symbol [ ] node Node_right cons node Node_left cons write_form ] ] ]
 end
 
 #write_control ( buf:StrBuf node:Node -- )
-  node Node_kind Kind_if_stmt = cond [
+  node Node_kind Kind_if_stmt = if [
     buf "if" [ ] node Node_other cons node Node_body cons node Node_test cons write_form ] else [
     buf "while" [ ] node Node_body cons node Node_test cons write_form ]
 end
 
 #write_statement ( buf:StrBuf node:Node -- )
   node Node_kind -> [ kind ]
-  kind Kind_assign = cond [ buf "= " node Node_name concat [ ] node Node_expr cons write_form ] else [
-  kind Kind_print_stmt = cond [ buf "print" [ ] node Node_expr cons write_form ] else [
-  kind Kind_block = cond [ buf node write_block ] else [ buf node write_control ] ] ]
+  kind Kind_assign = if [ buf "= " node Node_name concat [ ] node Node_expr cons write_form ] else [
+  kind Kind_print_stmt = if [ buf "print" [ ] node Node_expr cons write_form ] else [
+  kind Kind_block = if [ buf node write_block ] else [ buf node write_control ] ] ]
 end
 
 #is_statement ( kind:Kind -- flag:Bool )
@@ -147,7 +147,7 @@ end
 end
 
 #write_node ( buf:StrBuf node:Node -- )
-  node Node_kind is_statement cond [ buf node write_statement ] else [ buf node write_expression ]
+  node Node_kind is_statement if [ buf node write_statement ] else [ buf node write_expression ]
 end
 
 #node_text ( node:Node -- text:Block )

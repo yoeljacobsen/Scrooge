@@ -38,24 +38,24 @@ end
 #_pq_up ( core:Ptr at:Int -- )
   at 64 [times| k pos | until [ pos 0 = ]
     pos 1 - 2 / -> [ parent ]
-    core pos parent _pq_before cond [ core pos parent _pq_swap parent ] else [ 0 ]
+    core pos parent _pq_before if [ core pos parent _pq_swap parent ] else [ 0 ]
   ] drop
 end
 { the child of pos that sorts first, or pos when neither sorts before it }
 #_pq_pick ( core:Ptr pos:Int -- child:Int )
   core _pq_len -> [ n ] pos 2 * 1 + -> [ left ]
-  left n < and_then [ core left pos _pq_before ] cond [ left ] else [ pos ] -> [ best ]
-  left 1 + n < and_then [ core left 1 + best _pq_before ] cond [ left 1 + ] else [ best ]
+  left n < and_then [ core left pos _pq_before ] if [ left ] else [ pos ] -> [ best ]
+  left 1 + n < and_then [ core left 1 + best _pq_before ] if [ left 1 + ] else [ best ]
 end
 #_pq_down ( core:Ptr -- )
   0 64 [times| k pos | until [ pos 0 < ]
     core pos _pq_pick -> [ child ]
-    child pos = cond [ -1 ] else [ core pos child _pq_swap child ]
+    child pos = if [ -1 ] else [ core pos child _pq_swap child ]
   ] drop
 end
 #_pq_grow ( core:Ptr -- )
   core _pq_len -> [ n ]
-  n core _pq_pri ints_len = when [
+  n core _pq_pri ints_len = if [
     core _pq_pri n 2 * ints_resize core _pq_ord n 2 * ints_resize core _pq_val n 2 * ints_resize ]
 end
 #_pq_push ( core:Ptr priority:Int value:Int -- )
@@ -65,7 +65,7 @@ end
   core n _pq_up
 end
 #_pq_top ( core:Ptr empty:Block -- priority:Int value:Int )
-  core _pq_len 0 = when [ empty abort ]
+  core _pq_len 0 = if [ empty abort ]
   core _pq_pri 0 ints_get core _pq_val 0 ints_get
 end
 #_pq_pop ( core:Ptr empty:Block -- priority:Int value:Int )

@@ -21,7 +21,7 @@ end
 { every sample of the file, a buffer at a time }
 #_add_all ( wav:Wav acc:Acc -- )
   wav wav_read -> [ n ]
-  n 0 > when [ wav acc n _add_buffer wav acc _add_all ]
+  n 0 > if [ wav acc n _add_buffer wav acc _add_all ]
 end
 
 #_show_channel ( acc:Acc channel:Int -- )
@@ -42,13 +42,13 @@ end
 
 #_path ( -- path:Block )
   1 "" arg_or -> [ path ]
-  path block_len 0 = when [ "usage" "wavstat FILE.wav" stop_at ]
+  path block_len 0 = if [ "usage" "wavstat FILE.wav" stop_at ]
   path
 end
 
 #_open ( path:Block -- wav:Wav )
   path wav_open -> [ w ]
-  w Wav_chans ACC_MAX > when [ path "more than 8 channels" stop_at ]
+  w Wav_chans ACC_MAX > if [ path "more than 8 channels" stop_at ]
   w
 end
 

@@ -56,29 +56,29 @@ end
 end
 { the value 0 .. 15 of a hex digit, either case; ok false (value 0) for any other character }
 #hex_value ( ch:Int -- value:Int ok:Bool )
-  ch is_digit cond [ ch 48 - true ] else [
-  ch 96 > ch 103 < and cond [ ch 87 - true ] else [
-  ch 64 > ch 71 < and cond [ ch 55 - true ] else [ 0 false ] ] ]
+  ch is_digit if [ ch 48 - true ] else [
+  ch 96 > ch 103 < and if [ ch 87 - true ] else [
+  ch 64 > ch 71 < and if [ ch 55 - true ] else [ 0 false ] ] ]
 end
 { the lower-case hex digit of a value 0 .. 15 }
 #hex_digit ( value:Int -- ch:Int )
-  value 10 < cond [ value 48 + ] else [ value 87 + ]
+  value 10 < if [ value 48 + ] else [ value 87 + ]
 end
 
 { ---- Integer -> string (supports negative integers) ---- }
 #its_loop ( n:Int acc:Block -- result:Block )
   n 0 =
-  cond [ acc ] else [ n 10 / acc n 10 mod 48 + cons its_loop ]
+  if [ acc ] else [ n 10 / acc n 10 mod 48 + cons its_loop ]
 end
 { the digits of value's magnitude, no sign; the smallest Int, whose negation
   overflows to itself, is spelled out (v2.06: it looped until memory ran out) }
 #_its_digits ( value:Int -- str:Block )
-  value 0 = cond [ "0" ] else [
-  value 0 > cond [ value nil its_loop ] else [
-  0 value - 0 < cond [ "9223372036854775808" ] else [ 0 value - nil its_loop ] ] ]
+  value 0 = if [ "0" ] else [
+  value 0 > if [ value nil its_loop ] else [
+  0 value - 0 < if [ "9223372036854775808" ] else [ 0 value - nil its_loop ] ] ]
 end
 #int_to_str ( value:Int -- str:Block )
-  value 0 < cond [ value _its_digits 45 cons ] else [ value _its_digits ]
+  value 0 < if [ value _its_digits 45 cons ] else [ value _its_digits ]
 end
 
 { ---- Print an integer via string conversion, then newline ---- }
@@ -86,10 +86,10 @@ end
 { int_to_str_pad pads with zeros to a total width, the sign counted in it,
   as printf's %0Nd does: -5 3 int_to_str_pad is "-05". }
 #itsp_pad_loop ( str:Block neg:Int width:Int -- str:Block )
-  str block_len neg + width < cond [ str 48 cons neg width itsp_pad_loop ] else [ str ]
+  str block_len neg + width < if [ str 48 cons neg width itsp_pad_loop ] else [ str ]
 end
 #int_to_str_pad ( value:Int width:Int -- str:Block )
-  value _its_digits value 0 < bool_to_int width itsp_pad_loop value 0 < cond [ 45 cons ]
+  value _its_digits value 0 < bool_to_int width itsp_pad_loop value 0 < if [ 45 cons ]
 end
 { print_fixed prints an integer as a fixed-point number with `decimals`
   digits after the point: 12345 3 print_fixed is 12.345, -5 2 is -0.05,
@@ -99,14 +99,14 @@ end
   "Modulo requires integers" and the words that called print_fixed,
   instead of printing half a number first. }
 #pf_pow10_loop ( d:Int acc:Int -- p:Int )
-  d 0 = cond [ acc ] else [ d 1 - acc 10 * pf_pow10_loop ]
+  d 0 = if [ acc ] else [ d 1 - acc 10 * pf_pow10_loop ]
 end
 #print_fixed ( value:Int decimals:Int --  )
   -> [ value d ]
     value abs -> [ a ] d 1 pf_pow10_loop -> [ sc ] a sc mod -> [ fr ]
-          value 0 < cond [ 45 print_char ]
+          value 0 < if [ 45 print_char ]
           a sc / print_int
-          d 0 > cond [ 46 print_char fr d int_to_str_pad str_print ]
+          d 0 > if [ 46 print_char fr d int_to_str_pad str_print ]
 end
 
 #print_line ( value:Int --  )
@@ -120,7 +120,7 @@ end
   -> [ chars idx stop acc _ ]
   chars idx block_get -> [ ch ]
     ch is_digit
-    cond [
+    if [
       chars idx 1 + stop acc 10 * ch 48 - + true
     ] else [
       chars stop stop acc false
@@ -128,7 +128,7 @@ end
 end
 #s2i_loop ( chars:Block idx:Int stop:Int acc:Int ok:Bool -- acc:Int ok:Bool )
   idx stop <
-  cond [ chars idx stop acc ok s2i_step s2i_loop ] else [ acc ok ]
+  if [ chars idx stop acc ok s2i_step s2i_loop ] else [ acc ok ]
 end
 { Note: the range bound is named `stop`, not `end`: `end` is the reserved
   word that ends a definition, and an input or frame named `end` is a
@@ -154,17 +154,17 @@ end
 { ---- block_get fault, never a new one (an empty range reads nothing).       ---- }
 #_s2i_digits ( chars:Block idx:Int len:Int -- value:Int done:Int )
   chars block_len idx - len min 0 max -> [ have ]
-  have 0 > cond [ chars idx have block_digits ] else [ 0 0 ] -> [ value done ]
-  done have = have len < and when [ chars idx have + block_get drop ]
+  have 0 > if [ chars idx have block_digits ] else [ 0 0 ] -> [ value done ]
+  done have = have len < and if [ chars idx have + block_get drop ]
   value done
 end
 #str_to_int ( chars:Block start:Int count:Int -- value:Int ok:Bool )
   count 0 > and_then [ chars start block_get 45 = ] -> [ neg ]
-  neg cond [ start 1 + ] else [ start ] -> [ idx ]
+  neg if [ start 1 + ] else [ start ] -> [ idx ]
   start count + idx - 0 max -> [ len ]
   chars idx len _s2i_digits -> [ value done ]
   done len = len 0 > and -> [ ok ]
-  neg cond [ 0 value - ] else [ value ] ok
+  neg if [ 0 value - ] else [ value ] ok
 end
 
 { ---- Substring search: hay[i..i+len(needle)) == needle for the first    ---- }
@@ -174,11 +174,11 @@ end
   -> [ hay needle hpos npos nlen _ ]
   hay needle hpos
   hay hpos npos + block_get needle npos block_get =
-  cond [ npos 1 + nlen true ] else [ nlen nlen false ]
+  if [ npos 1 + nlen true ] else [ nlen nlen false ]
 end
 #fs_cmp_loop ( hay:Block needle:Block hpos:Int npos:Int nlen:Int ok:Bool -- match:Bool )
   npos nlen < ok and
-  cond [ hay needle hpos npos nlen ok fs_cmp_step fs_cmp_loop ] else [ ok ]
+  if [ hay needle hpos npos nlen ok fs_cmp_step fs_cmp_loop ] else [ ok ]
 end
 #fs_matches_at ( hay:Block needle:Block index:Int nlen:Int -- match:Bool )
   hay needle index :hpos 0 :npos nlen true :ok fs_cmp_loop
@@ -188,9 +188,9 @@ end
 end
 #fs_scan_loop ( hay:Block needle:Block pos:Int hlen:Int nlen:Int -- pos:Int found:Bool )
   pos nlen + hlen > not
-  cond [
+  if [
     hay needle pos :index nlen fs_matches_at
-    cond [ pos true ] else [ hay needle pos hlen nlen fs_scan_step fs_scan_loop ]
+    if [ pos true ] else [ hay needle pos hlen nlen fs_scan_step fs_scan_loop ]
   ] else [ 0 false ]
 end
 { Note: the search-start parameter is `start`, not `from`. `from` is the
@@ -215,7 +215,7 @@ end
 #strbuf_len ( buf:StrBuf -- length:Int ) buf StrBuf_raw 1 hread end
 #_sb_room ( b:StrBuf n:Int -- )
   b _sb_a -> [ a ] b strbuf_len n + -> [ need ]
-  need a bytes_len > when [ a need a bytes_len 2 * max bytes_resize ]
+  need a bytes_len > if [ a need a bytes_len 2 * max bytes_resize ]
 end
 #strbuf_add_char ( buf:StrBuf ch:Int -- )
   buf 1 _sb_room buf strbuf_len -> [ n ] buf _sb_a n ch bytes_set buf StrBuf_raw 1 n 1 + hwrite
@@ -228,8 +228,8 @@ end
 { v2.26: the digits are written into the buffer, with no Block (it went through
   int_to_str, a cons per digit: 516 MB in a v2.25 speed run) }
 #strbuf_add_int ( buf:StrBuf value:Int -- )
-  value -9223372036854775807 1 - = cond [ buf "-9223372036854775808" strbuf_add ] else [
-    value 0 < when [ buf 45 strbuf_add_char ]
+  value -9223372036854775807 1 - = if [ buf "-9223372036854775808" strbuf_add ] else [
+    value 0 < if [ buf 45 strbuf_add_char ]
     value abs -> [ mag ]
     1 mag 10 / 19 [times| k digits rest | until [ rest 0 = ] digits 1 + rest 10 / ] drop -> [ n ]
     buf n _sb_room buf _sb_a -> [ a ] buf strbuf_len -> [ base ]
@@ -255,13 +255,13 @@ end
 { ---- Padding to a width with spaces (v1.84); a string at least that    ---- }
 { ---- wide is returned as it is. int_to_str_pad pads a number with 0s.  ---- }
 #str_pad_left ( str:Block width:Int -- padded:Block )
-  str block_len width < cond [ str 32 cons width str_pad_left ] else [ str ]
+  str block_len width < if [ str 32 cons width str_pad_left ] else [ str ]
 end
 #_pad_spaces ( acc:Block k:Int -- acc:Block )
-  k 0 > cond [ acc 32 cons k 1 - _pad_spaces ] else [ acc ]
+  k 0 > if [ acc 32 cons k 1 - _pad_spaces ] else [ acc ]
 end
 #_pad_prepend ( str:Block count:Int acc:Block -- acc:Block )
-  count 0 < cond [ acc ] else [ str count 1 - acc str count block_get cons _pad_prepend ]
+  count 0 < if [ acc ] else [ str count 1 - acc str count block_get cons _pad_prepend ]
 end
 #str_pad_right ( str:Block width:Int -- padded:Block )
   str str block_len 1 - nil width str block_len - _pad_spaces _pad_prepend
@@ -269,11 +269,11 @@ end
 
 { ---- An integer in hexadecimal, lowercase; a negative one as its 64-bit ---- }
 { ---- pattern (16 digits): -1 is ffffffffffffffff.                      ---- }
-#_hex_digit ( d:Int -- c:Int ) d 10 < cond [ d 48 + ] else [ d 87 + ] end
+#_hex_digit ( d:Int -- c:Int ) d 10 < if [ d 48 + ] else [ d 87 + ] end
 #_hex_loop ( value:Int digits:Int acc:Block -- str:Block )
-  value 0 = digits 16 = or cond [ acc ] else [ value 4 bitshr digits 1 + acc value 15 bitand _hex_digit cons _hex_loop ]
+  value 0 = digits 16 = or if [ acc ] else [ value 4 bitshr digits 1 + acc value 15 bitand _hex_digit cons _hex_loop ]
 end
-#int_to_hex ( value:Int -- str:Block ) value 0 = cond [ "0" ] else [ value 0 nil _hex_loop ] end
+#int_to_hex ( value:Int -- str:Block ) value 0 = if [ "0" ] else [ value 0 nil _hex_loop ] end
 
 { ---- The pieces of str between the separator ch, in order; n         ---- }
 { ---- separators give n+1 pieces, empty ones included ("a,,b" is a,   ---- }
@@ -286,7 +286,7 @@ end
 { ---- was 43 ms of the split's 54 ms, and the slices it still makes are 15. ---- }
 #_split_loop ( str:Block ch:Int index:Int stop:Int acc:Block -- parts:Block )
   str :block 0 :start index 1 + :stop ch :value block_rfind -> [ at ]
-  at 0 < cond [ acc str 0 stop block_slice cons ] else [
+  at 0 < if [ acc str 0 stop block_slice cons ] else [
     str ch at 1 - :index at :stop
     acc str at 1 + stop at - 1 - block_slice cons :acc _split_loop
   ]
@@ -296,10 +296,10 @@ end
 { ---- Case and comparison (v2.21; the SQL benchmark's runs wrote these by hand) ---- }
 { ASCII only: a byte outside A-Z or a-z is left as it is. Each is O(n) in the length. }
 #str_to_lower ( text:Block -- lower:Block )
-  text [map| i ch _ | ch is_upper cond [ ch 32 + ] else [ ch ] ]
+  text [map| i ch _ | ch is_upper if [ ch 32 + ] else [ ch ] ]
 end
 #str_to_upper ( text:Block -- upper:Block )
-  text [map| i ch _ | ch is_lower cond [ ch 32 - ] else [ ch ] ]
+  text [map| i ch _ | ch is_lower if [ ch 32 - ] else [ ch ] ]
 end
 { true when the two have the same letters, A-Z and a-z alike (SQL's COLLATE NOCASE) }
 #str_eq_nocase ( left:Block right:Block -- equal:Bool )
@@ -313,20 +313,20 @@ end
 { ---- Prefix, suffix and trimming (v2.21) ---- }
 { true when text begins with prefix; an empty prefix begins every text }
 #str_starts_with ( text:Block prefix:Block -- flag:Bool )
-  prefix block_len text block_len > cond [ false ] else [
+  prefix block_len text block_len > if [ false ] else [
     text 0 prefix block_len block_slice prefix sort_cmp 0 = ]
 end
 { true when text ends with suffix }
 #str_ends_with ( text:Block suffix:Block -- flag:Bool )
   suffix block_len -> [ size ]
-  size text block_len > cond [ false ] else [
+  size text block_len > if [ false ] else [
     text text block_len size - size block_slice suffix sort_cmp 0 = ]
 end
 { text without the spaces, tabs and line ends at either end (is_space) }
 #str_trim ( text:Block -- trimmed:Block )
   text block_len -> [ size ]
   size [find| k | text k block_get is_space not ] -> [ first ]
-  first 0 < cond [ "" ] else [
+  first 0 < if [ "" ] else [
     size [find| k | text size 1 - k - block_get is_space not ] -> [ back ]
     text first size back - first - block_slice ]
 end

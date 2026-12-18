@@ -1,8 +1,8 @@
-{ 04: cond is the only branch; select picks a value with the Bool last.
+{ 04: if is the only branch; select picks a value with the Bool last.
   Predict the four lines. }
 use "strings"
 #size_name ( n:Int -- name:Block )
-  n 10 < cond [ "small" ] else [ n 100 < cond [ "medium" ] else [ "large" ] ]
+  n 10 < if [ "small" ] else [ n 100 < if [ "medium" ] else [ "large" ] ]
 end
 #main ( -- )
   7 size_name str_print 10 print_char
