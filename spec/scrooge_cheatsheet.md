@@ -1,4 +1,4 @@
-# Scrooge on one screen (v2.34)
+# Scrooge on one screen (v2.35)
 
 Postfix: every word takes its inputs from the stack and leaves its outputs there, so `3 4 + 2 *` is 14. The rules: `spec/scrooge_spec.md` (Part I, each rule with an example and its error; Part II, the library and every detail); the skill guide (`spec/scrooge_skill.md`) is the method.
 
@@ -11,12 +11,13 @@ Postfix: every word takes its inputs from the stack and leaves its outputs there
 | `f if [ t ] else [ e ]` | ( f -- ... ) | f is a Bool; the only branch (the flag comes first, then `if`; there is no `when`, `unless` or `cond`; `f not if [ b ]` runs b when f is false); both branches have the same net effect; with no `else`, the true branch is net 0; it ends with its `]` (no `then`, no `end`: `end` closes only a definition); to pick a value, `vt vf f select`, the flag last |
 | `a and_then [ b ]`, `a or_else [ b ]` | ( a -- v ) | short-circuit; a and the body's one value are Bools. `a b and` computes both first: `v vec_len 0 > and_then [ v 0 vec_get 7 = ]` |
 | `n [times| i | b ]`, `lo hi [for| i | b ]` | ( n -- ), ( lo hi -- ) | body net 0; state is named after the index and the body leaves its next value: `0 10 [times| i sum | sum i + ]` leaves 45, and the start goes below the bounds: `0 lo hi [for| i sum | sum i + ]`; `until [ c ]` / `while [ c ]` first in the body stops it, tested before the first trip (a start that meets c runs none) |
-| `n [find| i | c ]` | ( n -- i ) | the first i whose c is true, or -1: test with `0 <` (none) or `0 >=` (found), not `0 =` |
+| `n [find| i | c ]`, `blk [find| i v | c ]` | ( n -- i ), ( blk -- i ) | the first i whose c is true, or -1 (over a Block, v is its element i): test with `0 <` (none) or `0 >=` (found), not `0 =` |
+| `b block_len`, `b i block_get` | ( b -- n ), ( b i -- v ) | a Block's length and its element i, from 0 (`vec_get` and `vec_len` are for a Vec) |
 | `blk [map| i v _ | b ]` | ( blk -- blk' ) | b ( i v -- v' ) |
 | `start blk [fold| i acc v _ | b ]` | ( start blk -- acc ) | b ( i acc v -- acc' ); the start goes before the Block, like a carried value (v2.07); `cons` puts the value in front, so `nil blk [fold| i acc v _ | acc v cons ]` is blk reversed |
 | `'w` before a word with a `f:Word(..--..)` input | | compile-time word parameter: `v 'by_age vec_sort_by`; word parameters come last among the inputs; a `less` word gives a Bool (`a b sort_cmp 0 <`), not sort_cmp's -1 0 1 |
 
-Other loops are words that call themselves in tail position.
+Other loops are words that call themselves in tail position. **What the card leaves out.** `[ 5 -2 9 3 ]` and `"text"` are data Blocks (numbers, or character codes). Unknown (what `block_get`, `vec_get` and `dict_get` give) fits any parameter, and any value fits an Unknown parameter. A word that stores or prints leaves nothing: `d k v dict_set`, `v x vec_push`, `p x Pt_x_set`, `s str_print`, `n print_int`, `c print_char`; one that makes something leaves it: `b x cons` (the new Block), `s 2 3 block_slice` (start 2, count 3), `d k 0 dict_get_or` (the value or 0). `to_int` takes any number (an Int as is). A short program needs no `region`. The compiler checks every call and says what is wrong: write the program as the card shows it rather than re-checking each word.
 
 **Numbers.** `3` is an Int and `3.0` a Float. `+ - * / min max` and `< > >= <= = !=` take two numbers of one kind: `x 2.0 *` and `x 0.0 >` for a Float x, and an Int with a Float is a TypeError; convert with `to_float`, `to_int` or `floor`. Indexes, counts, loop bounds, `mod` and the bit words are Ints. **Bool** is the type of `true` and `false`, of a comparison and of `and or not`, and `if` `and_then` `or_else` `until` `while` `find` `select` take one; a Bool is not a number and a number is not a Bool: `flag bool_to_int` is 1 or 0 (to count or store it), and `n 0 !=` makes an Int a Bool (`n 0 =` for zero). a shift takes the value, then the count: `1 k bitshl` is 2^k (`k 1 bitshl` is 2k). Int `/` and `mod` round down: `-7 2 /` is -4, `-7 2 mod` is 1; `7.0 2.0 /` is 3.5. `'a'` is the Int 97 (`'\n'` 10, `'\0'` 0); a string has the same escapes, `\n` `\t` `\r` `\0` `\\` `\"`, and no others (`"\d"` is a ParseError; write `"\\d"`). Print a Float with decimals: `x 2 print_float`, or `x 2 float_to_str`.
 

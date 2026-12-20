@@ -1,4 +1,4 @@
-# Scrooge Language Specification (v2.34)
+# Scrooge Language Specification (v2.35)
 
 Scrooge is a postfix, stack-based language written by LLM coding agents and checked statically: a program either passes the checker or is rejected.
 
@@ -305,11 +305,11 @@ end
 
 ### find
 
-`n [find| i | c ]` leaves the first i in 0..n-1 for which c is true, or -1, and stops there (`10 [find| i | i i * 30 > ]` is 6). c leaves one Bool and takes nothing from below it. Test "none matched" with `0 <` and "one matched" with `0 >=`; comparing the result directly with 0 by `=`, `!=`, `>` or `<=` is a `FindCompare` error (bind the index first to ask about index 0).
+`n [find| i | c ]` leaves the first i in 0..n-1 for which c is true, or -1, and stops there (`10 [find| i | i i * 30 > ]` is 6). Over a Block's elements, `blk [find| i v | c ]` names element i as v (since v2.35): `[ 3 -1 4 ] [find| i v | v 0 < ]` is 1; a Vec or a compact array gives its length and reads the element (`v vec_len [find| i | v i vec_get k = ]`). c leaves one Bool and takes nothing from below it. Test "none matched" with `0 <` and "one matched" with `0 >=`; comparing the result directly with 0 by `=`, `!=`, `>` or `<=` is a `FindCompare` error (bind the index first to ask about index 0).
 
 ```scrooge
 #has_space ( text:Block -- f:Bool )
-  text block_len [find| i | text i block_get ' ' = ] 0 >=
+  text [find| i c | c ' ' = ] 0 >=
 end
 "a b" has_space bool_to_int print_int
 ```

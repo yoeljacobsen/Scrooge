@@ -1,4 +1,4 @@
-# Skill: Writing Correct Scrooge (v2.34)
+# Skill: Writing Correct Scrooge (v2.35)
 
 Operational guide for writing Scrooge that passes static verification and runs right. The specification defines the language; this guide is the method: how to learn it, how to build a program in it, the patterns that work, and how to debug.
 
@@ -97,7 +97,7 @@ You already know how to structure a program; most of it carries over. This table
 | `func f() (T, error)` | `( value ok )`: `ok 0 =` means it failed; keep the message and position in the state record (`fail` in the patterns example) | use or pass on every `ok`; drop one with `_` only where a comment says why |
 | `log.Fatal(msg)` | `msg f_fail` (file): the line to stderr, exit status 1 | test it with a stop test (`"msg" expect_stop`) |
 | `panic` on a broken invariant | `ok msg assert` (util) | |
-| `for ... { if c { break } }` | `until [ c ]` first in a counted loop's body, `n [find| i | c ]` for "the first i where", or a word that calls itself | no `done` flag carried through the loop |
+| `for ... { if c { break } }` | `until [ c ]` first in a counted loop's body, `n [find| i | c ]` (or `blk [find| i v | c ]` over a Block's elements) for "the first i where", or a word that calls itself | no `done` flag carried through the loop |
 | `return` early from a function | an if whose branches each finish the word | a deep nest of ifs is two words |
 | `[]T`, `append`, `len` | `Vec`: `vec_new`, `vec_push`, `vec_get`, `vec_len` (vec) | `vec_get` gives `Unknown`: pass it to a word that declares the type |
 | `[]int`, `[]float64`, `[]byte` of fixed size | `Ints`, `Floats`, `Bytes` | |
@@ -205,7 +205,7 @@ board 0 81 [for| cell | board cell 0 Board_cells_set ]   { carries nothing: net 
 - **What a loop carries is named after the index** (since v1.97, the one form): `0 10 [times| i sum | sum i + ]`. The names after the index are bound, the deepest first, from the values just below the bound(s), and the body leaves their next values, deepest first, and nothing else. After the loop the final values are on the stack. A loop with no carried names leaves the stack as it found it; a body that takes a value from below the loop without naming it is an ArityMismatch ("takes 1 value from below the loop"). This is what lets you write a loop without counting stack positions: inside the body, `sum` is the running total, by name.
 - A carried name is a new name, not one bound outside the loop: `0 -> [ s ] 5 [times| i | s i + -> [ s ] ] s` is rejected (`AliasRebindsOuter`), because a frame cannot update a name. Name the value the loop carries instead: `0 5 [times| i s | s i + ] -> [ s ]`. An if branch is the same (since v2.05): `x 3 > if [ 1 -> [ m ] ] else [ ]` is rejected; let both branches leave the value, `x 3 > if [ 1 ] else [ m ] -> [ m2 ]`.
 - It is faster than the equivalent tail-recursive word (a plain C loop; carried values stay in registers) and has no depth limit.
-- **Stopping early**: `until [ c ]` or `while [ c ]` as the first thing in the body ends the loop before a trip; c sees the index and the carried names (`0 100 [times| i sum | until [ sum 20 > ] sum i + ]`), and `n [find| i | c ]` leaves the first index whose c is true, or -1 (`v vec_len [find| i | v i vec_get k = ]`); test it with `0 <` (none) or `0 >=` (found), never `0 =`, which asks whether index 0 matched (a FindCompare error since v2.06). Write these instead of a helper word whose only job is to stop a loop, and instead of a "found" flag carried to the end: a search is a `[find|`.
+- **Stopping early**: `until [ c ]` or `while [ c ]` as the first thing in the body ends the loop before a trip; c sees the index and the carried names (`0 100 [times| i sum | until [ sum 20 > ] sum i + ]`), and `n [find| i | c ]` leaves the first index whose c is true, or -1 (`v vec_len [find| i | v i vec_get k = ]`; over a Block's elements `blk [find| i x | x k = ]`); test it with `0 <` (none) or `0 >=` (found), never `0 =`, which asks whether index 0 matched (a FindCompare error since v2.06). Write these instead of a helper word whose only job is to stop a loop, and instead of a "found" flag carried to the end: a search is a `[find|`.
 
 ## 2d. A State Record Threaded Through Small Words
 

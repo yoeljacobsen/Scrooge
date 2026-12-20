@@ -2,6 +2,12 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.35
+
+- **`find` over a Block's elements: `blk [find| i v | c ]`.** v is element i; the result is the first i whose c is true, or -1, as with `n [find| i | c ]` (unchanged). In probe 7 with thinking on (Qwen, 8 programs per card) the first-negative task passed 8 of 8 with it and 3 of 8 without, where programs wrote a header with two names that the compiler rejected. An Int, a Vec or a compact array before `[find| i v |` gets a message naming its own form.
+- **The card says what it used to leave out.** With thinking on, most failures were not rejections but answers that never came: the model wrote a draft early and spent the rest of its 24k-token budget re-checking facts the card did not state (what `dict_set` or `str_print` leave, whether `[ 5 -2 9 3 ]` is a data Block, whether Unknown fits an Int parameter). A paragraph now states them, with the advice to write the program and let the compiler check it, and the card has a row for `block_len` and `block_get`. On the 14 tasks that ran out of budget (6 programs each): 26 of 84 passed with the Block rows alone, 45 of 84 with the paragraph. Against the v2.34 card on the 20 probe tasks (6 programs each, thinking on): 87 of 120 against 75, budget run-outs 28 against 38.
+- **Measured and not adopted:** labeling every argument that could trade places with another (first-try passes 43 to 22 of 64, no silent swap to prevent) and `;` as the definition terminator (18 to 14 of 48).
+
 ## What changed in v2.34
 
 - **One branch word: `flag if [ t ] else [ e ]`** (breaking). The `else` is optional, and `flag not if [ b ]` runs b when flag is false. `cond`, `when` and `unless` are unknown words whose message names `if` (`--legacy-order` keeps them). In probe 6 (Qwen, 160 programs per card), the card with `cond`, `when` and `unless` drew `when` in 52 programs and `cond` in 6, and then the `else` that `when` does not take: 18 branch parse errors. With `if` alone: 1 to 2. A program moves over mechanically: `cond [` and `when [` become `if [`, and `unless [` becomes `not if [`.
