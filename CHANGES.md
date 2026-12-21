@@ -2,6 +2,16 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.36
+
+Four compiler messages, the ones that took an agent the most compiles to act on. They were found by giving the model a compile tool, as an agent has (Qwen, thinking on, 14 tasks x 6 programs: 82 of 84 pass with the tool against 45 without it), and reading every rejection it got.
+- **A closing `if`** (`flag if [ t ] else [ f ] if`, as `fi` or `end if`) is named: "this `if` closes nothing ... Delete this `if`". Before, the message spoke of Factor's order, and 7 of 8 such programs were never fixed.
+- **A body that begins as if its inputs were still on the stack** (`#show ( numbers:Block -- ) block_len ...`) is told that a word's inputs are taken into their names at entry: `numbers block_len`.
+- **Arguments in another order** are named as written and as wanted when that is unambiguous, also when one value's kind is unknown: `v p i hwrite` gives "as if written `value ptr index hwrite`; `hwrite` takes ptr first: `ptr index value hwrite`".
+- **The `ok` flag of `str_to_int`** (and any word that leaves a flag on top of its value) **used as the number** names the word and `str_to_int -> [ value ok ]`, where the message offered `bool_to_int`, which builds and prints the wrong number.
+
+Measured on a rerun of the same probe: every case where one of these messages fired was fixed (before: 12 of 21 never were); checks per program 2.85 to 2.58.
+
 ## What changed in v2.35
 
 - **`find` over a Block's elements: `blk [find| i v | c ]`.** v is element i; the result is the first i whose c is true, or -1, as with `n [find| i | c ]` (unchanged). In probe 7 with thinking on (Qwen, 8 programs per card) the first-negative task passed 8 of 8 with it and 3 of 8 without, where programs wrote a header with two names that the compiler rejected. An Int, a Vec or a compact array before `[find| i v |` gets a message naming its own form.
