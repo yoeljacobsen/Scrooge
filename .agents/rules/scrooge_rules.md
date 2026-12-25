@@ -1,4 +1,4 @@
-# Scrooge v2.37 Workspace Rules & Agent Directives
+# Scrooge v2.38 Workspace Rules & Agent Directives
 
 This rule file ensures the Google Antigravity environment enforces Scrooge language standards and guidelines when reading, writing, or generating Scrooge code. The authority is the specification, `spec/scrooge_spec.md`; the method is the skill guide, `spec/scrooge_skill.md`. Read `spec/scrooge_cheatsheet.md` first: the language on one screen. Where this file and the spec disagree, the spec wins; fix this file.
 
@@ -66,7 +66,7 @@ This rule file ensures the Google Antigravity environment enforces Scrooge langu
 * Files: `freadline` (one pass per line), `freadline_into` (a line into a Bytes), `fread_into` (bytes into heap cells), `fseek`/`ftell`; text is built with the `strings` builder (`strbuf_new`, `strbuf_add`, `strbuf_write`).
 * Learning: learn Scrooge from the spec, the skill guide (sections 0 and 0b: how to learn, how to build) and `library/manifest.sm`, then by running small probe programs; not from generated C or compiler internals.
 * Modules: `use "name"` loads your own name.sg beside the program when no library lexicon has that name.
-* Editing: `scroogec_fast --words` / `--show` to read, `--edit` to change, `--fmt` to re-indent, a whole definition at a time (skill guide 8b), instead of ad-hoc search-and-replace scripts.
+* Editing: `scroogec_fast --words` / `--show` to read, `--context NAME MAIN` for all a change of one word needs, `--edit` to change, `--fmt` to re-indent, a whole definition at a time (skill guide 8b), instead of ad-hoc search-and-replace scripts.
 * Builds: `-O0` for fast builds while iterating, default `-O3` for measurements; REJECT exits 1.
 * Conversions: `to_int`, `float_to_str`, `type_of`; `hnull` for an absent Ptr; `exit` for a status.
 * Profiling: build with `--profile` to get each word's calls, self and total time on stderr at exit.

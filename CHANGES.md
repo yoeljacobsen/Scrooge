@@ -2,6 +2,11 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.38
+
+- **A missing `]` is reported at its `[`.** Without its `]`, a word's body was read on through every later definition, the library's included, and the rejections named library words (`REJECT ParseError vec.sg line 97: #_sort_left takes word parameters ...`). One SQL benchmark run spent 581 rejected test compiles finding one missing bracket. Now the word ends where the next definition starts, and there is one error: `line 3 col 27: unterminated [ block (the `[` here has no `]`)`, with the module's file name when it is in a module. v2.34 fixed the same for a stray `]`.
+- **`--context NAME MAIN`: one word, ready to change.** One call prints its definition and comment, its uses outside the tests, the signature, place and first comment line of each word it calls, the records and enums it uses, and the tests that call it. It replaces a `--show`, a `--callers` and several `--lookup` calls; in earlier maintenance runs a third to a half of the compiler calls were such lookups. Long lists are cut, with the count and the command for the rest. On two SQL engines (791 words) the median output is under 2,000 characters and the longest 8,700. Whether it saves an agent tokens is not measured yet.
+
 ## What changed in v2.37
 
 From an A/B test of the SQL benchmark on three models (agy, Opus, Qwen: the current rules against labels optional and no word-size limit).

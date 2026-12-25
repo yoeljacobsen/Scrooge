@@ -1,4 +1,4 @@
-# Skill: Writing Correct Scrooge (v2.37)
+# Skill: Writing Correct Scrooge (v2.38)
 
 Operational guide for writing Scrooge that passes static verification and runs right. The specification defines the language; this guide is the method: how to learn it, how to build a program in it, the patterns that work, and how to debug.
 
@@ -472,6 +472,7 @@ compiler/scroogec_fast -L library -o prog prog.sg         # optimised build (-O3
 compiler/scroogec_fast -L library --test src/stats.sg      # run the file's #test_ words (section 1); each result line shows as its test ends; a test still running after 60 s is stopped and named (--test-timeout N changes it)
 compiler/scroogec_fast --words src/stats.sg                # every word, its lines, size in tokens and comment
 compiler/scroogec_fast -L library --map prog.sg           # the files, the entry words, the words nothing reaches
+compiler/scroogec_fast -L library --context st_var prog.sg   # one word for a change: its text, uses, the signatures it calls, its records, its tests
 compiler/scroogec_fast -L library --callers st_var prog.sg   # every use of a word or type, in every module
 compiler/scroogec_fast -L library --lookup vec_push        # a word's signature and description (add FILE for your own words)
 compiler/scroogec_fast -L library --apropos hash string    # words whose name or description has every term
@@ -533,7 +534,7 @@ When you take over a program (another agent's, or your own after a reset of your
 
 1. **Run its tests first**: `--test --deep MAIN`. What passes now is what you must keep passing; a test that already fails is not yours to explain away later.
 2. **Read the shape, then the words.** `--map MAIN` lists the program's files with their uses and records, its entry words, and the words nothing reaches (dead code to delete, or to leave alone); `--words FILE` lists every definition with its signature, size and the first line of its comment; the top word (`main`, or the word the program's last line calls) reads like the outline. Read the records and enums next: they say what the program keeps. DESIGN.md says what was intended; where it disagrees with the code, the code is what runs, and DESIGN.md is what you fix.
-3. **Find every use before changing a word.** `--callers NAME MAIN` lists its calls, its `'NAME` references and, for a record or type, every signature that names it, across the modules, with the word each is in; a changed signature must fit all of them (the checker will say which do not).
+3. **Find every use before changing a word.** `--context NAME MAIN` gives in one call the word's text, its uses, the signature of each word it calls, the records and enums it uses and the tests that call it: start there, instead of a `--show`, a `--callers` and several `--lookup`. `--callers NAME MAIN` lists its calls, its `'NAME` references and, for a record or type, every signature that names it, across the modules, with the word each is in; a changed signature must fit all of them (the checker will say which do not).
 4. **Write the test for the change first**, and see it fail: then you know it tests the change.
 5. **Change through `--edit`** (section 8b), one word or a few at a time: the edit is checked with the files beside it (or one folder up) that load the file, and nothing is written if one of them would no longer compile: deleting a word another module calls is refused, with the caller named. When the program is rejected already, an edit is written only if no more words get errors; to change a word and its callers, give them all in one edit script.
 6. **Run the tests again,** all of them, then the program on its real input.

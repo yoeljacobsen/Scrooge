@@ -56,7 +56,7 @@ use "util"
 test_a bool_to_int print_int 10 print_char
 ```
 Prints `1`
-11. **Look words up before using them:** `scroogec_fast --lookup NAME...`, `--apropos TERMS` (the library has vec, dict, strings, file, sorting, heaps, hashes: do not write your own). `--explain CLASS` gives a rejection's rule with a corrected example.
+11. **Look words up before using them:** `scroogec_fast --lookup NAME...`, `--apropos TERMS` (the library has vec, dict, strings, file, sorting, heaps, hashes: do not write your own). `--explain CLASS` gives a rejection's rule with a corrected example. Before changing a word, `--context NAME MAIN`: its text, uses, the signatures it calls, its records and its tests, in one call.
 12. **Change a word with `--edit FILE`** and its whole new definition on stdin; it is checked and undone if it breaks the file. Several words that must change together go in one edit script.
 13. **Words.** One job each, each with a `#test_` word (`--test FILE`, `--test --deep MAIN`). Split a word where it does two jobs or where that makes it clearer, not to meet a size: `LargeWord` (over 60 tokens) is a hint, not a limit.
 
