@@ -1,4 +1,4 @@
-# Scrooge Language Specification (v2.36)
+# Scrooge Language Specification (v2.37)
 
 Scrooge is a postfix, stack-based language written by LLM coding agents and checked statically: a program either passes the checker or is rejected.
 
@@ -154,7 +154,7 @@ An argument is checked when any of these holds:
 - it is passed by a frame name, an input name or a word's declared result name equal to the parameter's name;
 - its parameter has a type that no other parameter of the call has and that is not Scalar or Unknown (a Ptr among Ints, a Float among Ints, a Bytes, a Dict), so swapping it would be a TypeError.
 
-A call with 4 or more inputs (`--labels-required N` changes 4; 0 makes labels optional everywhere) must have every argument checked, or it is an `ArgumentLabel` error; not a word's call to itself (a loop step, which passes its state in its own order; since v2.26). So is an unlabelled value of the same distinct type as the container it goes into (a Vec pushed into a Vec: write `vs v :value vec_push`).
+Labels are optional (since v2.37; before, a call with 4 or more inputs needed them). With `--labels-required N`, a call with N or more inputs must have every argument checked, or it is an `ArgumentLabel` error; not a word's call to itself (a loop step, which passes its state in its own order). So, with that option, is an unlabelled value of the same distinct type as the container it goes into (a Vec pushed into a Vec: write `vs v :value vec_push`).
 
 ```scrooge
 #clear_row ( cells:Ptr start:Int width:Int -- )
@@ -166,11 +166,11 @@ p 1 2 clear_row
 p 0 hread print_int
 ```
 
-Rejected: `hfill` takes 4 inputs and `0` and `width` are not checked (`ArgumentLabel`).
+Rejected: `:count` labels the value in the start's place, and `:start` the one in the count's; a label never moves a value (`ArgumentLabel`).
 
 ```scrooge-rejected
 #clear_row ( cells:Ptr start:Int width:Int -- )
-  cells start width 0 hfill
+  cells start :count width :start 0 :value hfill
 end
 3 hnew 0 2 clear_row
 ```
@@ -217,7 +217,7 @@ end
 
 ### Small words
 
-Build programs from words that each do one job. A word of up to 60 tokens is fine when it does one job; where it does two, make each a word named after what it does. `WARNING LargeWord` marks a word over 60 tokens or with more than 3 nested conds and loops; a data literal or a string counts as one token, an argument label (`:name`) as none, a if ladder (`a if [ .. ] else [ b if [ .. ] else [ .. ] ]`) as one level, and a `#test_` word has only the nesting limit. A small word that does not recurse is compiled in place and costs no call.
+Build programs from words that each do one job. A word that does one job may be of any size; where it does two, make each a word named after what it does. `WARNING LargeWord` (a hint, not a limit, since v2.37) marks a word over 60 tokens or with more than 3 nested conds and loops; a data literal or a string counts as one token, an argument label (`:name`) as none, a if ladder (`a if [ .. ] else [ b if [ .. ] else [ .. ] ]`) as one level, and a `#test_` word has only the nesting limit. A small word that does not recurse is compiled in place and costs no call.
 
 ## 3. Control flow and loops
 
@@ -554,7 +554,7 @@ A REJECT lists every error, in source order, and exits with status 1 (ACCEPT: 0)
 |---|---|
 | `ArityMismatch` | a body's net effect against its signature, an entry frame's count against the inputs, unequal if branches, a frame or loop body taking values from below its reach |
 | `TypeError` | a wrong argument type at a call; Int with Float, or Scalar where Int or Float is taken; a distinct type used as another; `block_get` into a Ptr, number or File; an unknown tag |
-| `ArgumentLabel` | a label naming another parameter; an unchecked argument of a call of 4 or more inputs; an unlabelled value of its container's distinct type (section 2) |
+| `ArgumentLabel` | a label naming another parameter; with `--labels-required N`, an unchecked argument of a call of N or more inputs, or an unlabelled value of its container's distinct type (section 2) |
 | `UnknownWordError` | a call to a word that does not exist here (or is private to another module) |
 | `ParseError` | unbalanced brackets, a signature without parentheses, code in a data literal, `->` without `[ names ]`, a malformed `if`, a stray `else`, an `end` outside a definition or inside an open `[`, a definition with no `end`, and the other forms named in sections 2 to 6 |
 | `ReservedWordIdentifierError` | a reserved word (section 10) as a frame name, a result name, an input the body mentions, or a definition's name |
@@ -875,7 +875,7 @@ A name has one meaning in a body, so three errors reject a name that would have 
 A REJECT lists every error found, in source order, and the compiler exits with status 1 (ACCEPT: 0); a build that is rejected removes any earlier binary at the output path, so a stale program is never left to be run by mistake. Words with a stack-effect error are not type-checked, but every other word is, in the same run.
 Static checker enforces:
 - `ArityMismatch`: Signature vs body net effect mismatch, signature vs frame input count mismatch, or unequal if branches.
-- `ArgumentLabel`: A label naming a parameter other than the one its value is passed as, or a call with --labels-required or more inputs (default 4) whose arguments are not all labelled or passed by matching names, or (since v2.04) a value of the same distinct type as the container it goes into, unlabelled (§2).
+- `ArgumentLabel`: A label naming a parameter other than the one its value is passed as, or, with --labels-required N (off by default since v2.37), a call with N or more inputs whose arguments are not all labelled or passed by matching names, or a value of the same distinct type as the container it goes into, unlabelled (§2).
 - `NothingRuns` (an error since v2.04): a build of a file that defines words but has no top-level code, so the program would run nothing. `--check-only` accepts such a file (a module has no top-level code), but since v2.14 warns when it defines `#main` and nothing calls it.
 - `TypeError`: A distinct type (`#type`, `#enum`, §5) used as another type, compared with another type, or left as a result declared another type; tagged parameter call-site type mismatch (one error per call: each parameter that does not match, by name, then what the callee takes and what the top of the stack holds, deepest first, and, when the same kinds of values are there in another order, "check the order of the arguments"), `block_get` indexing into a `Ptr`, a number or a `File`, an Int and a Float in one operation, a Float or Scalar where an Int is taken or the reverse (§1 Numbers), or a signature declaring an unrecognized type tag (§2).
 - `UnknownWordError`: Invocation of an undeclared word or primitive, in a word body or in top-level code. When a library lexicon defines the word, the message names it and the `use` line to add.

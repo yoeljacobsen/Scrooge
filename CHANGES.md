@@ -2,6 +2,14 @@
 
 Newest first. The README says where to start; this file is the history.
 
+## What changed in v2.37
+
+From an A/B test of the SQL benchmark on three models (agy, Opus, Qwen: the current rules against labels optional and no word-size limit).
+- **Labels are optional by default.** A call of 4 or more inputs no longer has to label every argument; a label you write is still checked, and `--labels-required N` brings back the old rule. With labels optional and no size limit, agy used 41% fewer tokens (12.9M against 21.8M over 3 and 5 runs) and 40% fewer compiler calls; Opus used about the same tokens (32.6M against 34.4M) with a third fewer calls and rejections; Qwen stayed within its wide spread. No argument passed in the wrong order reached a test in any of the 7 runs: the ones the agents wrote were TypeErrors.
+- **`LargeWord` is a hint, not a limit.** The warning still marks a word over 60 tokens or 3 levels of nesting; the docs now say to split a word where it does two jobs or where that makes it clearer, not to meet a size.
+- **Tool modes work after other options.** `--lookup`, `--apropos`, `--explain`, `--show`, `--words` and `--edit` ran only as the first argument (after `-L` and `--log`): after `--labels-required 0` a lookup said "file not found" and `--edit` printed ACCEPT and wrote nothing. The label options are now taken wherever they are written (and an `--edit`'s check keeps them), and a tool mode after another option is an error that says so.
+- **RegionEscape follows the words a region calls.** A word called inside `region [ ]` that always stores a value it allocates into something made before the region (a cache field of a record, say) is rejected at the call, with the chain of calls that does it. Before, the program built, and the next read of that value stopped it ("hread through a Ptr ... released by hrelease"), as one of the A/B engines did. A store on some paths only is left to that run-time check.
+
 ## What changed in v2.36
 
 Four compiler messages, the ones that took an agent the most compiles to act on. They were found by giving the model a compile tool, as an agent has (Qwen, thinking on, 14 tasks x 6 programs: 82 of 84 pass with the tool against 45 without it), and reading every rejection it got.

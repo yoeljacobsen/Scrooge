@@ -27,7 +27,7 @@ Prints `30 4`
 P_new -> [ p ] p bump p bump p P_a print_int 10 print_char
 ```
 Prints `2`
-6. **Labels.** In a call with 4 or more inputs, label each argument whose type another parameter shares, with that parameter's name (`--lookup NAME` gives them), or pass a name equal to it. A label checks the value just before it and never moves it: write the values in the parameter order. A word reference (`'w`) takes no label. A computed argument takes its label after the computation (`0 1 + :start`).
+6. **Labels** are optional. Label an argument where the order is easy to get wrong (several inputs of one type), with its parameter's name (`--lookup NAME` gives them), or pass a name equal to it. A label checks the value just before it and never moves it: write the values in the parameter order. A word reference (`'w`) takes no label. A computed argument takes its label after the computation (`0 1 + :start`).
 ```scrooge
 use "bytes"
 "a,b" bytes_from_block -> [ data ]
@@ -58,7 +58,7 @@ test_a bool_to_int print_int 10 print_char
 Prints `1`
 11. **Look words up before using them:** `scroogec_fast --lookup NAME...`, `--apropos TERMS` (the library has vec, dict, strings, file, sorting, heaps, hashes: do not write your own). `--explain CLASS` gives a rejection's rule with a corrected example.
 12. **Change a word with `--edit FILE`** and its whole new definition on stdin; it is checked and undone if it breaks the file. Several words that must change together go in one edit script.
-13. **Small words.** One job each, up to about 60 tokens, each with a `#test_` word (`--test FILE`, `--test --deep MAIN`). A helper of 4 or more inputs needs every argument labelled at each call (rule 6) unless the caller's names equal its parameters': give it fewer inputs, or name the values alike.
+13. **Words.** One job each, each with a `#test_` word (`--test FILE`, `--test --deep MAIN`). Split a word where it does two jobs or where that makes it clearer, not to meet a size: `LargeWord` (over 60 tokens) is a hint, not a limit.
 
 ## This project
 

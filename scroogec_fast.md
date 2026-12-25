@@ -36,7 +36,7 @@ scroogec_fast [options] <file.sg>      # build; scroogec_fast --help lists every
 - `--test FILE` runs FILE's `#test_` words; `--deep` also tests every module FILE loads; `--test-timeout N` sets the limit in seconds.
 - `--log FILE`, with any command, appends one tab-separated line to FILE: the time, seconds, exit status, verdict, errors by class, warnings, arguments and the first error line.
 - `--edit MAIN.sg`: give it the program file; a definition replaces the word of that name in whichever module holds it, and the whole program is checked. `--no-check` writes without checking.
-- `--labels-required N`: the number of inputs from which a call must name every argument (default 4; 0 makes labels optional).
+- `--labels-required N`: the number of inputs from which a call must name every argument (default 0 since v2.37: labels optional; before, 4).
 - `--stage2`: Enables Stage 2 verification rules (enabled by default).
 - `--metrics`: Calculates transitive static stack metrics and branch count for the entry point macro and outputs a JSON summary.
 
